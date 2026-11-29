@@ -86,7 +86,7 @@ def logo_rgba(font, text=TEXT, size=SIZE, vertical=True):
     return np.concatenate([np.clip(rgb, 0, 255), (alpha * 255)[..., None]], 2).astype(np.uint8)
 
 
-CARDS = ('logo', 'credit')          # the cards of the opening (assets/yonaki/logo/card_<name>.png)
+CARDS = ('credit',)                # the cards of the opening (assets/yonaki/logo/card_<name>.png)
 
 
 def card(name):

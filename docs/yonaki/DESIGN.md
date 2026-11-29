@@ -231,7 +231,7 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 - A: advance / confirm. B (held): fast-forward through text already read (stops at unread text). START: menu
   (しおりをはさむ "insert a bookmark", 文字の速さ "text speed", タイトルへ "to the title").
 - Opening (at power-on, any button skips it), without words: the pictures, the sounds and the pauses carry it.
-  The maker's mark (takahirox) and the credit (作) each come out of black and go back into it; then the rain alone on
+  The credit (作 takahirox) comes out of black and goes back into it; then the rain alone on
   black and the far bell; the valley comes up slowly out of the dark, then the inn in the storm; thunder, and cuts
   that come faster (the covered walkway, the dark corridor, the empty bath with its water rippling, the bell); the
   bell strikes (a red flash, the picture shakes), the rain stops: black and silence.  The bathhouse comes up without
@@ -276,8 +276,8 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 @end E01               ending (recorded in 結末の一覧, shows 「終」 and returns to the title)
 @page                  page break
 @title                 back to the title (the opening ends with @bg title white, then @title)
-                       The opening's pictures: @bg logo / credit (the maker's mark and the credit,
-                       assets/yonaki/logo/card_*.png), title_plain (the title photo without the title) and title.
+                       The opening's pictures: @bg credit (作 takahirox,
+                       assets/yonaki/logo/card_credit.png), title_plain (the title photo without the title) and title.
 body text              one line is one paragraph; wrapped automatically, waits for A at the end of the paragraph
 (empty line)           adds one blank line when in the middle of a page
 ```

@@ -171,7 +171,7 @@ def test_corrupt():
 
 
 def test_opening():
-    """At power-on the opening plays by itself: the maker's mark comes out of black and goes back into it (@fx out),
+    """At power-on the opening plays by itself: the credit comes out of black and goes back into it (@fx out),
     a picture, and the title out of the white, which stays up while the menu comes; a button skips it to the title.
     It keeps nothing in the battery."""
     rec = {}
@@ -179,8 +179,8 @@ def test_opening():
     pics = g.layout['pictures']
     title = pics.index('@title')
     g.until(g.opening, 400, 'the opening')
-    g.until(lambda: g.w('pic_cur') == pics.index('logo') and g.w('bright') == 15, 400, 'the maker\'s mark')
-    shot(g, 'logo')
+    g.until(lambda: g.w('pic_cur') == pics.index('credit') and g.w('bright') == 15, 400, 'the credit')
+    shot(g, 'credit')
     assert g.screen()[16:208].max() > 0
     g.until(lambda: g.w('blanked'), 200, 'back into black')
     g.until(lambda: g.w('pic_cur') == pics.index('valley') and not g.w('blanked'), 400, 'first shot')

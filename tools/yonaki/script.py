@@ -51,9 +51,8 @@ MAX_CONDS = 4
 SIL_KEYS = ('l', 'c', 'r')
 BG_MODES = ('cut', 'fade', 'white', 'mosaic', 'keep')
 FX = ('shake', 'flash', 'redflash', 'ripple', 'dark', 'light', 'wait', 'out')
-# the opening's pictures: the maker's mark and the credit (assets/yonaki/logo/card_*.png) and the title photo
-# without its logo
-OPENING_BG = ('logo', 'credit', 'title_plain')
+# the opening's pictures: the credit (assets/yonaki/logo/card_credit.png) and the title photo without its logo
+OPENING_BG = ('credit', 'title_plain')
 BUILTIN_BG = ('black', 'white', 'title') + OPENING_BG   # title: the title picture (the opening ends on it)
 COLOURS = ('blue', 'white', 'red')
 

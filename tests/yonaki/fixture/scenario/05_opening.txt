@@ -1,7 +1,7 @@
-# test fixture: a short opening (power-on): the maker's mark out of black and into it, a picture, then the title
+# test fixture: a short opening (power-on): the credit out of black and into it, a picture, then the title
 # out of the white
 *opening
-@bg logo fade 3
+@bg credit fade 3
 @fx wait 20
 @fx out 3
 @bg valley fade

@@ -1,8 +1,8 @@
 """One-off: render the logo glyphs 夜鳴き鐘 from Noto Serif CJK JP Regular (SIL Open Font License 1.1) into a
 high-resolution coverage mask, assets/yonaki/logo/yonakigane_mask.png (one 256x256 cell per character,
 stacked vertically), and 終 of the ending screen (owari_mask.png).  With --cards, the cards of the opening
-instead, from Noto Serif CJK JP Light: the maker's mark (card_logo.png) and the credit (card_credit.png), each the
-whole 256x192 screen at four times the size.  Only these renderings (images, not the font) are kept in the
+instead, from Noto Serif CJK JP Light: the credit (card_credit.png), the whole 256x192 screen at four times the
+size.  Only these renderings (images, not the font) are kept in the
 repository; tools/yonaki/logo.py styles them.  The OFL permits using the font to make images; see
 assets/yonaki/logo/README.
 
@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFont
 OUT = ROOT / 'assets/yonaki/logo'
 TEXT = '夜鳴き鐘'
 CELL = 256
-MAKER = 'takahirox'                  # the maker's mark and the credit (作)
+MAKER = 'takahirox'                  # the credit (作)
 S = 4                                # the cards: 4x the 256x192 screen
 
 
@@ -31,12 +31,7 @@ def tracked(d, y, text, font, track):
 
 
 def cards(path):
-    big = ImageFont.truetype(path, 25 * S)
     small = ImageFont.truetype(path, 15 * S)
-    im = Image.new('L', (256 * S, 192 * S), 0)
-    d = ImageDraw.Draw(im)
-    tracked(d, 94 * S, MAKER, big, 5 * S)
-    im.save(OUT / 'card_logo.png')
     im = Image.new('L', (256 * S, 192 * S), 0)
     d = ImageDraw.Draw(im)
     tracked(d, 78 * S, "作", small, 0)

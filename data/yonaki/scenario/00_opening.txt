@@ -1,6 +1,6 @@
 # 夜鳴き鐘 — the opening: played at power-on before the title (any button goes to the title).  No words: the
 # pictures, the sounds and the pauses between them.
-#   the maker's mark and the credit, each out of black and back into it;
+#   the credit (作 takahirox) out of black and back into it;
 #   the rain alone on black, the far bell, then the valley comes up slowly out of the dark, the inn in the storm;
 #   thunder, and short cuts that come faster: the covered walkway, the dark corridor, the empty bath, the bell;
 #   the bell strikes (red, the picture shakes), the rain stops: black and silence;
@@ -9,13 +9,9 @@
 
 *opening
 @fx wait 40
-@bg logo fade 5
-@fx wait 150
-@fx out 5
-@fx wait 50
-@bg credit fade 5
-@fx wait 140
-@fx out 5
+@bg credit fade 6
+@fx wait 180
+@fx out 6
 @fx wait 40
 @amb rain
 @fx wait 150

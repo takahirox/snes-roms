@@ -268,8 +268,8 @@ A bookmark resumes at the paragraph (shown again on a fresh page) or at the choi
 is redrawn first).
 
 Opening: after the boot the VM plays `*opening` (`AutoPlay`; a scenario without it goes straight to the title):
-pictures, sounds and pauses, ending with `@bg title white` and `@title`.  Its cards (`@bg logo`, `@bg credit`) are
-`assets/yonaki/logo/card_*.png` styled by `logo.card`; `@bg title_plain` is the title photo without the title.  A
+pictures, sounds and pauses, ending with `@bg title white` and `@title`.  Its card (`@bg credit`) is
+`assets/yonaki/logo/card_credit.png` styled by `logo.card`; `@bg title_plain` is the title photo without the title.  A
 button skips it: `@fx wait` and fades stop at once, and the VM leaves between ops (`DemoExit`).  `TitleScreen` keeps the title picture
 when the opening ended on it; otherwise it fades in (`TITLE_FADE` frames a step) and the menu is drawn after it.
 `DEMO_IDLE` frames (20 s) on the title without a button start the demo: `AutoPlay` from `*demo` (a scenario without
