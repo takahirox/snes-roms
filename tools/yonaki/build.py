@@ -598,8 +598,8 @@ class Builder:
             assets['palettes', i, 'base'] = struct.pack('<240H', *p['palette'])
             if 'tints' in p:
                 assets['palettes', i, 'tint'] = struct.pack('<224H', *p['tints'])
-            for k, (_, data) in enumerate(p.get('anim', {}).get('segments', [])):
-                assets['animations', i, k] = data
+            if 'anim' in p:
+                assets['animations', i] = p['anim']['data']
         assert len(opening_fx.WAVES) == sc.WAVES
         for k, amp in enumerate(opening_fx.WAVES):
             assets['waves', k] = opening_fx.wave(amp)
@@ -620,7 +620,7 @@ class Builder:
         self.pic_pal = [addr['palettes', i, 'base'] for i in range(len(self.pics))]
         self.pic_tint = [addr.get(('palettes', i, 'tint'), 0) for i in range(len(self.pics))]
         self.sil_addr = [addr['silhouettes', i] for i in range(len(self.sils))]
-        self.anim_addr = {key[1:]: a for key, a in addr.items() if key[0] == 'animations'}
+        self.anim_addr = {key[1]: a for key, a in addr.items() if key[0] == 'animations'}
         self.wave_addr = [addr['waves', k] for k in range(len(opening_fx.WAVES))]
         self.rain_addr = addr['rain',]
         self.sil_dict = [(address + offset) & 0xFFFF if offset else 0
@@ -719,14 +719,12 @@ class Builder:
             ent += struct.pack('<I', self.pic_tint[i])[:3]
             anim = f'Anim_{i}' if 'anim' in self.pics[i] else '0'
             d.append('    .byte ' + ', '.join(f'${x:02X}' for x in ent) + f'\n    .word {anim}   ; {self.pic_names[i]}')
-        # animations (opening_fx.anim_picture): CGRAM index, bytes a frame, segments; per segment its frames and
-        # the long address of their colours
+        # animations (opening_fx.anim_picture): CGRAM index, bytes a frame, frames, the long address of their colours
         for i, p in enumerate(self.pics):
             if 'anim' in p:
                 a = p['anim']
-                d.append(f'Anim_{i}: .byte {a["base"]}\n    .word {a["count"] * 2}\n    .byte {len(a["segments"])}')
-                for k, (n, _) in enumerate(a['segments']):
-                    d.append(f'    .byte {n}\n    .faraddr ${self.anim_addr[i, k]:06X}')
+                d.append(f'Anim_{i}: .byte {a["base"]}\n    .word {a["count"] * 2}\n    .byte {a["frames"]}'
+                         f'\n    .faraddr ${self.anim_addr[i]:06X}')
         d.append('SilTable:   ; height, top row, packed mask address, bank, width, dictionary (0 = raw spans)')
         for i, s in enumerate(self.sils):
             a = self.sil_addr[i]

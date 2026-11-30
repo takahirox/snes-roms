@@ -3,8 +3,7 @@
 Ink pictures (anim_picture): pixels come up one after another by palette animation.  Every animated pixel has a
 time t (an animation frame) and its colours before (off) and after (on); pixels sharing a time and a colour pair
 share a palette entry, and each animation frame is the 15-bit colours of those entries.  The engine plays the
-frames a segment at a time (@fx play N: N display frames a step).
-  credit      作 and takahirox written stroke by stroke, then (the second segment) the red seal is stamped
+frames when the script says (@fx play N: N display frames a step).
   title_ink   the title 夜鳴き鐘 written stroke by stroke on black where it stands on the title picture
   yumen       black hair spreading over the water of the bath
 A stroke is a connected part of the glyph mask; the brush travels along it from its upper-left end (the distance
@@ -19,12 +18,10 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/vendor/pylib'))
 sys.path.insert(0, str(ROOT / 'tools/yonaki'))
 import numpy as np                        # noqa: E402
-from PIL import Image, ImageFilter        # noqa: E402
 import pictures                           # noqa: E402
 import logo                               # noqa: E402
 
 W, H = pictures.W, pictures.H
-LOGO = ROOT / 'assets/yonaki/logo'
 BANK = 0x8000
 WET = [0.30, 0.65, 1.18, 1.10, 1.04, 1.0]          # ink: a fresh stroke comes up a little brighter, then settles
 SOFT = [0.25, 0.5, 0.75, 1.0]                      # hair: comes up over a few frames
@@ -53,11 +50,11 @@ def _kmeans(x, k, rounds=12):
     return cen, lab
 
 
-def anim_picture(base, static, t, off, on, curve, ends, clusters):
+def anim_picture(base, static, t, off, on, curve, clusters):
     """base (H, W, 3): the picture under everything, in `static` colours (dithered); t (H, W) int: the frame a
     pixel comes up (-1: static); off / on (H, W, 3): its colours before and after; curve: the weights of on over
-    the first frames from t (then 1); ends: the last frame of each segment but the last; clusters: colour pairs at
-    most per time.  -> a picture dict with anim = dict(base CGRAM index, count, segments [(frames, bytes)])."""
+    the first frames from t (then 1); clusters: colour pairs at most per time.  -> a picture dict with
+    anim = dict(base CGRAM index, count, frames after the first, their colours (bytes))."""
     pal = pictures.make_palette(base, static)
     p = len(pal)
     idx = pictures.dither(base, pal) if p > 1 else np.zeros((H, W), int)
@@ -92,18 +89,14 @@ def anim_picture(base, static, t, off, on, curve, ends, clusters):
         return np.clip(eoff + (eon - eoff) * w[:, None], 0, 255)
     frames = [pictures.palette_words(colours(f))[:len(cen)] for f in range(nframes)]
     words = pictures.palette_words(pal)[:p] + frames[0]
-    segs, start = [], 1
-    for end in list(ends) + [nframes - 1]:
-        data = b''.join(np.array(fr, '<u2').tobytes() for fr in frames[start:end + 1])
-        if not 0 < end + 1 - start < 256 or len(data) > BANK:
-            raise FxError(f'animation segment of frames {start}-{end} ({len(data)} bytes) does not fit')
-        segs.append((end + 1 - start, data))
-        start = end + 1
+    data = b''.join(np.array(fr, '<u2').tobytes() for fr in frames[1:])      # frame 0 is in the palette
+    if not 0 < nframes - 1 < 256 or len(data) > BANK:
+        raise FxError(f'animation of {nframes} frames ({len(data)} bytes) does not fit a bank')
     full = np.concatenate([pal, colours(nframes - 1)])
     _, shown = pictures.to_snes(full)
     return dict(tiles=pictures.tiles8(idx), palette=words + [0] * (pictures.COLORS - len(words)),
                 preview=shown[idx].astype(np.uint8),
-                anim=dict(base=16 + p, count=len(cen), segments=segs), frame_rgb=lambda f: pictures.to_snes(
+                anim=dict(base=16 + p, count=len(cen), frames=nframes - 1, data=data), frame_rgb=lambda f: pictures.to_snes(
                     np.concatenate([pal, colours(min(f, nframes - 1))]))[1][idx].astype(np.uint8),
                 stats=dict(static_colours=p, anim_colours=len(cen), frames=nframes, clusters=c))
 
@@ -218,59 +211,6 @@ def _levels(t, n):
     return np.where(t >= 0, np.round(np.clip(t, 0, 1) * (n - 1)), -1).astype(int)
 
 
-# ------------------------------------------------------------------ the credit
-INK = np.array([236, 230, 216], float)
-GLOW = np.array([120, 104, 80], float)
-SEAL = np.array([176, 30, 24], float)
-CREDIT_FRAMES = 44                       # the writing
-SEAL_SIZE = 19                           # px, after takahirox (SEAL_GAP px), its top SEAL_DROP px below the line's
-SEAL_GAP, SEAL_DROP = 7, 2
-NAME_FROM = 92                           # the screen row between 作 and takahirox
-
-
-def _seal(rng, at):
-    """The seal: a red square with rough edges and 鐘 cut out of it (it shows the black ground), (H, W) coverage,
-    its upper-left corner at."""
-    s = SEAL_SIZE * 4
-    g = Image.open(LOGO / 'card_seal.png').convert('L').filter(ImageFilter.MaxFilter(9))
-    m = np.asarray(g.resize((s - 16, s - 16), Image.LANCZOS), float) / 255
-    sq = np.ones((s, s))
-    edge = rng.random((s, s))
-    for k in range(3):                    # worn edge: random bites one to three px deep (at 4x)
-        sq[k, :] *= edge[k] > 0.25 * (3 - k)
-        sq[-1 - k, :] *= edge[-1 - k] > 0.25 * (3 - k)
-        sq[:, k] *= edge[:, k] > 0.25 * (3 - k)
-        sq[:, -1 - k] *= edge[:, -1 - k] > 0.25 * (3 - k)
-    sq[8:-8, 8:-8] *= 1 - m
-    sq *= 0.82 + 0.18 * (rng.random((s, s)) > 0.12)      # the stamp's ink is uneven
-    im = Image.fromarray((sq * 255).astype(np.uint8)).resize((SEAL_SIZE, SEAL_SIZE), Image.BOX)
-    out = np.zeros((H, W))
-    x, y = at
-    out[y:y + SEAL_SIZE, x:x + SEAL_SIZE] = np.asarray(im, float) / 255
-    return out
-
-
-def credit():
-    m4 = np.asarray(Image.open(LOGO / 'card_credit.png').convert('L'), float) / 255
-    band = 30 * 4                         # the two lines: 作 above takahirox
-    t4 = stroke_times(m4 > 0.35, lambda top, left, bottom, right: ((top + bottom) // 2 // band, left))
-    cov = np.asarray(Image.fromarray((m4 * 255).astype(np.uint8)).resize((W, H), Image.BOX), float) / 255
-    glow = np.asarray(Image.fromarray((cov * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3)), float) / 255
-    t = _spread_time(_downsample_time(t4, m4, 4), 4)
-    on = glow[..., None] * GLOW * 0.5
-    on = on * (1 - cov[..., None]) + INK * cov[..., None]
-    t = np.where(on.max(2) >= 6, _levels(t, CREDIT_FRAMES), -1)
-    name = np.nonzero(cov[NAME_FROM:] > 0.3)          # the lower line: takahirox
-    top = name[0].min() + NAME_FROM
-    seal = _seal(np.random.default_rng(7), (name[1].max() + SEAL_GAP, top + SEAL_DROP))
-    at = CREDIT_FRAMES + len(WET)         # the second segment: the seal at once
-    s = seal > 0.05
-    t[s] = at
-    on[s] = SEAL * seal[s][:, None]
-    off = np.zeros((H, W, 3))
-    return anim_picture(np.zeros((H, W, 3)), 1, t, off, on, WET, [at - 1], 4)
-
-
 # ------------------------------------------------------------------ the title written
 TITLE_FRAMES = 72
 
@@ -299,7 +239,7 @@ def title_ink():
     full_t[y:y + lh, x:x + lw] = t
     on[y:y + lh, x:x + lw] = rgb
     ft = np.where((full_t >= 0) & (on.max(2) >= 6), _levels(full_t, TITLE_FRAMES), -1)
-    return anim_picture(np.zeros((H, W, 3)), 1, ft, np.zeros((H, W, 3)), on, WET, [], 3)
+    return anim_picture(np.zeros((H, W, 3)), 1, ft, np.zeros((H, W, 3)), on, WET, 3)
 
 
 # ------------------------------------------------------------------ hair on the water
@@ -372,7 +312,7 @@ def yumen(path):
     t = _downsample_time(t4, cov4, 4)
     on = arr * (1 - cov[..., None] * 0.95) + HAIR * cov[..., None] * 0.95
     t = np.where((cov > 0.1) & (t >= 0), _levels(t, HAIR_FRAMES), -1)
-    return anim_picture(arr, 88, t, arr, on, SOFT, [], 4)
+    return anim_picture(arr, 88, t, arr, on, SOFT, 4)
 
 
 # ------------------------------------------------------------------ the bell's toll

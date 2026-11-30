@@ -1259,32 +1259,21 @@ FxRainOn:
 FxRainOff:
     jsr RainStop
     jmp ClearPage
-; the next segment of the animation of the picture on screen, arg frames a step (it plays on by itself)
+; the animation of the picture on screen from its start, arg frames a step (it plays on by itself)
 FxPlay:
     ldx pic_entry
     lda PicTable+78,x
     beq @r
     sta anim_entry
     tax
-    lda a:3,x                   ; segments
-    and #$00FF
-    cmp anim_seg
-    beq @r
-    bcc @r
-    lda anim_seg
-    asl a
-    asl a
-    adc anim_entry              ; (C clear) + segment * 4
-    tax
-    lda a:4,x                   ; frames
+    lda a:3,x                   ; frames
     and #$00FF
     sta anim_left
-    lda a:5,x
+    lda a:4,x
     sta anim_ptr
-    lda a:7,x
+    lda a:6,x
     and #$00FF
     sta anim_ptr+2
-    inc anim_seg
     lda t7
     sta anim_rate
     stz anim_wait

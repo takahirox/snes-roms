@@ -1,7 +1,6 @@
 # 夜鳴き鐘 — the opening: played at power-on before the title (any button goes to the title).  No words: pictures
 # that move, sounds and the pauses between them (tools/yonaki/opening_fx.py makes the moving pictures).
 #   rain starts falling on black;
-#   the credit is written with a brush (作 takahirox) and the red seal is stamped under it;
 #   lightning: the inn in the storm; the covered walkway with someone standing on it; again, and no one;
 #   the bell rings three times, each toll running through the picture; the third is red and shakes, and the rain stops;
 #   silence: the water of the old bath; a dark head comes up under it and black hair spreads over the water;
@@ -13,18 +12,7 @@
 @fx wait 30
 @amb rain
 @fx rain on
-@fx wait 150
-@bg credit keep
-@fx wait 20
-@fx play 3
-@fx wait 170
-@se thud
-@fx play 2
-@fx wait 160
-@fx out 6
-@fx wait 40
-@bg black cut
-@fx wait 50
+@fx wait 240
 @se thunder
 @bg inn_storm white
 @fx wait 110

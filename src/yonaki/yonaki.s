@@ -283,8 +283,7 @@ blink:     .res 2
 ; the opening (pic.inc): rain on BG2, the palette animation of the picture (@fx play), the bell's toll (@fx wave)
 rain_on:   .res 2
 rain_lvl:  .res 2              ; 0-15: the rain's colours (RainPal)
-anim_seg:  .res 2              ; the next segment of the picture's animation
-anim_left: .res 2              ; frames left in the segment playing
+anim_left: .res 2              ; frames of the picture's animation still to come
 anim_rate: .res 2              ; display frames a step
 anim_wait: .res 2
 anim_entry: .res 2             ; its AnimTable entry

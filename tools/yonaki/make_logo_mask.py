@@ -5,8 +5,6 @@ assets/yonaki/logo/README).
 --brush YujiSyuku-Regular.ttf (Yuji Syuku, SIL Open Font License 1.1):
     yonakigane_mask.png  the title 夜鳴き鐘, one 256x256 cell per character stacked vertically (tools/yonaki/logo.py
                          styles it for the title picture; tools/yonaki/opening_fx.py writes it stroke by stroke)
-    card_credit.png      the credit of the opening, 作 and takahirox, the whole 256x192 screen at four times the size
-    card_seal.png        鐘, one 256x256 cell: the character of the red seal stamped under the credit
 --owari NotoSerifCJK-Regular.ttc (Noto Serif CJK JP, SIL Open Font License 1.1):
     owari_mask.png       終 of the ending screen
 
@@ -21,17 +19,6 @@ from PIL import Image, ImageDraw, ImageFont
 OUT = ROOT / 'assets/yonaki/logo'
 TEXT = '夜鳴き鐘'
 CELL = 256
-MAKER = 'takahirox'                  # the credit (作)
-S = 4                                # the cards: 4x the 256x192 screen
-
-
-def tracked(d, y, text, font, track):
-    """text centred on the card at y (the middle of the line), track px between the letters"""
-    ws = [d.textlength(c, font=font) for c in text]
-    x = (256 * S - sum(ws) - track * (len(text) - 1)) / 2
-    for c, w in zip(text, ws):
-        d.text((x, y), c, fill=255, font=font, anchor='lm')
-        x += w + track
 
 
 def cell(ch, font):
@@ -47,12 +34,6 @@ def brush(path):
     for i, ch in enumerate(TEXT):
         out.paste(cell(ch, font), (0, CELL * i))
     out.save(OUT / 'yonakigane_mask.png')
-    cell('鐘', ImageFont.truetype(path, 200)).save(OUT / 'card_seal.png')
-    im = Image.new('L', (256 * S, 192 * S), 0)
-    d = ImageDraw.Draw(im)
-    tracked(d, 76 * S, '作', ImageFont.truetype(path, 22 * S), 0)
-    tracked(d, 106 * S, MAKER, ImageFont.truetype(path, 24 * S), 2 * S)
-    im.save(OUT / 'card_credit.png')
 
 
 def owari(path):

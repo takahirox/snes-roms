@@ -15,8 +15,8 @@ Ops (the VM of src/yonaki/vm.inc runs the same list, encoded by tools/yonaki/bui
   ('silclear',)
   ('bgm', name|'stop'|'fade') ('se', name) ('amb', name|'off')
   ('fx', kind, arg)             kind: shake flash redflash ripple_on ripple_off dark light wait out (to black, arg
-                                frames a step) rain_on rain_off play (the next segment of the picture's animation,
-                                arg frames a step) wave (the bell's toll, arg 1 or 2: the strength)
+                                frames a step) rain_on rain_off play (the picture's animation, arg frames
+                                a step) wave (the bell's toll, arg 1 or 2: the strength)
   ('set', flag) ('clr', flag) ('setg', g) ('clrg', g)
   ('if', cond, label)           cond = (name, negated, is_global); jumps when the condition holds
   ('goto', label)
@@ -52,9 +52,9 @@ MAX_CONDS = 4
 SIL_KEYS = ('l', 'c', 'r')
 BG_MODES = ('cut', 'fade', 'white', 'mosaic', 'keep')
 FX = ('shake', 'flash', 'redflash', 'ripple', 'dark', 'light', 'wait', 'out', 'rain', 'play', 'wave')
-# the opening's pictures (tools/yonaki/opening_fx.py), each with a palette animation (@fx play): the credit written
-# and stamped, the water of the bath with hair spreading over it, the title written on black
-OPENING_BG = ('credit', 'yumen', 'title_ink')
+# the opening's pictures (tools/yonaki/opening_fx.py), each with a palette animation (@fx play): the water of the
+# bath with hair spreading over it, the title written on black
+OPENING_BG = ('yumen', 'title_ink')
 WAVES = 2                        # @fx wave 1 | 2
 BUILTIN_BG = ('black', 'white', 'title') + OPENING_BG   # title: the title picture (the opening ends on it)
 COLOURS = ('blue', 'white', 'red')

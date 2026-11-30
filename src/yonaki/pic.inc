@@ -622,8 +622,7 @@ UploadPhotoNow:
 
 ; A = picture: WRAM <- ROM, silhouettes composited, then VRAM (forced blank: now; else by V-blank streaming)
 LoadPic:
-    stz anim_seg                ; a new picture: its animation from the start, nothing playing
-    stz anim_left
+    stz anim_left               ; a new picture: no animation playing
     stz anim_dirty
     jsr SelectPic
     lda #PHOTO_COLS << 8         ; full-width spans

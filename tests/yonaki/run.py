@@ -180,10 +180,9 @@ def test_corrupt():
 
 def test_opening():
     """At power-on the opening plays by itself: rain falls on black (its pattern on BG2, scrolled every frame), the
-    credit is written (its palette animation, a segment at a time: the writing, then the seal) and goes back into
-    black (@fx out), a picture with the bell's toll (HDMA tables), the rain stops (the text layer is clean again),
-    and the title out of the white, which stays up while the menu comes; a button skips it to the title.
-    It keeps nothing in the battery."""
+    title is written over it (its palette animation) and goes back into black (@fx out), a picture with the bell's
+    toll (HDMA tables), the rain stops (the text layer is clean again), and the title out of the white, which stays
+    up while the menu comes; a button skips it to the title. It keeps nothing in the battery."""
     rec = {}
     const = dict(re.findall(r'^(\w+) = (\d+)$', (B / 'const.inc').read_text(), re.M))
     g = new('opening', sram=bytes(8192))
@@ -198,21 +197,16 @@ def test_opening():
     assert g.screen()[16:208].max() > 0, 'no rain on the black picture'
     view(g, 'rain')
 
-    def ink():          # the credit's pale ink, and the red of the seal (the rain is greyer)
+    def ink():          # the title's pale lettering (the rain is greyer)
         s = g.screen()[16:208].astype(int)
-        return int(((s[..., 0] > 190) & (s[..., 1] > 180)).sum()), int(((s[..., 0] > 120) & (s[..., 1] < 70)).sum())
-    g.until(lambda: g.w('pic_cur') == pics.index('credit') and g.w('anim_left'), 400, 'the credit written')
+        return int(((s[..., 0] > 190) & (s[..., 1] > 180)).sum())
+    g.until(lambda: g.w('pic_cur') == pics.index('title_ink') and g.w('anim_left'), 400, 'the title written')
     rec['ink_start'] = ink()
     g.until(lambda: not g.w('anim_left'), 120, 'the writing')
     g.run(2)
     rec['ink_written'] = ink()
-    assert rec['ink_written'][0] > rec['ink_start'][0] + 200 and rec['ink_written'][1] == 0, rec
-    g.until(lambda: g.w('anim_left'), 120, 'the seal')
-    g.until(lambda: not g.w('anim_left'), 60, 'the seal stamped')
-    g.run(2)
-    rec['ink_sealed'] = ink()
-    assert rec['ink_sealed'][1] > 100, rec
-    view(g, 'credit')
+    assert rec['ink_written'] > rec['ink_start'] + 500, rec
+    view(g, 'title_ink')
     g.until(lambda: g.w('blanked'), 200, 'back into black')
     g.until(lambda: g.w('pic_cur') == pics.index('valley') and not g.w('blanked'), 400, 'first shot')
     g.until(lambda: g.w('wave_left'), 60, 'the toll')
