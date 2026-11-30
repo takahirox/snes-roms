@@ -2,7 +2,7 @@ use novel_core::{
     Action, Edit, Format, Location, Preview, PreviewConfig, Project, Severity, analyze, apply_edit,
     render_svg, update_text,
 };
-use std::process::Command;
+use std::{collections::BTreeSet, process::Command};
 use yonaki_novel_format::Yonaki;
 
 const SOURCE: &str = include_str!("../../tests/fixture/scenario/01.txt");
@@ -525,13 +525,15 @@ fn readonly_entries_follow_the_first_visible_choice() {
             let source = format!(
                 "*start\n{start}\n*{entry}\n*choose\n{choice}\n\
                  > {{E01}} はい -> first\n> いいえ -> second\n> 戻る -> third\n\
-                 *first\n@title\n*second\n@ifg E01 second_when_set\n@title\n\
+                 *first\nはい。\n@title\n*second\n@ifg E01 second_when_set\n\
+                 @choice\n> {{E01}} 進む -> second_when_set\n*all_hidden\n静かな部屋。\n@title\n\
                  *third\n@title\n*second_when_set\n@title\n"
             );
             let (program, graph) = analyze(&Yonaki, &project(&source));
             for (label, expected) in [
                 ("first", true),
                 ("second", true),
+                ("all_hidden", true),
                 ("third", normal_play),
                 ("second_when_set", normal_play),
             ] {
@@ -545,6 +547,39 @@ fn readonly_entries_follow_the_first_visible_choice() {
                     !expected,
                     "{entry}, {start}: {label}"
                 );
+            }
+
+            for (globals, target, text) in [
+                (BTreeSet::new(), "second", "静かな部屋。"),
+                (BTreeSet::from(["E01".into()]), "first", "はい。"),
+            ] {
+                let mut preview = Preview::new(
+                    &Yonaki,
+                    &program,
+                    PreviewConfig {
+                        entry: Some(entry.into()),
+                        globals,
+                        ..Default::default()
+                    },
+                )
+                .unwrap();
+                let options = &preview.frame().options;
+                assert_eq!(options.len(), 1, "{entry}: {target}");
+                assert_eq!((options[0].index, options[0].target.as_str()), (0, target));
+                assert_eq!(
+                    preview
+                        .step(&Yonaki, &program, Action::Select { index: 1 })
+                        .unwrap_err(),
+                    "Choice index is out of range"
+                );
+                preview
+                    .step(&Yonaki, &program, Action::Select { index: 0 })
+                    .unwrap();
+                if entry == "opening" {
+                    preview.step(&Yonaki, &program, Action::Next).unwrap();
+                }
+                assert!(preview.frame().options.is_empty());
+                assert_eq!(preview.frame().rows.last().unwrap().text, text);
             }
         }
     }

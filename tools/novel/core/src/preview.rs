@@ -392,9 +392,12 @@ impl Preview {
                     }
                 }
                 Op::Choice { inline, options } => {
+                    // Opening and demo playback confirm the first visible option.
+                    let limit = if self.readonly { 1 } else { options.len() };
                     let visible: Vec<_> = options
                         .iter()
                         .filter(|o| o.conditions.iter().all(|c| self.test(c)))
+                        .take(limit)
                         .cloned()
                         .collect();
                     if !visible.is_empty() {
