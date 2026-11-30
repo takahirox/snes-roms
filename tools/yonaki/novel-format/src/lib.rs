@@ -11,6 +11,10 @@ impl Yonaki {
         name.ends_with(".txt") || name == "novel-assets.json"
     }
 
+    pub fn is_artwork_path(path: &str) -> bool {
+        asset_kind(path).is_some()
+    }
+
     pub fn attachment_path(name: &str, active_script: &str) -> String {
         if is_script_name(name)
             && let Some((directory, _)) = active_script.rsplit_once('/')
@@ -35,7 +39,7 @@ impl Format for Yonaki {
         if path.split('/').any(|part| part.starts_with('.')) {
             return false;
         }
-        Self::is_text_path(path) || asset_kind(path).is_some()
+        Self::is_text_path(path) || Self::is_artwork_path(path)
     }
     fn new_source(&self) -> (&'static str, &'static str) {
         ("scenario/01.txt", "*start\n@title\n")

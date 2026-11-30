@@ -344,7 +344,8 @@ async function openFiles(input, mode) {
         const relative = file.webkitRelativePath;
         let path = relative ? relative.slice(relative.indexOf("/") + 1) : file.name;
         if (mode === "assets" && /^(bg|sil)\//.test(relative)) path = relative;
-        if (!next.accepts(path)) continue;
+        const accepted = mode === "assets" ? next.accepts_artwork(path) : next.accepts(path);
+        if (!accepted) continue;
         if (mode === "attach") path = Editor.attachment_path(path, activeScript);
         if (file.size > 32 * 1024 * 1024) throw new Error(`${path} exceeds the file size limit.`);
         next.add_file(path, new Uint8Array(await file.arrayBuffer()));
