@@ -75,6 +75,15 @@ h1, h2, p { margin-top: 0; }
 .preview-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: .7rem; padding: .2rem 0 .7rem; }
 .preview-header h2 { font-size: .98rem; margin: 0; }
 .preview-header span { font-size: .72rem; color: var(--muted); }
+.rom-screen { display: block; width: 100%; aspect-ratio: 64 / 49; background: #12151c; border-radius: 8px; image-rendering: pixelated; }
+.rom-screen:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
+.rom-controls { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+#rom-package { overflow-wrap: anywhere; }
+#rom-route, #rom-keys, #rom-audio, .rom-status { margin: 0; font-size: .78rem; }
+#rom-keys { margin-top: .65rem; }
+.rom-status, #rom-warning-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow: auto; }
+.structural-preview { margin-top: .85rem; padding-top: .7rem; border-top: 1px solid var(--line); }
+.structural-preview summary { cursor: pointer; font-weight: 600; font-size: .86rem; margin-bottom: .65rem; }
 .screen { width: 100%; aspect-ratio: 8 / 7; background: #111725; border-radius: 8px; overflow: hidden; box-shadow: 0 3px 10px #2222; }
 .screen svg { display: block; width: 100%; height: 100%; }
 .preview-settings, .playback { display: grid; gap: .5rem; margin: .8rem 0; }
@@ -112,6 +121,6 @@ h1, h2, p { margin-top: 0; }
   .navigation h2 { grid-row: 1; }
   .nav-list { grid-row: 2; max-height: 9rem; margin: 0; }
   .preview-panel { border-left: 0; border-top: 1px solid var(--line); }
-  .screen { max-width: 30rem; margin: 0 auto; }
+  .screen, .rom-screen { max-width: 30rem; margin: 0 auto; }
   .script { min-height: 48vh; }
 }

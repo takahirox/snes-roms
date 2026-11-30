@@ -4,6 +4,9 @@ import argparse
 import hashlib
 import shutil
 import tempfile
+import zipfile
+
+from preview_runtime import COMPILER_FILES, PUBLIC_FILES
 
 NOVEL = Path(__file__).resolve().parent
 STUDIO = NOVEL.parent / "studio"
@@ -12,12 +15,13 @@ STUDIO_FILES = (
     "ui.js", "demo/studio.json", "pkg/studio_web.js", "pkg/studio_web_bg.wasm",
 )
 NOVEL_FILES = ("index.html", "novel.css", "novel.js", "graph.js", "pkg/novel_web.js",
-               "pkg/novel_web_bg.wasm")
+               "pkg/novel_web_bg.wasm", *PUBLIC_FILES)
 
 
 def verify(site):
     expected = set(STUDIO_FILES) | {f"novel/{name}" for name in NOVEL_FILES}
-    directories = {"demo", "pkg", "novel", "novel/pkg"}
+    directories = {parent.as_posix() for name in expected for parent in Path(name).parents}
+    directories.discard(".")
     files = set()
     folders = set()
     for path in site.rglob("*"):
@@ -27,6 +31,9 @@ def verify(site):
         (folders if path.is_dir() else files).add(name)
     if files != expected or folders != directories:
         raise ValueError(f"Unexpected Pages artifact contents: {sorted((files ^ expected) | (folders ^ directories))}")
+    with zipfile.ZipFile(site / "novel/yonaki/compiler.zip") as compiler:
+        if tuple(compiler.namelist()) != COMPILER_FILES:
+            raise ValueError("Unexpected files inside the Yonaki browser compiler archive")
     if (site / "demo/studio.json").read_bytes() != (STUDIO / "fixtures/demo/studio.json").read_bytes():
         raise ValueError("Studio demo differs from the Studio fixture")
 

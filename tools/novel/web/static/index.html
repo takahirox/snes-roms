@@ -17,7 +17,7 @@
   <main id="home" class="home">
     <section class="welcome">
       <h1>Write a sound novel</h1>
-      <p>Open local scenario scripts to edit the text, inspect branches, and play through a browser preview.</p>
+      <p>Open local scenario scripts to edit the text, inspect branches, and play your edits on the Yonaki SNES engine.</p>
       <div class="welcome-actions">
         <button class="primary" data-open="files" disabled>Open files or ZIP</button>
         <button data-open="folder" disabled>Open folder</button>
@@ -38,6 +38,7 @@
           <div>
             <button data-open="attach">Scripts or catalogs</button>
             <button data-open="assets">Asset folder</button>
+            <button id="add-preview-package">Yonaki preview package</button>
           </div>
         </details>
       </div>
@@ -109,21 +110,48 @@
         </section>
       </section>
 
-      <aside class="preview-panel" aria-label="Interactive preview">
-        <div class="preview-header">
-          <h2>Preview</h2>
-          <span>Browser approximation</span>
-        </div>
-        <div id="screen" class="screen" aria-label="Scenario screen"></div>
-        <div id="playback" class="playback" hidden></div>
-        <button id="preview-source" class="preview-source" hidden>Jump to preview source</button>
-        <div id="cues" class="cues" aria-live="polite"></div>
-        <form id="preview-settings" class="preview-settings">
-          <div class="field"><label for="entry">Start from</label><select id="entry"></select></div>
-          <div id="names" class="names"></div>
-          <label class="field" for="globals">Initial global flags <input id="globals" spellcheck="false" placeholder="Flag names, separated by spaces"></label>
-          <button id="play" class="primary">Start preview</button>
-        </form>
+      <aside class="preview-panel" aria-label="Preview">
+        <section aria-labelledby="rom-heading">
+          <div class="preview-header">
+            <h2 id="rom-heading">SNES ROM preview</h2>
+            <span>snes-rust</span>
+          </div>
+          <canvas id="rom-screen" class="rom-screen" width="256" height="224" tabindex="0"
+                  aria-label="SNES screen and controller input" aria-describedby="rom-keys"></canvas>
+          <form id="rom-settings" class="preview-settings">
+            <div class="rom-controls">
+              <button id="rom-import" type="button">Import preview package</button>
+              <span id="rom-package" class="muted"></span>
+            </div>
+            <label class="field" for="rom-label">Launch from <select id="rom-label"></select></label>
+            <p id="rom-route" class="muted"></p>
+            <div class="rom-controls">
+              <button id="rom-start" class="primary">Build &amp; run</button>
+              <button id="rom-pause" type="button">Pause</button>
+              <button id="rom-stop" type="button">Stop</button>
+            </div>
+          </form>
+          <p id="rom-status" class="rom-status" role="status"></p>
+          <p id="rom-audio" class="error-text" role="status"></p>
+          <p id="rom-keys" class="muted">Focus the screen to use a gamepad or the keyboard. Arrows move, X confirms, Z backs out, and Enter is Start.</p>
+          <details id="rom-warnings" hidden>
+            <summary>Build warnings</summary>
+            <pre id="rom-warning-text"></pre>
+          </details>
+        </section>
+        <details id="structural-preview" class="structural-preview">
+          <summary>Structural preview</summary>
+          <div id="screen" class="screen" aria-label="Scenario screen"></div>
+          <div id="playback" class="playback" hidden></div>
+          <button id="preview-source" class="preview-source" hidden>Jump to preview source</button>
+          <div id="cues" class="cues" aria-live="polite"></div>
+          <form id="preview-settings" class="preview-settings">
+            <div class="field"><label for="entry">Start from</label><select id="entry"></select></div>
+            <div id="names" class="names"></div>
+            <label class="field" for="globals">Initial global flags <input id="globals" spellcheck="false" placeholder="Flag names, separated by spaces"></label>
+            <button id="play">Start preview</button>
+          </form>
+        </details>
       </aside>
     </div>
   </main>
@@ -133,6 +161,7 @@
   <input id="open-folder" type="file" webkitdirectory multiple hidden>
   <input id="open-attach" type="file" accept=".txt,.json" multiple hidden>
   <input id="open-assets" type="file" webkitdirectory multiple hidden>
+  <input id="open-preview-package" type="file" accept=".zip" hidden>
   <noscript>Enable JavaScript to load the local WebAssembly editor.</noscript>
 </body>
 </html>

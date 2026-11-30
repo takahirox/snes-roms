@@ -8,13 +8,20 @@ const { chromium } = require("playwright");
 export async function novelSmoke(base) {
   const app = new URL("novel/", base);
   const js = /^(?:text|application)\/javascript(?:;|$)/i;
+  const wasm = /^application\/wasm(?:;|$)/i;
   const content = {
     "index.html": /^text\/html(?:;|$)/i,
     "novel.css": /^text\/css(?:;|$)/i,
     "novel.js": js,
     "graph.js": js,
     "pkg/novel_web.js": js,
-    "pkg/novel_web_bg.wasm": /^application\/wasm(?:;|$)/i,
+    "pkg/novel_web_bg.wasm": wasm,
+    "emulator.js": js,
+    "snes-rust.wasm": wasm,
+    "yonaki/rom-preview.js": js,
+    "yonaki/compile-worker.js": js,
+    "yonaki/ca65.wasm": wasm,
+    "yonaki/ld65.wasm": wasm,
   };
   const hashes = new Map((process.env.STUDIO_SITE_CHECKSUMS ?? "").trim().split("\n").filter(Boolean).map(line => {
     const [, hash, path] = /^([a-f\d]{64})  (.+)$/.exec(line) ?? [];
@@ -41,6 +48,7 @@ export async function novelSmoke(base) {
     await page.getByRole("button", {name: "New project", exact: true}).click();
     const source = page.getByRole("textbox", {name: "Scenario source"});
     await source.fill("*start\nしずかな夜。\n@title\n");
+    await page.getByText("Structural preview", {exact: true}).click();
     await page.getByRole("button", {name: "Start preview", exact: true}).click();
     await page.locator("#screen text").filter({hasText: "しずかな夜。"}).waitFor();
     await page.getByRole("button", {name: "Continue", exact: true}).click();

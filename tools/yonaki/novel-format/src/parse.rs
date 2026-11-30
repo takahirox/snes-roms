@@ -58,34 +58,12 @@ pub fn parse(project: &Project) -> Program {
             "Open one scenario directory at a time",
         );
     }
-    let script_parent = scripts
-        .first()
-        .and_then(|path| path.rsplit_once('/'))
-        .map_or("", |(parent, _)| parent);
-    let endings_parent = script_parent.strip_suffix("/scenario").unwrap_or("");
-    let preferred = if endings_parent.is_empty() {
-        "endings.txt".into()
-    } else {
-        format!("{endings_parent}/endings.txt")
-    };
-    let candidates: Vec<_> = project
-        .paths()
-        .filter(|path| path.rsplit('/').next() == Some("endings.txt"))
-        .collect();
-    let endings_file = candidates
-        .iter()
-        .copied()
-        .find(|path| *path == preferred)
-        .or_else(|| (candidates.len() == 1).then(|| candidates[0]));
-    if candidates.len() > 1 && endings_file.is_none() {
-        parser.program.error(
-            &project_at,
-            "ambiguous_endings",
-            "Multiple endings.txt files match this scenario",
-        );
-    }
-    if let Some(path) = endings_file {
-        parser.endings(project, path);
+    match endings_path(project, scripts.first().copied()) {
+        Ok(Some(path)) => parser.endings(project, path),
+        Ok(None) => {}
+        Err(error) => parser
+            .program
+            .error(&project_at, "ambiguous_endings", error),
     }
     parser.assets(project);
     parser.program.files = scripts.iter().map(|path| (*path).to_owned()).collect();
@@ -131,6 +109,31 @@ pub fn parse(project: &Project) -> Program {
     }
     parser.check_palette_play();
     parser.program
+}
+
+pub fn endings_path<'a>(project: &'a Project, script: Option<&str>) -> Result<Option<&'a str>> {
+    let script_parent = script
+        .and_then(|path| path.rsplit_once('/'))
+        .map_or("", |(parent, _)| parent);
+    let endings_parent = script_parent.strip_suffix("/scenario").unwrap_or("");
+    let preferred = if endings_parent.is_empty() {
+        "endings.txt".into()
+    } else {
+        format!("{endings_parent}/endings.txt")
+    };
+    let candidates: Vec<_> = project
+        .paths()
+        .filter(|path| path.rsplit('/').next() == Some("endings.txt"))
+        .collect();
+    let endings_file = candidates
+        .iter()
+        .copied()
+        .find(|path| *path == preferred)
+        .or_else(|| (candidates.len() == 1).then(|| candidates[0]));
+    if candidates.len() > 1 && endings_file.is_none() {
+        return Err("Multiple endings.txt files match this scenario".into());
+    }
+    Ok(endings_file)
 }
 
 fn location(path: &str, line: usize) -> Location {

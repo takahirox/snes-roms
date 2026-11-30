@@ -6,10 +6,14 @@ on:
     paths:
       - 'tools/studio/**'
       - 'tools/novel/**'
-      - 'tools/yonaki/novel-format/**'
-      - 'tools/yonaki/script.py'
-      - 'tools/yonaki/build.py'
-      - 'tools/yonaki/font.py'
+      - 'tools/emulator/**'
+      - 'tools/yonaki/**'
+      - 'tools/dependencies.json'
+      - 'tools/bootstrap.py'
+      - 'src/yonaki/**'
+      - 'assets/yonaki/**'
+      - 'tests/harness.py'
+      - 'tests/yonaki/**'
       - 'assets/shinonome/**'
       - '.github/workflows/studio-pages.yml'
   pull_request:
@@ -17,10 +21,14 @@ on:
     paths:
       - 'tools/studio/**'
       - 'tools/novel/**'
-      - 'tools/yonaki/novel-format/**'
-      - 'tools/yonaki/script.py'
-      - 'tools/yonaki/build.py'
-      - 'tools/yonaki/font.py'
+      - 'tools/emulator/**'
+      - 'tools/yonaki/**'
+      - 'tools/dependencies.json'
+      - 'tools/bootstrap.py'
+      - 'src/yonaki/**'
+      - 'assets/yonaki/**'
+      - 'tests/harness.py'
+      - 'tests/yonaki/**'
       - 'assets/shinonome/**'
       - '.github/workflows/studio-pages.yml'
   workflow_dispatch:
@@ -34,7 +42,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
     env:
@@ -73,6 +81,8 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Install native Yonaki build and reference emulator tools
+        run: python3 tools/bootstrap.py --with-emulator
       - name: Check both editors and build the static site
         run: tools/novel/check.sh "$RUNNER_TEMP/sfc-pages"
       - name: Verify the public artifact

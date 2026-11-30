@@ -441,6 +441,10 @@ ask_n:     .res 2
 choice_inline: .res 2          ; the choice on screen is inline (its options become the paragraph chosen)
 opt_sum:   .res 2              ; tile rows of the options on screen
 text_nowait: .res 2            ; the paragraph being typed is shown at once and goes on without a wait
+.ifdef PREVIEW_TARGET
+.export preview_hit
+preview_hit: .res 2            ; one-shot route marker, read by the preview host
+.endif
 
 ; ---------------------------------------------------------------- header
 .segment "HEADER"
