@@ -71,12 +71,23 @@ async function harness(base) {
       const validation = JSON.parse(model.validate());
       const frames = [JSON.parse(model.preview_start(JSON.stringify(config)))];
       for (const action of actions) frames.push(JSON.parse(model.preview_step(JSON.stringify(action))));
-      return {graph, validation, frames, svg: model.preview_svg(), zip: Array.from(model.export_zip())};
+      const svg = model.preview_svg();
+      const zip = Array.from(model.export_zip());
+
+      for (const path of ["bg/room.png", "sil/guest.png"]) {
+        model.add_file(path, new TextEncoder().encode("plain text"));
+      }
+      const unreadableArt = JSON.parse(model.validate()).diagnostics
+        .filter(d => d.code === "unreadable_image").map(d => d.at.file);
+      model.preview_start(JSON.stringify(config));
+      return {graph, validation, frames, svg, zip, unreadableArt, badSvg: model.preview_svg()};
     }, {bytes, trace});
     assert.deepEqual(parity.graph, JSON.parse(cli("graph", handoff)));
     assert.deepEqual(parity.validation, JSON.parse(cli("validate", handoff)));
     assert.deepEqual(parity.frames, JSON.parse(cli("preview", handoff, "--trace", tracePath)));
     assert.deepEqual(parity.zip, bytes);
+    assert.deepEqual(parity.unreadableArt, ["bg/room.png", "sil/guest.png"]);
+    assert.doesNotMatch(parity.badSvg, /<image /);
     const svg = join(temp, "parity.svg");
     cli("render", handoff, svg, "--trace", tracePath);
     assert.equal(parity.svg, await readFile(svg, "utf8"));
@@ -116,7 +127,7 @@ async function harness(base) {
     const art = join(temp, "art");
     await mkdir(join(art, "bg"), {recursive: true});
     await mkdir(join(art, "sil"), {recursive: true});
-    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==", "base64");
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==", "base64");
     await writeFile(join(art, "bg", "room.png"), png);
     await writeFile(join(art, "sil", "guest.png"), png);
     await page.locator("#open-assets").setInputFiles(art);

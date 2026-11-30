@@ -402,16 +402,16 @@ impl Preview {
                         return;
                     }
                 }
+                Op::Ask { .. } | Op::End { .. } if self.readonly => {
+                    self.finish("Return to title".into());
+                    return;
+                }
                 Op::Ask { question, options } => {
-                    if self.readonly {
-                        self.finish("Return to title".into());
-                    } else {
-                        self.frame.blanked = false;
-                        self.clear();
-                        self.row(format, &layout, layout.text_x, question);
-                        self.frame.question = Some(self.frame.rows[0].text.clone());
-                        self.pending = Pending::Ask(options.clone());
-                    }
+                    self.frame.blanked = false;
+                    self.clear();
+                    self.row(format, &layout, layout.text_x, question);
+                    self.frame.question = Some(self.frame.rows[0].text.clone());
+                    self.pending = Pending::Ask(options.clone());
                     return;
                 }
                 Op::Background {
@@ -474,11 +474,9 @@ impl Preview {
                 }
                 Op::End { id } => {
                     let ending = program.endings.get(id);
-                    if !self.readonly {
-                        self.globals.insert(id.clone());
-                        if let Some(ending) = ending {
-                            self.globals.extend(ending.flags.iter().cloned());
-                        }
+                    self.globals.insert(id.clone());
+                    if let Some(ending) = ending {
+                        self.globals.extend(ending.flags.iter().cloned());
                     }
                     self.finish(ending.map_or_else(
                         || format!("Ending {id}"),

@@ -224,6 +224,19 @@ impl Parser {
         let mut visuals = BTreeSet::new();
         for path in project.paths() {
             if let Some(kind) = asset_kind(path) {
+                if let Err(err) = project.check_image(path) {
+                    let subject = if kind == "bg" {
+                        "background"
+                    } else {
+                        "silhouette"
+                    };
+                    self.program.warn(
+                        &location(path, 1),
+                        "unreadable_image",
+                        format!("Cannot read {subject} image {path}: {err}"),
+                    );
+                    continue;
+                }
                 let name = path
                     .rsplit('/')
                     .next()
@@ -775,19 +788,28 @@ impl Parser {
             .program
             .entries
             .iter()
-            .map(|entry| (labels[entry.as_str()], "black"))
+            .map(|entry| {
+                (
+                    labels[entry.as_str()],
+                    "black",
+                    self.program.readonly_entries.contains(entry),
+                )
+            })
             .collect();
         let instructions = &self.program.instructions;
         // Only the ability to animate matters until another @bg sets the
-        // picture, so visit each instruction at most twice.
-        let mut seen = vec![[false; 2]; instructions.len()];
+        // picture. Track each animation state separately for each entry mode.
+        let mut seen = vec![[[false; 2]; 2]; instructions.len()];
         let mut errors = BTreeMap::new();
-        while let Some((index, mut background)) = work.pop() {
+        while let Some((index, mut background, readonly)) = work.pop() {
             let Some(instruction) = instructions.get(index) else {
                 continue;
             };
             let animated = ANIMATED_BG.contains(&background);
-            if std::mem::replace(&mut seen[index][usize::from(animated)], true) {
+            if std::mem::replace(
+                &mut seen[index][usize::from(readonly)][usize::from(animated)],
+                true,
+            ) {
                 continue;
             }
             if !animated && self.palette_plays.contains(&index) {
@@ -800,17 +822,18 @@ impl Parser {
                 Op::Background { name, .. } => background = name,
                 Op::Jump { target, condition } => {
                     if let Some(&target) = labels.get(target.as_str()) {
-                        work.push((target, background));
+                        work.push((target, background, readonly));
                     }
                     if condition.is_none() {
                         continue;
                     }
                 }
+                Op::Ask { .. } if readonly => continue,
                 Op::Choice { options, .. } | Op::Ask { options, .. } => {
                     work.extend(options.iter().filter_map(|option| {
                         labels
                             .get(option.target.as_str())
-                            .map(|&target| (target, background))
+                            .map(|&target| (target, background, readonly))
                     }));
                     if matches!(&instruction.op, Op::Ask { .. })
                         || !choice_can_fall_through(options)
@@ -821,7 +844,7 @@ impl Parser {
                 Op::End { .. } | Op::Title => continue,
                 _ => {}
             }
-            work.push((index + 1, background));
+            work.push((index + 1, background, readonly));
         }
         for (_, (at, message)) in errors {
             self.program.error(&at, "background_no_animation", message);
