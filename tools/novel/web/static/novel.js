@@ -326,6 +326,8 @@ async function openFiles(input, mode) {
   loading = true;
   const files = [...input.files];
   input.value = "";
+  const current = model;
+  const activeScript = active;
   const next = new Editor();
   let transferred = false;
   let added = 0;
@@ -343,6 +345,7 @@ async function openFiles(input, mode) {
         let path = relative ? relative.slice(relative.indexOf("/") + 1) : file.name;
         if (mode === "assets" && /^(bg|sil)\//.test(relative)) path = relative;
         if (!next.accepts(path)) continue;
+        if (mode === "attach") path = Editor.attachment_path(path, activeScript);
         if (file.size > 32 * 1024 * 1024) throw new Error(`${path} exceeds the file size limit.`);
         next.add_file(path, new Uint8Array(await file.arrayBuffer()));
         added++;
@@ -351,6 +354,7 @@ async function openFiles(input, mode) {
     const attached = ["attach", "assets"].includes(mode);
     if (attached) {
       if (!added) throw new Error("No supported files were found.");
+      if (model !== current) throw new Error("The project changed while reading files. Add them again.");
       reconcile();
       model.merge(next);
       dirtyFiles = true;

@@ -402,7 +402,9 @@ impl Preview {
                     if self.readonly {
                         self.finish("Return to title".into());
                     } else {
-                        self.frame.question = Some(format.substitute(question, &self.names));
+                        self.clear();
+                        self.row(format, &layout, layout.text_x, question);
+                        self.frame.question = Some(self.frame.rows[0].text.clone());
                         self.pending = Pending::Ask(options.clone());
                     }
                     return;
@@ -633,7 +635,7 @@ pub fn render_svg(layout: &Layout, frame: &Frame, project: &Project) -> String {
             );
         }
     }
-    if let Some(text) = frame.question.as_ref().or(frame.terminal.as_ref()) {
+    if let Some(text) = &frame.terminal {
         let (x, y) = (w / 2, h / 2 - 7);
         let _ = writeln!(
             svg,

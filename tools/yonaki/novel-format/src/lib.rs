@@ -5,6 +5,17 @@ use novel_core::{Command, Format, Layout, OptionMode, Program, Project, Result, 
 
 pub struct Yonaki;
 
+impl Yonaki {
+    pub fn attachment_path(name: &str, active_script: &str) -> String {
+        if is_script_name(name)
+            && let Some((directory, _)) = active_script.rsplit_once('/')
+        {
+            return format!("{directory}/{name}");
+        }
+        name.to_owned()
+    }
+}
+
 impl Format for Yonaki {
     fn name(&self) -> &'static str {
         "Yonaki scenario"
@@ -58,6 +69,10 @@ impl Format for Yonaki {
     ) -> Result<String> {
         parse::option_line(original, mode, text, target)
     }
+}
+
+fn is_script_name(name: &str) -> bool {
+    name.ends_with(".txt") && name != "endings.txt"
 }
 
 fn asset_kind(path: &str) -> Option<&str> {

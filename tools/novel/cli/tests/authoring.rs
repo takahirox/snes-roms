@@ -1,6 +1,6 @@
 use novel_core::{
-    Action, Edit, Location, Preview, PreviewConfig, Project, Severity, analyze, apply_edit,
-    update_text,
+    Action, Edit, Format, Location, Preview, PreviewConfig, Project, Severity, analyze, apply_edit,
+    render_svg, update_text,
 };
 use std::process::Command;
 use yonaki_novel_format::Yonaki;
@@ -146,6 +146,83 @@ fn graph_and_preview_follow_yonaki_control_flow() {
     assert!(preview.frame().rain);
     preview.step(&Yonaki, &program, Action::Next).unwrap();
     assert_eq!(preview.frame().terminal.as_deref(), Some("Return to title"));
+}
+
+#[test]
+fn typed_answer_clears_the_story_and_draws_its_prompt_on_line_zero() {
+    let paragraph = "あ".repeat(90);
+    let project = project(&format!(
+        "*start\n{paragraph}\n@ask 航の名前は？\n> * -> finish\n"
+    ));
+    let (program, _) = analyze(&Yonaki, &project);
+    let mut preview = Preview::new(
+        &Yonaki,
+        &program,
+        PreviewConfig {
+            names: vec!["佐藤".into(), "花".into()],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(preview.frame().rows.len(), 5);
+    preview.step(&Yonaki, &program, Action::Next).unwrap();
+    let frame = preview.frame();
+    assert_eq!(frame.question.as_deref(), Some("佐藤の名前は？"));
+    assert_eq!(frame.rows.len(), 1);
+    assert_eq!((frame.rows[0].x, frame.rows[0].y), (20, 18));
+    assert_eq!(frame.rows[0].text, "佐藤の名前は？");
+    let svg = render_svg(&Yonaki.layout(), frame, &project);
+    assert_eq!(svg.matches("<text ").count(), 1);
+    assert!(svg.contains(r#"x="20" y="29""#));
+    preview
+        .step(&Yonaki, &program, Action::Answer { text: "花".into() })
+        .unwrap();
+    assert!(preview.frame().question.is_none());
+    assert_eq!(preview.frame().rows[0].text, "静かな部屋。");
+}
+
+#[test]
+fn palette_play_requires_an_animated_background_on_every_reachable_path() {
+    let source = "*start\n@bg black cut\n@fx play 2\n@bg yumen cut\n@fx play 2\n\
+                  @if seen finish\n@bg title_ink cut\n@fx play 2\n@goto finish\n\
+                  *opening\n@goto finish\n";
+    let mut project = project(source);
+    project
+        .replace_text(
+            "scenario/02.txt",
+            "*finish\n@fx play 2\n@end E01\n*unreachable\n@fx play 2\n@title\n".into(),
+        )
+        .unwrap();
+    let (program, _) = analyze(&Yonaki, &project);
+    let diagnostics: Vec<_> = program
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == "background_no_animation")
+        .map(|d| {
+            assert_eq!(d.severity, Severity::Error);
+            assert!(d.message.contains("black"));
+            (d.at.file.as_str(), d.at.line)
+        })
+        .collect();
+    assert_eq!(
+        diagnostics,
+        [("scenario/01.txt", 3), ("scenario/02.txt", 2)]
+    );
+    project
+        .replace_text(
+            "scenario/01.txt",
+            source
+                .replace("@bg black cut", "@bg yumen cut")
+                .replace("*opening", "*unused"),
+        )
+        .unwrap();
+    let (program, _) = analyze(&Yonaki, &project);
+    assert!(
+        program
+            .diagnostics
+            .iter()
+            .all(|d| d.severity != Severity::Error)
+    );
 }
 
 #[test]
