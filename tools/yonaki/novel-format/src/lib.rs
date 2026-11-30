@@ -6,6 +6,10 @@ use novel_core::{Command, Format, Layout, OptionMode, Program, Project, Result, 
 pub struct Yonaki;
 
 impl Yonaki {
+    pub fn endings_path<'a>(project: &'a Project, script: &str) -> Result<Option<&'a str>> {
+        parse::endings_path(project, Some(script))
+    }
+
     pub fn is_text_path(path: &str) -> bool {
         let name = path.rsplit('/').next().unwrap_or(path);
         name.ends_with(".txt") || name == "novel-assets.json"

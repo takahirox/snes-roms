@@ -7,15 +7,16 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { romBrowser } from "./rom-browser.mjs";
 
 const require = createRequire(new URL("../../studio/web/tests/package.json", import.meta.url));
 const { chromium } = require("playwright");
-const [siteRoot, cliPath] = process.argv.slice(2).map(path => resolve(path));
-assert(siteRoot && cliPath, "Usage: node browser.mjs SITE_ROOT CLI");
+const [siteRoot, cliPath, romFixture] = process.argv.slice(2).map(path => resolve(path));
+assert(siteRoot && cliPath, "Usage: node browser.mjs SITE_ROOT CLI [ROM_FIXTURE]");
 const fixture = fileURLToPath(new URL("./fixture", import.meta.url));
 const temp = await mkdtemp(join(tmpdir(), "novel-browser-"));
 const basePath = "/snes-roms/";
-const types = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".wasm": "application/wasm", ".json": "application/json"};
+const types = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".zip": "application/zip", ".wasm": "application/wasm", ".json": "application/json"};
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, "http://localhost").pathname;
   if (!path.startsWith(basePath)) {
@@ -139,6 +140,7 @@ async function harness(base) {
     await page.getByLabel("Script syntax").fill("@bg room fade 3");
     await page.getByRole("button", {name: "Replace line", exact: true}).click();
     assert.match(await source.inputValue(), /@bg room fade 3/);
+    await page.getByText("Structural preview", {exact: true}).click();
     await page.getByLabel("Start from").selectOption("start");
     await page.getByRole("button", {name: "Start preview", exact: true}).click();
     await page.locator("#screen image").first().waitFor({state: "attached"});
@@ -345,6 +347,7 @@ try {
   await run("../../studio/web/tests/pages-smoke.mjs", url);
   await run("./pages-smoke.mjs", url);
   await harness(url);
+  if (romFixture) await romBrowser(new URL(url), romFixture);
   console.log("Native/WASM parity, browser controls, and CLI/browser handoff passed.");
 } finally {
   server.close();

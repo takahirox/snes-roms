@@ -114,6 +114,11 @@ impl Editor {
         json_string(&validation(&Yonaki, &self.project, &program).map_err(js_error)?)
     }
 
+    pub fn rom_endings(&self, first_script: &str) -> Result<Option<Vec<u8>>, JsError> {
+        let path = Yonaki::endings_path(&self.project, first_script).map_err(js_error)?;
+        Ok(path.and_then(|path| self.file(path)))
+    }
+
     pub fn preview_start(&mut self, config: &str) -> Result<String, JsError> {
         let config: PreviewConfig = serde_json::from_str(config).map_err(js_error)?;
         let program = self

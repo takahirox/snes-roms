@@ -1,0 +1,8 @@
+{
+  "name": "yonaki-preview-runtime",
+  "private": true,
+  "dependencies": {
+    "@bjorn3/browser_wasi_shim": "0.4.2",
+    "pyodide": "0.29.3"
+  }
+}

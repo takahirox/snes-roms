@@ -13,3 +13,10 @@ Everything else in the ROMs — stories, characters, text, engine code, music, s
 - Pillow 13.0.0 and numpy 2.5.4: 夜鳴き鐘's picture tools and tests.
 - Snes9x 1.63 libretro core: local tests only. Snes9x has its own license with non-commercial terms; see `tools/vendor/snes9x-1.63/LICENSE` after bootstrap.
 - bsnes 115 (libretro/bsnes `63ee22f7af8f`, GPLv3) with libco (ISC): built unmodified and used only to replay the tests read-only.
+
+## In the public Novel Editor runtime
+
+- snes-rust, MIT, pinned revision `38ef45d487aac56ccdf4c581360d3cda2aca5931`. The site stages the WASM core, its license, and the notices from its locked Rust crates. [Pinned source](https://github.com/takahirox/snes-rust/tree/38ef45d487aac56ccdf4c581360d3cda2aca5931)
+- Pyodide 0.29.3, MPL 2.0, and CPython 3.13.2, Python Software Foundation License. They run the existing Python text and ROM data compiler. [Pyodide source](https://github.com/pyodide/pyodide/tree/0.29.3), [CPython source](https://github.com/python/cpython/tree/v3.13.2)
+- cc65 V2.19, zlib, compiled for WASI with wasi-sdk 34.0. The staged notices include wasi-libc and LLVM compiler-rt. [cc65 source](https://github.com/cc65/cc65/tree/V2.19), [wasi-sdk release](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-34)
+- browser_wasi_shim 0.4.2, MIT or Apache 2.0. It provides the worker's in-memory filesystem for ca65 and ld65. [Shim source](https://github.com/bjorn3/browser_wasi_shim)
