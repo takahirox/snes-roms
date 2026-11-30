@@ -496,7 +496,16 @@ fn analyze_reachability(
         if readonly && matches!(tail, Some(Op::Ask { .. } | Op::End { .. })) {
             continue;
         }
-        for edge in &outgoing[id] {
+        for (index, edge) in outgoing[id].iter().enumerate() {
+            let Some(flags) = edge
+                .conditions
+                .iter()
+                .try_fold(flags.clone(), |flags, condition| {
+                    flags.require(condition, true)
+                })
+            else {
+                continue;
+            };
             let mut follow = |flags| match edge.to {
                 Some(to) => {
                     pending.push((to, readonly, flags));
@@ -516,18 +525,20 @@ fn analyze_reachability(
                     }),
                     "fallthrough",
                 ) => {
-                    if let Some(flags) = flags.clone().require(condition, false) {
+                    if let Some(flags) = flags.require(condition, false) {
                         follow(flags);
                     }
                 }
-                (Some(Op::Choice { options, .. }), "fallthrough") => {
+                (Some(Op::Choice { options, .. }), kind) if readonly || kind == "fallthrough" => {
                     // Oversized choices already have a format error. Bound recursion.
                     if options.len() > 32 {
                         result.uncertain = true;
                     } else {
+                        // Choice edges are ordered by option, with fallthrough last.
+                        // Read-only entries select an option only if all earlier ones are hidden.
                         visit_hidden_choices(
-                            options,
-                            flags.clone(),
+                            &options[..index],
+                            flags,
                             &mut choice_budget,
                             &mut follow,
                         );
@@ -535,15 +546,7 @@ fn analyze_reachability(
                     }
                 }
                 _ => {
-                    if let Some(flags) = edge
-                        .conditions
-                        .iter()
-                        .try_fold(flags.clone(), |flags, condition| {
-                            flags.require(condition, true)
-                        })
-                    {
-                        follow(flags);
-                    }
+                    follow(flags);
                 }
             }
         }

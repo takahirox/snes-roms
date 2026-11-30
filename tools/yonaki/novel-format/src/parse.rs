@@ -94,6 +94,9 @@ pub fn parse(project: &Project) -> Program {
             Err(error) => parser.program.error(&location(path, 1), "encoding", error),
         }
     }
+    if !parser.has_endings {
+        parser.resolve_partial_flag_scope();
+    }
     parser.program.entries = ENTRIES
         .iter()
         .filter(|entry| parser.labels.contains_key(**entry))
@@ -449,13 +452,35 @@ impl Parser {
                 .error(at, "invalid_flag", format!("Invalid flag {name:?}"));
         }
         let global = self.globals.contains(flag) || self.program.endings.contains_key(flag);
-        if !global {
+        if !global && self.has_endings {
             self.locals.insert(flag.into());
         }
         Condition {
             flag: flag.into(),
             negated: negated != invert,
             global,
+        }
+    }
+
+    fn resolve_partial_flag_scope(&mut self) {
+        // Without the ending catalog, only explicit local writes identify local
+        // flags. Treat other tests as potentially persistent across playthroughs.
+        let resolve = |condition: &mut Condition| {
+            condition.global |= !self.locals.contains(&condition.flag);
+        };
+        for instruction in &mut self.program.instructions {
+            match &mut instruction.op {
+                Op::Jump {
+                    condition: Some(condition),
+                    ..
+                } => resolve(condition),
+                Op::Choice { options, .. } => {
+                    for condition in options.iter_mut().flat_map(|o| &mut o.conditions) {
+                        resolve(condition);
+                    }
+                }
+                _ => {}
+            }
         }
     }
 

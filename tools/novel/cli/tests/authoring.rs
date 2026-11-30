@@ -514,6 +514,43 @@ fn readonly_entries_exit_at_questions_and_endings() {
 }
 
 #[test]
+fn readonly_entries_follow_the_first_visible_choice() {
+    for (entry, choice) in [("demo", "@choice"), ("opening", "@choice inline")] {
+        for normal_play in [false, true] {
+            let start = if normal_play {
+                "@goto choose"
+            } else {
+                "@title"
+            };
+            let source = format!(
+                "*start\n{start}\n*{entry}\n*choose\n{choice}\n\
+                 > {{E01}} はい -> first\n> いいえ -> second\n> 戻る -> third\n\
+                 *first\n@title\n*second\n@ifg E01 second_when_set\n@title\n\
+                 *third\n@title\n*second_when_set\n@title\n"
+            );
+            let (program, graph) = analyze(&Yonaki, &project(&source));
+            for (label, expected) in [
+                ("first", true),
+                ("second", true),
+                ("third", normal_play),
+                ("second_when_set", normal_play),
+            ] {
+                let scene = graph.scenes.iter().find(|s| s.labels == [label]).unwrap();
+                assert_eq!(scene.reachable, Some(expected), "{entry}, {start}: {label}");
+                assert_eq!(
+                    program
+                        .diagnostics
+                        .iter()
+                        .any(|d| d.code == "unreachable_scene" && d.at == scene.at),
+                    !expected,
+                    "{entry}, {start}: {label}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn unreadable_art_is_diagnosed_and_excluded_from_preview() {
     let mut project = project("*start\n@bg room cut\n@sil guest c\n@title\n");
     project
@@ -674,6 +711,53 @@ fn reachability_uses_feasible_flag_states() {
             expected == Some(false),
             "{source}"
         );
+    }
+}
+
+#[test]
+fn scenario_only_import_keeps_yonaki_unlock_routes_reachable() {
+    let scenario =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../data/yonaki/scenario");
+    let result = Command::new(env!("CARGO_BIN_EXE_sfc-novel"))
+        .arg("graph")
+        .arg(scenario)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let graph: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    for label in ["oyura_start", "chizuru_start"] {
+        let scene = graph["scenes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["labels"].as_array().unwrap().iter().any(|l| l == label))
+            .unwrap();
+        assert_eq!(scene["reachable"], true, "{label}");
+    }
+}
+
+#[test]
+fn scenario_only_flags_preserve_local_writes_and_correlate_global_tests() {
+    let source = "*start\n@if seen local_path\n@choice\n\
+                  > {unlock} 続ける -> gated\n> 戻る -> stop\n\
+                  *gated\n@ifg unlock stop\n@goto inconsistent\n\
+                  *local_path\n@set seen\n*inconsistent\n@title\n*stop\n@title\n";
+    let mut project = Project::default();
+    project
+        .insert("script.txt".into(), source.as_bytes().to_vec())
+        .unwrap();
+    let (_, graph) = analyze(&Yonaki, &project);
+    for (label, expected) in [
+        ("gated", true),
+        ("local_path", false),
+        ("inconsistent", false),
+    ] {
+        let scene = graph.scenes.iter().find(|s| s.labels == [label]).unwrap();
+        assert_eq!(scene.reachable, Some(expected), "{label}");
     }
 }
 
