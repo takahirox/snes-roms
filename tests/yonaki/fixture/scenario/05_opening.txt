@@ -6,7 +6,7 @@
 @fx wait 40
 @bg title_ink keep
 @fx play 1
-@fx wait 90
+@fx wait 200
 @fx out 3
 @bg valley fade
 @fx wave 2

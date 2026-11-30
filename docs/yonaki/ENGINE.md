@@ -40,6 +40,7 @@ Review tools:
 | `tools/yonaki/pictures.py` | photos → 240 colours (112 + their translucent-figure versions where silhouettes appear) + 8bpp tiles; silhouettes → masks (cached in `build/yonaki/cache`) |
 | `tools/yonaki/font.py`, `logo.py` | Shinonome 12-dot glyphs; the title logo |
 | `tools/yonaki/opening_fx.py` | the opening's moving pictures (palette animations), the bell's toll (HDMA tables) and the rain pattern |
+| `tools/yonaki/title_strokes.py` | the strokes of the title 夜鳴き鐘 in writing order, traced over the lettering |
 | `tools/yonaki/romfix.py` | header checks and checksum |
 | `tools/yonaki/audio.py` (+ music, songs, sfx, spc) | the sound driver and music (music agent) |
 | `src/yonaki/yonaki.s` | header, reset, NMI, DMA queue, PPU setup |
@@ -85,12 +86,16 @@ channel 7 on BG1HOFS (a 2-px sine, table in bank 0); mosaic uses MOSAIC on BG1; 
 The opening's effects (`RainTick`, `AnimTick`, the toll in `Tick`; made by `tools/yonaki/opening_fx.py`):
 - Rain (`@fx rain on`, `RainStart`): the 128×128 streak pattern (`RainTilesAddr`) goes into the first 256 tiles of the
   text bitmap and the BG2 map repeats it in palette 1 (CGRAM 5–7, which come up through `RainPal`'s 16 levels);
-  BG2 scrolls `RAIN_DX` right and `RAIN_DY` down a frame in 1/16 px (`rain_x`, `rain_y`).  `@bg` keeps the bitmap while it rains.  `@fx rain off`
-  (and `ResetScreenState`) gives the text layer back (`RainStop`: `TextMap`, the colours, the scroll) and clears it.
+  BG2 scrolls `RAIN_DX` right and `RAIN_DY` down a frame in 1/16 px (`rain_x`, `rain_y`).  The tiles go up with the
+  rain map (under the text map they would show still) and the colours come up once they are all up.  `@bg` keeps the
+  bitmap while it rains.  `@fx rain off` (and `ResetScreenState`) gives the text layer back (`RainStop`: `TextMap`,
+  the colours, the scroll) and clears it.
 - Palette animation (`@fx play N`): an opening picture's pixels have palette entries by the frame they come up in
   and their colours before and after; PicTable+78 points at its `Anim_n` entry (CGRAM index, bytes a frame,
-  frames and the long address of their colours).  `@fx play` plays it from the start, one frame of colours every N
-  display frames, queued after the photo colours in `PumpUploads`.
+  frames, the long address of their colours and of `AnimStarts_n`).  A frame holds only a window of the entries, the
+  ones that change in it (entries are in the order of their frames), from its `AnimStarts_n` byte (`anim_cg`).
+  `@fx play` plays it from the start, one frame of colours every N display frames, queued after the photo colours
+  in `PumpUploads`.
 - The bell's toll (`@fx wave N`): `WAVE_FRAMES` HDMA tables of BG1HOFS (`WaveTable`, `WAVE_STRIDE` bytes each, in a
   data bank: the NMI writes the channel 7 bank too), one a frame, before the ripple.
 
@@ -282,9 +287,9 @@ is redrawn first).
 Opening: after the boot the VM plays `*opening` (`AutoPlay`; a scenario without it goes straight to the title):
 pictures, sounds and pauses, ending with `@bg title white` and `@title`.  Its pictures are made by
 `tools/yonaki/opening_fx.py` and played by `@fx play`: `yumen` (the bath's water with hair spreading from a head under
-it) and `title_ink` (the title lettering of `logo.logo_rgba` on black at `logo.title_pos`, written along each stroke
-of the mask from its upper-left end).  A
-button skips it: `@fx wait` and fades stop at once, and the VM leaves between ops (`DemoExit`).  `TitleScreen` keeps the title picture
+it) and `title_ink` (the title lettering of `logo.logo_rgba` on black at `logo.title_pos`, written in its stroke
+order: `tools/yonaki/title_strokes.py` traces each stroke of the four characters by hand, and each stroke comes up
+from its start to its end, the next a step after).  A button skips it: `@fx wait` and fades stop at once, and the VM leaves between ops (`DemoExit`).  `TitleScreen` keeps the title picture
 when the opening ended on it; otherwise it fades in (`TITLE_FADE` frames a step) and the menu is drawn after it.
 `DEMO_IDLE` frames (20 s) on the title without a button start the demo: `AutoPlay` from `*demo` (a scenario without
 it has no demo), `ReadPad` pressing A `DEMO_WAIT` frames into each paragraph wait and choice (the first option)

@@ -292,6 +292,7 @@ anim_entry: .res 2             ; its AnimTable entry
 anim_ptr:  .res 4              ; long address of the next frame's colours
 anim_src:  .res 4              ; the frame to upload
 anim_dirty: .res 2
+anim_cg:   .res 2              ; CGRAM index of the frame's first colour
 wave_left: .res 2              ; frames left of the toll
 wave_ptr:  .res 4              ; long address of the next HDMA table
 ; text page
@@ -1123,8 +1124,7 @@ PumpUploads:
     beq :+
     stz anim_dirty
     ldx anim_entry
-    lda a:0,x
-    and #$00FF
+    lda anim_cg
     sta t0
     lda anim_src+2
     xba

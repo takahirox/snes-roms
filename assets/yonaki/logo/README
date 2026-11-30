@@ -4,6 +4,6 @@ such renderings (greyscale coverage images), not copies or modifications of the 
 
 From Yuji Syuku (Copyright 2021 The Yuji Project Authors, https://github.com/Kinutafontfactory/Yuji), --brush:
   yonakigane_mask.png  the title 夜鳴き鐘, one 256x256 cell per character; tools/yonaki/logo.py styles it (outline,
-                       fill, shadow) for the title picture, tools/yonaki/opening_fx.py writes it stroke by stroke
+                       fill, shadow) for the title picture, tools/yonaki/opening_fx.py writes it in its stroke order
 From Noto Serif CJK JP Regular (Google / Adobe), --owari:
   owari_mask.png       終 of the ending screen

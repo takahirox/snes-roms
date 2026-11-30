@@ -719,12 +719,16 @@ class Builder:
             ent += struct.pack('<I', self.pic_tint[i])[:3]
             anim = f'Anim_{i}' if 'anim' in self.pics[i] else '0'
             d.append('    .byte ' + ', '.join(f'${x:02X}' for x in ent) + f'\n    .word {anim}   ; {self.pic_names[i]}')
-        # animations (opening_fx.anim_picture): CGRAM index, bytes a frame, frames, the long address of their colours
+        # animations (opening_fx.anim_picture): CGRAM index, bytes a frame, frames, the long address of their colours,
+        # the address of the frames' first entries (from the CGRAM index)
         for i, p in enumerate(self.pics):
             if 'anim' in p:
                 a = p['anim']
                 d.append(f'Anim_{i}: .byte {a["base"]}\n    .word {a["count"] * 2}\n    .byte {a["frames"]}'
-                         f'\n    .faraddr ${self.anim_addr[i]:06X}')
+                         f'\n    .faraddr ${self.anim_addr[i]:06X}\n    .addr AnimStarts_{i}')
+                st = a['starts']
+                d.append(f'AnimStarts_{i}:' + ''.join('\n    .byte ' + ', '.join(str(x) for x in st[k:k + 16])
+                                                      for k in range(0, len(st), 16)))
         d.append('SilTable:   ; height, top row, packed mask address, bank, width, dictionary (0 = raw spans)')
         for i, s in enumerate(self.sils):
             a = self.sil_addr[i]

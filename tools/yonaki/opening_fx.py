@@ -6,20 +6,22 @@ share a palette entry, and each animation frame is the 15-bit colours of those e
 frames when the script says (@fx play N: N display frames a step).
   title_ink   the title 夜鳴き鐘 written stroke by stroke on black where it stands on the title picture
   yumen       black hair spreading over the water of the bath
-A stroke is a connected part of the glyph mask; the brush travels along it from its upper-left end (the distance
-inside the stroke), and the strokes follow each other in reading order (stroke_times).
+The title follows its stroke order: tools/yonaki/title_strokes.py traces every stroke as a path, each pixel of the
+lettering goes with the first stroke whose body holds it (written_order), and a stroke comes up from its start to its
+end, the strokes one after another.
 
 The bell's toll (wave): HDMA tables of BG1HOFS, one a frame, a band of waves running up and down from the bell.
 Rain (rain_tiles, RAIN_PAL): a 128x128 2bpp pattern of streaks for BG2, scrolled every frame by the engine, and its
 three colours at 16 levels (the rain comes and goes).
 """
-import collections, pathlib, sys
+import pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/vendor/pylib'))
 sys.path.insert(0, str(ROOT / 'tools/yonaki'))
 import numpy as np                        # noqa: E402
 import pictures                           # noqa: E402
 import logo                               # noqa: E402
+import title_strokes                      # noqa: E402
 
 W, H = pictures.W, pictures.H
 BANK = 0x8000
@@ -54,7 +56,8 @@ def anim_picture(base, static, t, off, on, curve, clusters):
     """base (H, W, 3): the picture under everything, in `static` colours (dithered); t (H, W) int: the frame a
     pixel comes up (-1: static); off / on (H, W, 3): its colours before and after; curve: the weights of on over
     the first frames from t (then 1); clusters: colour pairs at most per time.  -> a picture dict with
-    anim = dict(base CGRAM index, count, frames after the first, their colours (bytes))."""
+    anim = dict(base CGRAM index, count (entries a frame sends), frames after the first, their colours (bytes),
+    starts (per frame, the first entry it sends, from base))."""
     pal = pictures.make_palette(base, static)
     p = len(pal)
     idx = pictures.dither(base, pal) if p > 1 else np.zeros((H, W), int)
@@ -87,101 +90,96 @@ def anim_picture(base, static, t, off, on, curve, clusters):
         d = f - et
         w = np.where(d < 0, 0.0, wts[np.clip(d, 0, len(curve))])
         return np.clip(eoff + (eon - eoff) * w[:, None], 0, 255)
-    frames = [pictures.palette_words(colours(f))[:len(cen)] for f in range(nframes)]
-    words = pictures.palette_words(pal)[:p] + frames[0]
-    data = b''.join(np.array(fr, '<u2').tobytes() for fr in frames[1:])      # frame 0 is in the palette
+    # a frame sends only a window of the entries: those that change (their time up to a frame of curve before:
+    # entries are in time order), one frame more in case an upload waits a frame; the same size every frame
+    n = len(cen)
+    lo = [int(np.searchsorted(et, f - len(curve) - 1)) for f in range(1, nframes)]
+    hi = [int(np.searchsorted(et, f, 'right')) for f in range(1, nframes)]
+    size = max(max(h - l for l, h in zip(lo, hi)), 1)
+    starts = [max(0, min(l, n - size)) for l in lo]
+    words = pictures.palette_words(pal)[:p] + pictures.palette_words(colours(0))[:n]     # frame 0: the palette
+    data = b''.join(np.array(pictures.palette_words(colours(f))[:n][s0:s0 + size], '<u2').tobytes()
+                    for f, s0 in zip(range(1, nframes), starts))
     if not 0 < nframes - 1 < 256 or len(data) > BANK:
         raise FxError(f'animation of {nframes} frames ({len(data)} bytes) does not fit a bank')
     full = np.concatenate([pal, colours(nframes - 1)])
     _, shown = pictures.to_snes(full)
     return dict(tiles=pictures.tiles8(idx), palette=words + [0] * (pictures.COLORS - len(words)),
                 preview=shown[idx].astype(np.uint8),
-                anim=dict(base=16 + p, count=len(cen), frames=nframes - 1, data=data), frame_rgb=lambda f: pictures.to_snes(
+                anim=dict(base=16 + p, count=size, frames=nframes - 1, data=data, starts=starts), frame_rgb=lambda f: pictures.to_snes(
                     np.concatenate([pal, colours(min(f, nframes - 1))]))[1][idx].astype(np.uint8),
                 stats=dict(static_colours=p, anim_colours=len(cen), frames=nframes, clusters=c))
 
 
 # ------------------------------------------------------------------ strokes
-def _labels(mask):
-    """8-connected parts of a boolean mask -> list of flat index arrays."""
-    h, w = mask.shape
-    flat = mask.ravel().tolist()
-    seen = bytearray(len(flat))
-    parts = []
-    for s in np.flatnonzero(mask).tolist():
-        if seen[s]:
-            continue
-        seen[s] = 1
-        q = collections.deque([s])
-        part = []
-        while q:
-            i = q.popleft()
-            part.append(i)
-            y, x = divmod(i, w)
-            for dy in (-1, 0, 1):
-                yy = y + dy
-                if 0 <= yy < h:
-                    for dx in (-1, 0, 1):
-                        xx = x + dx
-                        if 0 <= xx < w:
-                            j = yy * w + xx
-                            if flat[j] and not seen[j]:
-                                seen[j] = 1
-                                q.append(j)
-        parts.append(np.array(part))
-    return parts
+def _near(px, path):
+    """Points px (n, 2) -> their distance to the path (x, y)... and how far along it (0..1) the nearest point is."""
+    path = np.array(path, float)
+    best_d = np.full(len(px), 1e9)
+    best_s = np.zeros(len(px))
+    acc = 0.0
+    for a, b in zip(path[:-1], path[1:]):
+        ab = b - a
+        n = float(ab @ ab)
+        u = np.clip(((px - a) @ ab) / n, 0, 1)
+        d = np.hypot(*(px - (a + u[:, None] * ab)).T)
+        better = d < best_d
+        best_d = np.where(better, d, best_d)
+        best_s = np.where(better, acc + u * n ** 0.5, best_s)
+        acc += n ** 0.5
+    return best_d, best_s / acc
 
 
-def _travel(part, w, start):
-    """Distance (8-neighbour steps) from start to every pixel of the part (flat indices)."""
-    inside = set(part.tolist())
-    dist = {start: 0}
-    q = collections.deque([start])
-    while q:
-        i = q.popleft()
-        y, x = divmod(i, w)
-        for dy in (-1, 0, 1):
-            for dx in (-1, 0, 1):
-                j = (y + dy) * w + x + dx
-                if j in inside and j not in dist:
-                    dist[j] = dist[i] + 1
-                    q.append(j)
-    return np.array([dist[i] for i in part.tolist()], float)
+def _length(path):
+    return float(np.hypot(*np.diff(np.array(path, float), axis=0).T).sum())
 
 
-def stroke_times(mask, order, gap=0.25, min_px=12):
-    """Boolean mask -> time of every pixel (-1 outside) from 0 to 1: the parts written one after another in the
-    order of order(top, left, bottom, right) (sorted ascending), each from its upper-left end, a pause of `gap`
-    of an average part between two; parts under min_px pixels come with the part nearest to them."""
-    h, w = mask.shape
-    parts = _labels(mask)
-    big = [p for p in parts if len(p) >= min_px]
-    info = []
-    for p in big:
-        ys, xs = np.divmod(p, w)
-        info.append((order(ys.min(), xs.min(), ys.max(), xs.max()), p, ys, xs))
-    info.sort(key=lambda r: r[0])
-    t = np.full(h * w, -1.0)
-    clock = 0.0
-    lens = []
-    for _, p, ys, xs in info:
-        start = int(p[np.argmin(xs + ys)])
-        d = _travel(p, w, start)
-        lens.append(d.max() + 1)
-    pause = gap * (sum(lens) / len(lens))
-    for (_, p, ys, xs), n in zip(info, lens):
-        start = int(p[np.argmin(xs + ys)])
-        t[p] = clock + _travel(p, w, start)
-        clock += n + pause
-    t /= max(1.0, clock - pause)
-    for p in parts:                      # dots and specks: with the nearest pixel already timed
-        if len(p) < min_px:
-            ys, xs = np.divmod(p, w)
-            done = np.flatnonzero(t >= 0)
-            dy, dx = np.divmod(done, w)
-            k = np.argmin((dy - ys.mean()) ** 2 + (dx - xs.mean()) ** 2)
-            t[p] = t[done[k]]
-    return t.reshape(h, w)
+def _half_width(mask, path, step=4.0, reach=24):
+    """Half the width of the stroke under a path: the median run of the mask across it (runs much longer than
+    the median cross another stroke), 3..10 px."""
+    path = np.array(path, float)
+    runs = []
+    for a, b in zip(path[:-1], path[1:]):
+        d = (b - a) / np.hypot(*(b - a))
+        nv = np.array([-d[1], d[0]])
+        for u in np.arange(0, np.hypot(*(b - a)), step):
+            q = a + d * u
+
+            def inside(o):
+                x, y = np.round(q + nv * o).astype(int)
+                return 0 <= y < mask.shape[0] and 0 <= x < mask.shape[1] and mask[y, x]
+            if not inside(0):
+                continue
+            lo = hi = 0
+            while lo > -reach and inside(lo - 1):
+                lo -= 1
+            while hi < reach and inside(hi + 1):
+                hi += 1
+            runs.append(hi - lo + 1)
+    if not runs:
+        return 6.0
+    runs = np.array(runs)
+    med = np.median(runs)
+    return float(np.clip(np.median(runs[runs <= med * 1.5]) / 2, 3, 10))
+
+
+def written_order(mask, strokes):
+    """A character's boolean mask and its strokes in writing order (title_strokes) -> for every pixel of the mask
+    the stroke that writes it (the first stroke whose body holds it, else the nearest) and how far along that
+    stroke it is (0..1); -1 / 0 outside the mask."""
+    ys, xs = np.nonzero(mask)
+    px = np.stack([xs, ys], 1).astype(float)
+    near = [_near(px, p) for p in strokes]
+    d = np.array([n[0] for n in near])
+    s = np.array([n[1] for n in near])
+    w = np.array([_half_width(mask, p) for p in strokes])[:, None]
+    held = d <= w + 2
+    k = np.where(held.any(0), np.argmax(held, 0), d.argmin(0))
+    stroke = np.full(mask.shape, -1)
+    along = np.zeros(mask.shape)
+    stroke[ys, xs] = k
+    along[ys, xs] = s[k, np.arange(len(k))]
+    return stroke, along
 
 
 def _downsample_time(t, cov_hi, f):
@@ -212,34 +210,52 @@ def _levels(t, n):
 
 
 # ------------------------------------------------------------------ the title written
-TITLE_FRAMES = 72
+STROKE_PX = 30          # mask px of a stroke a step (a stroke takes 1..STROKE_STEPS steps)
+STROKE_STEPS = 5
+STROKE_GAP = 1          # steps between two strokes
+CHAR_GAP = 4            # steps between two characters
 
 
 def title_ink():
-    """The title lettering as on the title picture (logo.logo_rgba at logo.title_pos), written on black."""
+    """The title lettering as on the title picture (logo.logo_rgba at logo.title_pos), written on black in its
+    stroke order (title_strokes): each stroke from its start to its end in steps by its length, the strokes one
+    after another."""
     arr, cell, rows = logo.title_cells()
     mask = arr > 90
-    t_hi = np.full(arr.shape, -1.0)
-    for i, (top, bottom) in enumerate(rows):          # each character in its own share of the time
-        sub = stroke_times(mask[top:bottom], lambda tp, lf, bt, rt: (tp // (cell // 5), lf))
-        n = len(rows)
-        t_hi[top:bottom] = np.where(sub >= 0, (i + sub * 0.86) / n, -1)
-    m = np.where(t_hi >= 0, 1.0, 0.0)
-    tm = logo.layout(np.where(t_hi >= 0, t_hi, 0) * m, cell, rows)
-    mm = logo.layout(m, cell, rows)
-    t = np.where(mm > 0.02, tm / np.maximum(mm, 1e-9), -1.0)
+    step = np.full(arr.shape, -1)
+    clock = 0
+    for i, ch in enumerate(title_strokes.TEXT):
+        top = i * cell
+        stroke, along = written_order(mask[top:top + cell], title_strokes.STROKES[ch])
+        sub = np.full(stroke.shape, -1)
+        for k, path in enumerate(title_strokes.STROKES[ch]):
+            n = int(np.clip(round(_length(path) / STROKE_PX), 1, STROKE_STEPS))
+            sel = stroke == k
+            sub[sel] = clock + np.minimum((along[sel] * n).astype(int), n - 1)
+            clock += n + STROKE_GAP
+        clock += CHAR_GAP - STROKE_GAP
+        step[top:top + cell] = sub
+    # at the picture's size: the step of a pixel is the one that covers most of it
+    cov = arr / 255
+    best = np.zeros(logo.layout(cov, cell, rows).shape)
+    t = np.full(best.shape, -1)
+    for v in np.unique(step[step >= 0]):
+        c = logo.layout(cov * (step == v), cell, rows)
+        win = (c > best) & (c > 0.02)
+        t[win] = v
+        best = np.maximum(best, c)
     lg = logo.logo_rgba()
     a = lg[..., 3:4] / 255
     rgb = lg[..., :3] * a
-    t = _spread_time(t, 5)
+    t = _spread_time(t.astype(float), 5).astype(int)
     x, y = logo.title_pos(lg)
-    full_t = np.full((H, W), -1.0)
+    full_t = np.full((H, W), -1)
     on = np.zeros((H, W, 3))
     lh, lw = t.shape
     full_t[y:y + lh, x:x + lw] = t
     on[y:y + lh, x:x + lw] = rgb
-    ft = np.where((full_t >= 0) & (on.max(2) >= 6), _levels(full_t, TITLE_FRAMES), -1)
-    return anim_picture(np.zeros((H, W, 3)), 1, ft, np.zeros((H, W, 3)), on, WET, 3)
+    ft = np.where((full_t >= 0) & (on.max(2) >= 6), full_t, -1)
+    return anim_picture(np.zeros((H, W, 3)), 1, ft, np.zeros((H, W, 3)), on, WET, 2)
 
 
 # ------------------------------------------------------------------ hair on the water

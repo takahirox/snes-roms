@@ -279,6 +279,8 @@ RainTick:
     lsr a
     and #$03FF
     sta reg_bg2v
+    lda text_dirty              ; the colours come up once the pattern's tiles are all up
+    bne @r
     lda blink
     and #1
     bne @r
@@ -306,7 +308,12 @@ RainStart:
     lda rain_on
     beq :+
     rts
-:   jsr PacedWait               ; a WRAM DMA: at the top of a frame
+:   stz ui_pal+10               ; level 0 (black) first: the rain map shows the old bitmap until the tiles are up
+    stz ui_pal+12
+    stz ui_pal+14
+    lda #1
+    sta ui_dirty
+    jsr PacedWait               ; a WRAM DMA: at the top of a frame
     lda #.loword(BMP)
     sta WMADDL
     sep #$20
@@ -326,9 +333,6 @@ RainStart:
     sta MDMAEN
     rep #$20
     .a16
-    lda text_dirty
-    ora #(1 << RAIN_TEXT_ROWS) - 1
-    sta text_dirty
     ldx #0                      ; the map: the pattern's tiles repeated, palette 1, above the photo
     ldy #0
 @row:
@@ -365,11 +369,10 @@ RainStart:
     iny
     cpy #32
     bne @row
-    stz ui_pal+10               ; level 0 (black) before the map shows the pattern
-    stz ui_pal+12
-    stz ui_pal+14
+    lda text_dirty              ; the tiles with the map (PumpUploads sends the map ahead of the bitmap rows):
+    ora #(1 << RAIN_TEXT_ROWS) - 1  ; under the text map they would stand still in the text colours
+    sta text_dirty
     lda #1
-    sta ui_dirty
     sta map_dirty
     sta rain_on
     stz rain_lvl
@@ -397,7 +400,8 @@ RainStop:
     sta ui_pal+14
 @r: rts
 
-; @fx play: a frame of the picture's animation every anim_rate frames (the colours go up in PumpUploads)
+; @fx play: a frame of the picture's animation every anim_rate frames (the colours go up in PumpUploads): a window
+; of its entries, from anim_cg
 AnimTick:
     lda anim_left
     beq @r
@@ -415,6 +419,18 @@ AnimTick:
     clc
     adc a:1,x                   ; bytes a frame
     sta anim_ptr
+    lda a:3,x                   ; this frame's first entry: AnimStarts[frames - anim_left]
+    and #$00FF
+    sec
+    sbc anim_left
+    clc
+    adc a:7,x
+    tay
+    lda a:0,y
+    clc
+    adc a:0,x                   ; + the CGRAM index
+    and #$00FF
+    sta anim_cg
     dec anim_left
     lda #1
     sta anim_dirty

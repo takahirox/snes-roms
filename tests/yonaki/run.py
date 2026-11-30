@@ -202,7 +202,7 @@ def test_opening():
         return int(((s[..., 0] > 190) & (s[..., 1] > 180)).sum())
     g.until(lambda: g.w('pic_cur') == pics.index('title_ink') and g.w('anim_left'), 400, 'the title written')
     rec['ink_start'] = ink()
-    g.until(lambda: not g.w('anim_left'), 120, 'the writing')
+    g.until(lambda: not g.w('anim_left'), 240, 'the writing')
     g.run(2)
     rec['ink_written'] = ink()
     assert rec['ink_written'] > rec['ink_start'] + 500, rec

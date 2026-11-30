@@ -4,8 +4,8 @@
 #   lightning: the inn in the storm; the covered walkway with someone standing on it; again, and no one;
 #   the bell rings three times, each toll running through the picture; the third is red and shakes, and the rain stops;
 #   silence: the water of the old bath; a dark head comes up under it and black hair spreads over the water;
-#   black: the title is written stroke by stroke, the bell strikes and the bathhouse comes up behind it out of the
-#   white, with the title music.
+#   black: the title is written stroke by stroke in its stroke order, the bell strikes and the bathhouse comes up
+#   behind it out of the white, with the title music.
 
 *opening
 @bg black cut
@@ -60,8 +60,8 @@
 @fx wait 80
 @bg title_ink cut
 @fx wait 30
-@fx play 3
-@fx wait 250
+@fx play 2
+@fx wait 420
 @se bell
 @bgm title
 @bg title white

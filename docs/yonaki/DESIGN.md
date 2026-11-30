@@ -235,7 +235,7 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
   walkway with a pale woman standing on it, and at the next flash no one.  The bell rings three times, each toll
   running through the picture as a wave; the third is red and shakes, and the rain stops.  In the silence, the water
   of the old bath: a dark head comes up under it and black hair spreads over the surface.  On black the title 夜鳴き鐘 is
-  written stroke by stroke; the bell strikes and the bathhouse comes up behind the lettering out of the white, with
+  written stroke by stroke in its stroke order; the bell strikes and the bathhouse comes up behind the lettering out of the white, with
   the title music.
 - Title: the menu: はじめる (start) / 結末の一覧 (list of endings) / (after unlocking) おまけ (bonus). Left alone for 20
   seconds, the title plays a demo: the lounge in chapter 1 reads and chooses by itself until a button is pressed.
