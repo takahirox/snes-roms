@@ -6,7 +6,7 @@ SFC Studio is a static browser workbench and native CLI for Super Famicom asset 
 
 GitHub Pages is configured to publish Studio and its original Chromatic Lab demo at [https://takahirox.github.io/snes-roms/](https://takahirox.github.io/snes-roms/). Check the recorded live verification in [Actions run summaries](https://github.com/takahirox/snes-roms/actions/workflows/studio-pages.yml) and [Issue #15](https://github.com/takahirox/snes-roms/issues/15).
 
-The [Pages workflow](../../.github/workflows/studio-pages.yml) runs on changes to Studio or the workflow on `main`. It uses pinned Rust, wasm-pack and Binaryen releases and the Cargo lockfile. It runs `check.sh`, which builds the site with `web/build.sh` and verifies native/WASM parity. The upload contains the browser files from `_site/` and the bundled demo. Asset URLs are relative to the repository's Pages path.
+The [Pages workflow](../../.github/workflows/studio-pages.yml) checks changes to Studio and the [Novel Editor](../novel/README.md) on pull requests and deploys from `main`. It uses pinned Rust, wasm-pack, and Binaryen releases and the Cargo lockfiles. The combined upload keeps Studio and its demo at the existing URL and serves the Novel Editor at `/snes-roms/novel/`. Both use URLs relative to the repository’s Pages path.
 
 Under **Settings → Pages**, the publishing source is **GitHub Actions**. To redeploy, select **Deploy SFC Studio to GitHub Pages** under **Actions**, then choose **Run workflow** on `main`. The CLI can dispatch the same workflow.
 

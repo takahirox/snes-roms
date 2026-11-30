@@ -15,6 +15,10 @@ Both are headerless LoROM images with 8 KiB of battery SRAM and no special chips
 
 The SFC Studio browser workbench and its bundled Chromatic Lab demo are configured for GitHub Pages at [https://takahirox.github.io/snes-roms/](https://takahirox.github.io/snes-roms/). See the [Studio deployment instructions](tools/studio/README.md#github-pages). Live verification is recorded in [Actions run summaries](https://github.com/takahirox/snes-roms/actions/workflows/studio-pages.yml) and [Issue #15](https://github.com/takahirox/snes-roms/issues/15).
 
+## SFC Novel Editor
+
+Edit local sound novel scripts in the browser, inspect branches, and preview Japanese text and scene direction. The Yonaki scenario format is supported through a game-owned adapter. See the [Novel Editor guide](tools/novel/README.md) for the browser and CLI handoff, local checks, and Pages build at `/snes-roms/novel/`.
+
 ## Build
 
 ```
