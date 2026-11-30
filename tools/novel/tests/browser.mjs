@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -282,6 +282,40 @@ async function harness(base) {
     const rejectedPath = join(temp, "after-rejected-edit.txt");
     await rejectedEditExport.saveAs(rejectedPath);
     assert.equal(await readFile(rejectedPath, "utf8"), branchSource);
+
+    const choiceSource = [
+      "*start", "@goto choose", "*demo", "*opening", "*choose", "@choice",
+      "> {E01} はい -> first", "> いいえ -> second", "> 戻る -> third",
+      "*first", "はい。", "@title",
+      "*second", "@choice", "> {E01} 進む -> first", "静かな部屋。", "@title",
+      "*third", "戻る。", "@title", "",
+    ].join("\n");
+    const choicePath = join(temp, "choices.txt");
+    await writeFile(choicePath, choiceSource);
+    await page.locator("#open-files").setInputFiles(choicePath);
+    await page.getByText("Opened 1 scenario file(s).", {exact: true}).waitFor();
+    const playback = page.locator("#playback");
+    const choiceTrace = join(temp, "choices.json");
+    for (const [entry, globals, options, destination] of [
+      ["demo", ["E01"], ["はい"], "はい。"],
+      ["opening", [], ["いいえ"], "静かな部屋。"],
+      ["start", ["E01"], ["はい", "いいえ", "戻る"], "戻る。"],
+    ]) {
+      await page.getByLabel("Start from").selectOption(entry);
+      await page.getByLabel("Initial global flags").fill(globals.join(" "));
+      await page.getByRole("button", {name: "Start preview", exact: true}).click();
+      assert.deepEqual(await playback.getByRole("button").allTextContents(), options);
+      await playback.getByRole("button", {name: options.at(-1), exact: true}).click();
+      await page.locator("#screen").getByText(destination, {exact: true}).waitFor();
+      assert.deepEqual(await playback.getByRole("button").allTextContents(), ["Continue"]);
+
+      if (entry !== "start") {
+        await writeFile(choiceTrace, JSON.stringify({entry, globals, actions: [{action: "select", index: 1}]}));
+        const rejected = spawnSync(cliPath, ["preview", choicePath, "--trace", choiceTrace], {encoding: "utf8"});
+        assert.equal(rejected.status, 2, rejected.stderr);
+        assert.match(rejected.stderr, /Choice index is out of range/);
+      }
+    }
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
