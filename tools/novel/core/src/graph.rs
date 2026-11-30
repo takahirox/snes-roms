@@ -1,4 +1,4 @@
-use crate::{Condition, Location, Op, Program};
+use crate::{Condition, Location, Op, OptionLine, Program};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -31,6 +31,49 @@ pub struct Graph {
     pub edges: Vec<Edge>,
 }
 
+pub fn choice_can_fall_through(options: &[OptionLine]) -> bool {
+    // Try to assign at least one false condition per option. Local and global
+    // flags with the same name are independent.
+    fn can_hide_all<'a>(
+        options: &'a [OptionLine],
+        flags: &mut BTreeMap<(&'a str, bool), bool>,
+        budget: &mut usize,
+    ) -> bool {
+        let Some((option, rest)) = options.split_first() else {
+            return true;
+        };
+        if option.conditions.iter().any(|condition| {
+            flags.get(&(condition.flag.as_str(), condition.global)) == Some(&condition.negated)
+        }) {
+            return can_hide_all(rest, flags, budget);
+        }
+        if *budget == 0 {
+            // Keep fallthrough possible when the search limit is reached.
+            return true;
+        }
+        *budget -= 1;
+        option.conditions.iter().any(|condition| {
+            let flag = (condition.flag.as_str(), condition.global);
+            if flags.contains_key(&flag) {
+                return false;
+            }
+            flags.insert(flag, condition.negated);
+            let hidden = can_hide_all(rest, flags, budget);
+            flags.remove(&flag);
+            hidden
+        })
+    }
+
+    // Bound recursion for oversized choices. If even a subset cannot be
+    // hidden, the full choice cannot fall through either.
+    options.iter().all(|option| !option.conditions.is_empty())
+        && can_hide_all(
+            &options[..options.len().min(32)],
+            &mut BTreeMap::new(),
+            &mut 100_000,
+        )
+}
+
 pub fn build_graph(program: &mut Program) -> Graph {
     let mut graph = Graph::default();
     let mut labels = BTreeMap::new();
@@ -52,11 +95,13 @@ pub fn build_graph(program: &mut Program) -> Graph {
 
     let mut boundaries = BTreeSet::from([0]);
     boundaries.extend(by_position.keys().copied());
+    let mut previous_file = None;
     for (index, instruction) in program.instructions.iter().enumerate() {
-        if matches!(instruction.op, Op::Chapter { .. }) {
-            // Keep a label immediately before a chapter on the same graph card.
+        let file = Some(instruction.at.file.as_str());
+        if file != previous_file || matches!(instruction.op, Op::Chapter { .. }) {
             boundaries.insert(index);
         }
+        previous_file = file;
         if matches!(
             instruction.op,
             Op::Choice { .. } | Op::Ask { .. } | Op::Jump { .. } | Op::End { .. } | Op::Title
@@ -81,10 +126,13 @@ pub fn build_graph(program: &mut Program) -> Graph {
             .collect();
         let end = bounds.get(id + 1).copied().unwrap_or(len);
         let block = &program.instructions[start..end];
+        let first = block.first();
         let at = aliases
-            .and_then(|items| items.first())
+            .into_iter()
+            .flatten()
+            .find(|label| first.is_none_or(|instruction| label.at.file == instruction.at.file))
             .map(|label| &label.at)
-            .or_else(|| block.first().map(|instruction| &instruction.at))
+            .or_else(|| first.map(|instruction| &instruction.at))
             .expect("scene source");
         if file != at.file {
             file = &at.file;
@@ -97,10 +145,6 @@ pub fn build_graph(program: &mut Program) -> Graph {
             graph_entries.push(id);
         }
         for instruction in block {
-            if file != instruction.at.file {
-                file = &instruction.at.file;
-                chapter = None;
-            }
             match &instruction.op {
                 Op::Chapter { title } => chapter = Some(title.clone()),
                 Op::Unknown => unknown.push(id),
@@ -167,7 +211,7 @@ pub fn build_graph(program: &mut Program) -> Graph {
                         option.conditions.clone(),
                     );
                 }
-                if options.iter().all(|option| !option.conditions.is_empty()) {
+                if choice_can_fall_through(options) {
                     add("fallthrough", &tail.unwrap().at, None, None, vec![]);
                 }
             }

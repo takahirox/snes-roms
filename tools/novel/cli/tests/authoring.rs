@@ -149,6 +149,35 @@ fn graph_and_preview_follow_yonaki_control_flow() {
 }
 
 #[test]
+fn graph_keeps_fallthrough_between_files_without_labels_or_chapters() {
+    let mut project = project("*start\n@chapter 第一章\n静かな部屋。\n");
+    project
+        .replace_text("scenario/02.txt", "扉を開く。\n@title\n".into())
+        .unwrap();
+    let (program, graph) = analyze(&Yonaki, &project);
+    assert!(
+        program
+            .diagnostics
+            .iter()
+            .all(|d| d.severity != Severity::Error)
+    );
+    assert_eq!(graph.scenes.len(), 2);
+    assert_eq!(graph.scenes[0].at.file, "scenario/01.txt");
+    assert_eq!(graph.scenes[0].chapter.as_deref(), Some("第一章"));
+    assert_eq!(graph.scenes[1].at.file, "scenario/02.txt");
+    assert_eq!(graph.scenes[1].at.line, 1);
+    assert_eq!(graph.scenes[1].chapter, None);
+    assert_eq!(graph.scenes[1].reachable, Some(true));
+    assert_eq!(graph.edges.len(), 1);
+    let edge = &graph.edges[0];
+    assert_eq!((edge.from, edge.to, edge.kind), (0, Some(1), "fallthrough"));
+    assert_eq!(
+        (edge.at.file.as_str(), edge.at.line),
+        ("scenario/01.txt", 3)
+    );
+}
+
+#[test]
 fn typed_answer_clears_the_story_and_draws_its_prompt_on_line_zero() {
     let paragraph = "あ".repeat(90);
     let project = project(&format!(
@@ -179,6 +208,39 @@ fn typed_answer_clears_the_story_and_draws_its_prompt_on_line_zero() {
         .unwrap();
     assert!(preview.frame().question.is_none());
     assert_eq!(preview.frame().rows[0].text, "静かな部屋。");
+}
+
+#[test]
+fn fade_out_blanks_the_display_until_text_restores_the_picture() {
+    let mut project = project(
+        "*start\n@bg white cut\n@sil guest c red\n静かな部屋。\n@fx out 3\n扉を開く。\n@title\n",
+    );
+    project.insert("sil/guest.png".into(), vec![0]).unwrap();
+    let (program, _) = analyze(&Yonaki, &project);
+    let layout = Yonaki.layout();
+    let mut preview = Preview::new(&Yonaki, &program, Default::default()).unwrap();
+    preview.step(&Yonaki, &program, Action::Next).unwrap();
+    assert_eq!(preview.frame().rows[0].text, "静かな部屋。");
+    preview.step(&Yonaki, &program, Action::Next).unwrap();
+    let frame = preview.frame();
+    assert!(frame.blanked);
+    assert_eq!(frame.cues, ["out 3"]);
+    let faded = render_svg(&layout, frame, &project);
+    assert!(faded.contains(r#"fill="black""#));
+    assert!(!faded.contains("<image "));
+    assert!(!faded.contains("#ffffff"));
+    assert!(!faded.contains("<text "));
+
+    preview.step(&Yonaki, &program, Action::Next).unwrap();
+    let frame = preview.frame();
+    assert!(!frame.blanked);
+    assert_eq!(frame.background, "white");
+    assert_eq!(frame.figures[0].name, "guest");
+    assert_eq!(frame.rows[1].text, "扉を開く。");
+    let resumed = render_svg(&layout, frame, &project);
+    assert!(resumed.contains("#ffffff"));
+    assert!(resumed.contains("<image "));
+    assert!(resumed.contains("扉を開く。"));
 }
 
 #[test]
@@ -223,6 +285,61 @@ fn palette_play_requires_an_animated_background_on_every_reachable_path() {
             .iter()
             .all(|d| d.severity != Severity::Error)
     );
+}
+
+#[test]
+fn choice_fallthrough_agrees_between_graph_and_palette_validation() {
+    let mut project = project("*start\n@goto choose\n*finish\n@title\n");
+    let choice = "*choose\n@choice\n> {seen} はい -> finish\n";
+    let exhaustive = format!("{choice}> {{!seen}} いいえ -> finish\n");
+    for (source, fallthrough, error) in [
+        (exhaustive.clone(), false, None),
+        (
+            "*choose\n@choice\n> {seen} {ready} はい -> finish\n\
+             > {!seen} いいえ -> finish\n> {!ready} 戻る -> finish\n"
+                .into(),
+            false,
+            None,
+        ),
+        (choice.into(), true, Some("fall_off_end")),
+        (format!("{exhaustive}@fx play 2\n@title\n"), false, None),
+        (
+            format!("{choice}@fx play 2\n@title\n"),
+            true,
+            Some("background_no_animation"),
+        ),
+    ] {
+        project.replace_text("scenario/02.txt", source).unwrap();
+        let (program, graph) = analyze(&Yonaki, &project);
+        let scene = graph
+            .scenes
+            .iter()
+            .find(|s| s.labels == ["choose"])
+            .unwrap();
+        assert_eq!(
+            graph
+                .edges
+                .iter()
+                .any(|e| e.from == scene.id && e.kind == "fallthrough"),
+            fallthrough
+        );
+        assert_eq!(
+            program
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "choice_all_gated"),
+            fallthrough
+        );
+        assert_eq!(
+            program
+                .diagnostics
+                .iter()
+                .filter(|d| d.severity == Severity::Error)
+                .map(|d| d.code)
+                .collect::<Vec<_>>(),
+            error.into_iter().collect::<Vec<_>>()
+        );
+    }
 }
 
 #[test]

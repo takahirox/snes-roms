@@ -1,7 +1,7 @@
 use crate::{Yonaki, asset_kind, is_script_name, layout};
 use novel_core::{
     Asset, Condition, EffectChange, Ending, Format, Instruction, Label, Location, Op, OptionLine,
-    OptionMode, Program, Project, Result, source_lines,
+    OptionMode, Program, Project, Result, choice_can_fall_through, source_lines,
 };
 use serde::Deserialize;
 use std::{
@@ -570,7 +570,7 @@ impl Parser {
                     "The options need more than eight lines on an empty page",
                 );
             }
-            if !options.is_empty() && options.iter().all(|option| !option.conditions.is_empty()) {
+            if !options.is_empty() && choice_can_fall_through(&options) {
                 self.program.warn(
                     at,
                     "choice_all_gated",
@@ -778,8 +778,8 @@ impl Parser {
             .map(|entry| (labels[entry.as_str()], "black"))
             .collect();
         let instructions = &self.program.instructions;
-        // Match script.py's background flow. Only the ability to animate matters
-        // until another @bg sets the picture, so visit each instruction at most twice.
+        // Only the ability to animate matters until another @bg sets the
+        // picture, so visit each instruction at most twice.
         let mut seen = vec![[false; 2]; instructions.len()];
         let mut errors = BTreeMap::new();
         while let Some((index, mut background)) = work.pop() {
@@ -812,7 +812,11 @@ impl Parser {
                             .get(option.target.as_str())
                             .map(|&target| (target, background))
                     }));
-                    continue;
+                    if matches!(&instruction.op, Op::Ask { .. })
+                        || !choice_can_fall_through(options)
+                    {
+                        continue;
+                    }
                 }
                 Op::End { .. } | Op::Title => continue,
                 _ => {}
@@ -852,7 +856,7 @@ fn effect_op(effect: &str, argument: Option<&str>) -> Op {
         "dark" => Some(EffectChange::Darken(true)),
         "light" => Some(EffectChange::Darken(false)),
         "rain" => Some(EffectChange::Rain(argument == Some("on"))),
-        "out" => Some(EffectChange::ClearPicture),
+        "out" => Some(EffectChange::BlankDisplay),
         _ => None,
     };
     let cue = argument.map_or_else(|| effect.to_owned(), |arg| format!("{effect} {arg}"));

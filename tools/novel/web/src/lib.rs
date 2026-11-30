@@ -45,6 +45,9 @@ impl Editor {
         if !self.accepts(&path) {
             return Err(js_error(format!("Unsupported project file {path}")));
         }
+        if Yonaki::is_text_path(&path) {
+            std::str::from_utf8(&data).map_err(|_| js_error(format!("{path} is not UTF-8")))?;
+        }
         self.project.insert(path, data).map_err(js_error)?;
         self.invalidate();
         Ok(())
