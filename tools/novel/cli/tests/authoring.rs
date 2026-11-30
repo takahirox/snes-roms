@@ -619,6 +619,65 @@ fn layout_and_reachability_diagnostics() {
 }
 
 #[test]
+fn reachability_uses_feasible_flag_states() {
+    for (path, expected) in [
+        ("@clr locked\n@if locked ending\n@title\n", Some(false)),
+        ("@set locked\n@ifnot locked ending\n@title\n", Some(false)),
+        (
+            "@if locked unknown\n@title\n*unknown\n@future foo\n@title\n",
+            Some(false),
+        ),
+        ("@ifg E01 ending\n@title\n", Some(true)),
+        (
+            "@clrg cleared_test\n@ifg cleared_test ending\n@title\n",
+            Some(false),
+        ),
+        (
+            "@ifg E01 safe\n@ifg E01 ending\n*safe\n@title\n",
+            Some(false),
+        ),
+        (
+            "@set locked\n@choice\n> {locked} 続ける -> safe\n@goto ending\n*safe\n@title\n",
+            Some(false),
+        ),
+        (
+            "@choice\n> {locked} 続ける -> ending\n> 戻る -> safe\n*safe\n@title\n",
+            Some(false),
+        ),
+        (
+            "@choice\n> {E01} 続ける -> safe\n@ifg E01 ending\n*safe\n@title\n",
+            Some(false),
+        ),
+        ("@future foo\n@title\n", None),
+    ] {
+        let source = format!("*start\n{path}*ending\n@end E01\n");
+        let (program, graph) = analyze(&Yonaki, &project(&source));
+        let ending = graph
+            .scenes
+            .iter()
+            .find(|scene| scene.labels == ["ending"])
+            .unwrap();
+        assert_eq!(ending.reachable, expected, "{source}");
+        assert_eq!(
+            program
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "unreachable_scene" && d.at == ending.at),
+            expected == Some(false),
+            "{source}"
+        );
+        assert_eq!(
+            program
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "unreachable_ending"),
+            expected == Some(false),
+            "{source}"
+        );
+    }
+}
+
+#[test]
 fn cli_json_exit_codes_and_never_overwrites() {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("script.txt");

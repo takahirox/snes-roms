@@ -185,6 +185,22 @@ async function harness(base) {
     await page.getByText("Opened 1 scenario file(s).", {exact: true}).waitFor();
     assert.equal(await source.inputValue(), first);
 
+    const revisedLoose = "*start\n@bg room cut\nこの部屋。\n@title\n";
+    await source.fill(revisedLoose);
+    await mkdir(join(art, "scenario"));
+    await writeFile(join(art, "scenario", "other.txt"), "*other\n@title\n");
+    await page.locator("#open-assets").setInputFiles(art);
+    await page.getByText("Files added.", {exact: true}).waitFor();
+    assert.equal(await source.inputValue(), revisedLoose);
+    assert.equal(await page.locator("#active-path").textContent(), "script.txt");
+    assert.deepEqual(await page.locator("#files button").allTextContents(), ["script.txt"]);
+    assert.deepEqual(await page.locator("#entry option").allTextContents(), ["*start"]);
+    await page.getByRole("button", {name: "Start preview", exact: true}).click();
+    await page.locator("#screen image").waitFor({state: "attached"});
+    await next();
+    await page.locator("#screen text").filter({hasText: "この部屋。"}).waitFor();
+
+    page.once("dialog", dialog => dialog.accept());
     await page.locator("#workspace [data-new]").click();
     await source.fill("*start\n@goto follow_up\n");
     const attachments = page.locator("#open-attach");

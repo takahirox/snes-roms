@@ -37,6 +37,10 @@ impl Editor {
         Yonaki.accept_path(path)
     }
 
+    pub fn accepts_artwork(&self, path: &str) -> bool {
+        Yonaki::is_artwork_path(path) && self.accepts(path)
+    }
+
     pub fn attachment_path(name: &str, active_script: &str) -> String {
         Yonaki::attachment_path(name, active_script)
     }

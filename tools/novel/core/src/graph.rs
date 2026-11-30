@@ -32,21 +32,29 @@ pub struct Graph {
     pub edges: Vec<Edge>,
 }
 
+struct Reachability {
+    scenes: Vec<[bool; 2]>,
+    eof: Option<Location>,
+    uncertain: bool,
+}
+
+type FlagKey<'a> = (&'a str, bool);
+
 #[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
 struct Flags<'a> {
-    values: Rc<BTreeMap<(&'a str, bool), bool>>,
+    values: Rc<BTreeMap<FlagKey<'a>, bool>>,
     local_default: Option<bool>,
 }
 
 impl<'a> Flags<'a> {
-    fn value(&self, key: (&str, bool)) -> Option<bool> {
+    fn value(&self, key: FlagKey<'_>) -> Option<bool> {
         self.values
             .get(&key)
             .copied()
             .or(if key.1 { None } else { self.local_default })
     }
 
-    fn write(&mut self, key: (&'a str, bool), value: bool) {
+    fn write(&mut self, key: FlagKey<'a>, value: bool) {
         if self.value(key) != Some(value) {
             let values = Rc::make_mut(&mut self.values);
             if !key.1 && self.local_default == Some(value) {
@@ -54,6 +62,12 @@ impl<'a> Flags<'a> {
             } else {
                 values.insert(key, value);
             }
+        }
+    }
+
+    fn retain_live(&mut self, live: &BTreeSet<FlagKey<'_>>) {
+        if self.values.keys().any(|key| !live.contains(key)) {
+            Rc::make_mut(&mut self.values).retain(|key, _| live.contains(key));
         }
     }
 
@@ -157,8 +171,6 @@ pub fn build_graph(program: &mut Program) -> Graph {
     let bounds: Vec<_> = boundaries.into_iter().collect();
     let node_ids: BTreeMap<_, _> = bounds.iter().copied().zip(0..).collect();
     let mut diagnostics = Vec::new();
-    let mut readonly_stops = Vec::new();
-    let mut unknown = Vec::new();
     let mut chapter = None;
     let mut file = "";
     for (id, &start) in bounds.iter().enumerate() {
@@ -186,10 +198,8 @@ pub fn build_graph(program: &mut Program) -> Graph {
             .iter()
             .any(|n| program.entries.contains(n) && labels.get(n) == Some(&start));
         for instruction in block {
-            match &instruction.op {
-                Op::Chapter { title } => chapter = Some(title.clone()),
-                Op::Unknown => unknown.push(id),
-                _ => {}
+            if let Op::Chapter { title } = &instruction.op {
+                chapter = Some(title.clone());
             }
         }
         let mut terminal = None;
@@ -223,8 +233,6 @@ pub fn build_graph(program: &mut Program) -> Graph {
                 });
             };
         let tail = block.last();
-        readonly_stops
-            .push(tail.is_some_and(|inst| matches!(inst.op, Op::Ask { .. } | Op::End { .. })));
         match tail.map(|inst| &inst.op) {
             Some(Op::Jump { target, condition }) => {
                 let at = &tail.unwrap().at;
@@ -303,15 +311,10 @@ pub fn build_graph(program: &mut Program) -> Graph {
             Some((id, program.readonly_entries.contains(name)))
         })
         .collect();
-    let seen = visit(&forward, &readonly_stops, &entries);
-    let reachable = |id: usize| seen[id][0] || seen[id][1];
-    let uncertain = entries.is_empty() || unknown.iter().any(|&id| reachable(id));
-    if let Some(edge) = graph.edges.last().filter(|edge| {
-        !uncertain && reachable(edge.from) && edge.kind == "fallthrough" && edge.to.is_none()
-    }) && can_reach_eof(program, &graph, &bounds, &readonly_stops, &entries)
-    {
+    let reachability = analyze_reachability(program, &graph, &bounds, &reverse, &entries);
+    if let Some(at) = reachability.eof {
         diagnostics.push((
-            edge.at.clone(),
+            at,
             "fall_off_end",
             "Reachable path runs off the end of the scenario".into(),
         ));
@@ -335,12 +338,10 @@ pub fn build_graph(program: &mut Program) -> Graph {
                 Op::End { id } => Some(id.clone()),
                 _ => None,
             });
-        if reachable(scene.id) {
+        let [played, readonly] = reachability.scenes[scene.id];
+        if played || readonly {
             scene.reachable = Some(true);
-            if seen[scene.id][0] {
-                reached_endings.extend(ending);
-            }
-        } else if !uncertain {
+        } else if !reachability.uncertain {
             scene.reachable = Some(false);
             if !scene.labels.is_empty() || ending.is_some() {
                 let name = if scene.labels.is_empty() {
@@ -355,8 +356,11 @@ pub fn build_graph(program: &mut Program) -> Graph {
                 );
             }
         }
+        if played {
+            reached_endings.extend(ending);
+        }
     }
-    if !uncertain {
+    if !reachability.uncertain {
         let unused: Vec<_> = program
             .endings
             .iter()
@@ -374,15 +378,71 @@ pub fn build_graph(program: &mut Program) -> Graph {
     graph
 }
 
+// Entry states that differ only in flags nobody can test before the next write
+// are equivalent. Retain global flags across writes, which read-only entries skip.
+fn live_flags<'a>(
+    program: &'a Program,
+    graph: &'a Graph,
+    bounds: &[usize],
+    reverse: &[Vec<usize>],
+) -> Vec<BTreeSet<FlagKey<'a>>> {
+    let writes: Vec<BTreeSet<_>> = bounds
+        .iter()
+        .copied()
+        .zip(
+            bounds
+                .iter()
+                .copied()
+                .skip(1)
+                .chain([program.instructions.len()]),
+        )
+        .map(|(start, end)| {
+            program.instructions[start..end]
+                .iter()
+                .filter_map(|instruction| match &instruction.op {
+                    Op::Flag {
+                        flag,
+                        global: false,
+                        ..
+                    } => Some((flag.as_str(), false)),
+                    _ => None,
+                })
+                .collect()
+        })
+        .collect();
+    let mut pending: Vec<_> = graph
+        .edges
+        .iter()
+        .flat_map(|edge| {
+            edge.conditions
+                .iter()
+                .map(|condition| (edge.from, (condition.flag.as_str(), condition.global)))
+        })
+        .collect();
+    let mut live = vec![BTreeSet::new(); bounds.len()];
+    while let Some((scene, key)) = pending.pop() {
+        if !writes[scene].contains(&key) && live[scene].insert(key) {
+            pending.extend(reverse[scene].iter().map(|&from| (from, key)));
+        }
+    }
+    live
+}
+
 // Local flags start clear. Persistent flags may initially hold either value;
 // a branch test or a write constrains the value for the rest of that path.
-fn can_reach_eof(
+fn analyze_reachability(
     program: &Program,
     graph: &Graph,
     bounds: &[usize],
-    readonly_stops: &[bool],
+    reverse: &[Vec<usize>],
     entries: &[(usize, bool)],
-) -> bool {
+) -> Reachability {
+    let mut result = Reachability {
+        scenes: vec![[false; 2]; bounds.len()],
+        eof: None,
+        uncertain: entries.is_empty(),
+    };
+    let live = live_flags(program, graph, bounds, reverse);
     let mut outgoing = vec![Vec::new(); bounds.len()];
     for edge in &graph.edges {
         outgoing[edge.from].push(edge);
@@ -404,11 +464,14 @@ fn can_reach_eof(
     // Bound exploration of loops with many different flag combinations.
     let limit = bounds.len().max(100_000);
     let mut choice_budget = limit;
-    while let Some((id, readonly, mut flags)) = pending.pop() {
-        if (readonly && readonly_stops[id]) || !visited.insert((id, readonly, flags.clone())) {
+    'paths: while let Some((id, readonly, mut flags)) = pending.pop() {
+        flags.retain_live(&live[id]);
+        if !visited.insert((id, readonly, flags.clone())) {
             continue;
         }
+        result.scenes[id][usize::from(readonly)] = true;
         if visited.len() > limit {
+            result.uncertain = true;
             break;
         }
         let end = bounds
@@ -417,53 +480,75 @@ fn can_reach_eof(
             .unwrap_or(program.instructions.len());
         let block = &program.instructions[bounds[id]..end];
         for instruction in block {
-            if let Op::Flag { flag, global, set } = &instruction.op
-                && (!global || !readonly)
-            {
-                flags.write((flag, *global), *set);
+            match &instruction.op {
+                Op::Flag { flag, global, set } if !global || !readonly => {
+                    flags.write((flag, *global), *set);
+                }
+                Op::Unknown => {
+                    // An unknown command may change flags or transfer control anywhere.
+                    result.uncertain = true;
+                    continue 'paths;
+                }
+                _ => {}
             }
         }
         let tail = block.last().map(|instruction| &instruction.op);
+        if readonly && matches!(tail, Some(Op::Ask { .. } | Op::End { .. })) {
+            continue;
+        }
         for edge in &outgoing[id] {
             let mut follow = |flags| match edge.to {
                 Some(to) => {
                     pending.push((to, readonly, flags));
                     false
                 }
-                None => edge.kind == "fallthrough",
+                None if edge.kind == "fallthrough" => {
+                    result.eof.get_or_insert_with(|| edge.at.clone());
+                    true
+                }
+                None => false,
             };
-            let reached_eof = match (tail, edge.kind) {
+            match (tail, edge.kind) {
                 (
                     Some(Op::Jump {
                         condition: Some(condition),
                         ..
                     }),
                     "fallthrough",
-                ) => flags.clone().require(condition, false).is_some_and(follow),
+                ) => {
+                    if let Some(flags) = flags.clone().require(condition, false) {
+                        follow(flags);
+                    }
+                }
                 (Some(Op::Choice { options, .. }), "fallthrough") => {
                     // Oversized choices already have a format error. Bound recursion.
-                    options.len() <= 32
-                        && visit_hidden_choices(
+                    if options.len() > 32 {
+                        result.uncertain = true;
+                    } else {
+                        visit_hidden_choices(
                             options,
                             flags.clone(),
                             &mut choice_budget,
                             &mut follow,
-                        )
+                        );
+                        result.uncertain |= choice_budget == 0;
+                    }
                 }
-                _ => edge
-                    .conditions
-                    .iter()
-                    .try_fold(flags.clone(), |flags, condition| {
-                        flags.require(condition, true)
-                    })
-                    .is_some_and(follow),
-            };
-            if reached_eof {
-                return true;
+                _ => {
+                    if let Some(flags) = edge
+                        .conditions
+                        .iter()
+                        .try_fold(flags.clone(), |flags, condition| {
+                            flags.require(condition, true)
+                        })
+                    {
+                        follow(flags);
+                    }
+                }
             }
         }
     }
-    false
+    result
 }
 
 fn adjacency(graph: &Graph) -> (Vec<Vec<usize>>, Vec<Vec<usize>>) {
@@ -476,23 +561,6 @@ fn adjacency(graph: &Graph) -> (Vec<Vec<usize>>, Vec<Vec<usize>>) {
         }
     }
     (forward, reverse)
-}
-
-fn visit(
-    adjacency: &[Vec<usize>],
-    readonly_stops: &[bool],
-    roots: &[(usize, bool)],
-) -> Vec<[bool; 2]> {
-    let mut seen = vec![[false; 2]; adjacency.len()];
-    let mut pending = roots.to_vec();
-    while let Some((node, readonly)) = pending.pop() {
-        let already_seen = std::mem::replace(&mut seen[node][usize::from(readonly)], true);
-        if already_seen || (readonly && readonly_stops[node]) {
-            continue;
-        }
-        pending.extend(adjacency[node].iter().map(|&to| (to, readonly)));
-    }
-    seen
 }
 
 // Kosaraju's algorithm with explicit stacks, so a very long linear chapter
