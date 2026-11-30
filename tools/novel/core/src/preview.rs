@@ -276,7 +276,7 @@ impl Preview {
         format: &dyn Format,
         layout: &Layout,
         inline: bool,
-        options: Vec<OptionLine>,
+        mut options: Vec<OptionLine>,
     ) {
         self.frame.blanked = false;
         let lines: Vec<_> = options
@@ -300,7 +300,7 @@ impl Preview {
         if previous > 0 {
             self.height += layout.gap_height;
         }
-        for (index, (option, lines)) in options.iter().zip(lines).enumerate() {
+        for (index, lines) in lines.into_iter().enumerate() {
             if let Some(letter) = char::from_u32('Ａ' as u32 + index as u32) {
                 self.row(format, layout, layout.choice_letter_x, &letter.to_string());
             }
@@ -310,14 +310,21 @@ impl Preview {
                     self.height += layout.line_height;
                 }
             }
-            self.frame.options.push(Decision {
+        }
+        self.height = previous;
+
+        // Opening and demo playback confirm the first visible option.
+        if self.readonly {
+            options.truncate(1);
+        }
+        self.frame
+            .options
+            .extend(options.iter().enumerate().map(|(index, option)| Decision {
                 index,
                 text: format.substitute(&option.text, &self.names),
                 target: option.target.clone(),
                 at: option.at.clone(),
-            });
-        }
-        self.height = previous;
+            }));
         self.pending = Pending::Choice { inline, options };
     }
 
@@ -392,12 +399,9 @@ impl Preview {
                     }
                 }
                 Op::Choice { inline, options } => {
-                    // Opening and demo playback confirm the first visible option.
-                    let limit = if self.readonly { 1 } else { options.len() };
                     let visible: Vec<_> = options
                         .iter()
                         .filter(|o| o.conditions.iter().all(|c| self.test(c)))
-                        .take(limit)
                         .cloned()
                         .collect();
                     if !visible.is_empty() {
