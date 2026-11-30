@@ -25,12 +25,7 @@ sys.path.insert(0, str(ROOT / 'tools/vendor/pylib'))
 sys.path.insert(0, str(ROOT / 'tools/yonaki'))
 import font as fontmod          # noqa: E402
 import script as sc             # noqa: E402
-import pictures                 # noqa: E402
-import logo as logomod          # noqa: E402
-import opening_fx               # noqa: E402
 import asset_codec              # noqa: E402
-import numpy as np              # noqa: E402
-from PIL import Image           # noqa: E402
 
 OUT = ROOT / 'build/yonaki'
 BANK = 0x8000
@@ -253,6 +248,14 @@ class Builder:
         self.diag = sc.Diag(strict=args.strict)
         self.font = fontmod.Font()
 
+    def load_assets(self):
+        self.audio = load_audio(self.diag)
+        prompts = json.loads((ROOT / 'assets/yonaki/prompts.json').read_text())
+        self.bg_files = {p.stem for p in (ROOT / 'assets/yonaki/src/bg').glob('*.png')}
+        self.sil_files = {p.stem for p in (ROOT / 'assets/yonaki/src/sil').glob('*.png')}
+        self.stage_files = {p.stem.replace('__', '/') for p in (ROOT / 'assets/yonaki/src/stage').glob('*.png')}
+        return prompts
+
     def run(self):
         d = self.diag
         OUT.mkdir(parents=True, exist_ok=True)
@@ -268,12 +271,10 @@ class Builder:
             if sc.width(e['title']) > 168:
                 d.err(f'endings.txt:{e["line"]}', f'ending title too wide (max 14 full-width characters)')
         self.prog = sc.parse(self.scn, self.endings, self.font, d)
-        self.audio = load_audio(d)
-        prompts = json.loads((ROOT / 'assets/yonaki/prompts.json').read_text())
-        bg_files = {p.stem for p in (ROOT / 'assets/yonaki/src/bg').glob('*.png')}
-        sil_files = {p.stem for p in (ROOT / 'assets/yonaki/src/sil').glob('*.png')}
+        prompts = self.load_assets()
         self.assets = dict(bg=set(prompts['bg']), sil=set(prompts['sil']), bgm=set(self.audio['songs']),
-                           se=set(self.audio['sfx']), amb=set(self.audio['amb']), bg_files=bg_files, sil_files=sil_files,
+                           se=set(self.audio['sfx']), amb=set(self.audio['amb']),
+                           bg_files=self.bg_files, sil_files=self.sil_files,
                            allow_missing_art=self.args.allow_missing_art,
                            unknown_sound_error=self.args.unknown_sound_error)
         self.reached = sc.check(self.prog, self.endings, d, self.assets)
@@ -313,34 +314,44 @@ class Builder:
         # the opening's pictures (tools/yonaki/opening_fx.py), when the script shows them
         cards = [n for n in sc.OPENING_BG if any(op[0] == 'bg' and op[1] == n for op, _ in self.prog.ops)]
         self.pic_names = ['black', 'white'] + names + cards + ['@title']
-        self.pics = [pictures.solid((0, 0, 0)), pictures.solid((255, 255, 255))]
-        prev = OUT / 'previews'
-        # the photos a silhouette can appear on get the translucent-figure colours (pictures.TINT_COLORS)
+        # The photos a silhouette can appear on get the translucent-figure colours.
         at = sc.bg_flow(self.prog)
         sil_bgs = set().union(*(at[i] for i, (op, _) in enumerate(self.prog.ops) if op[0] == 'sil' and op[2]))
-        for n in names:
-            p = ROOT / f'assets/yonaki/src/bg/{n}.png'
-            self.pics.append(pictures.background(p, tint=n in sil_bgs) if p.exists() else pictures.solid((0, 0, 0)))
-        # the title: the first title background that exists, with the logo
-        tb = next((b for b in TITLE_BGS if (ROOT / f'assets/yonaki/src/bg/{b}.png').exists()), None)
-        for n in cards:
-            self.pics.append(getattr(opening_fx, n)())
-        lg = logomod.logo_rgba()
-        self.title_bg = tb
-        if tb:
-            pos = logomod.title_pos(lg)
-            self.pics.append(pictures.titled(ROOT / f'assets/yonaki/src/bg/{tb}.png', lg, pos))
-        else:
-            self.diag.note('title', 'no title background yet (oldbath_ext / bell): logo on black')
-            arr = np.zeros((pictures.H, pictures.W, 3))
-            pos = ((pictures.W - lg.shape[1]) // 2, 8)
-            a = lg[..., 3:4] / 255
-            arr[pos[1]:pos[1] + lg.shape[0], pos[0]:pos[0] + lg.shape[1]] = lg[..., :3] * a
-            self.pics.append(pictures.convert_photo(arr))
+        self.title_bg = next((n for n in TITLE_BGS if n in self.bg_files), None)
+        self.pics = [self.picture(n, n in sil_bgs) for n in self.pic_names]
         for n, p in zip(self.pic_names, self.pics):
-            pictures.preview_png(p['preview'], prev / f'bg_{n.strip("@")}.png')
+            self.preview_image(p, OUT / 'previews' / f'bg_{n.strip("@")}.png')
         self.pic_index = {n: i for i, n in enumerate(self.pic_names)}
         self.pic_index['title'] = len(self.pic_names) - 1     # @bg title (the opening ends on it)
+
+    def picture(self, name, tint):
+        import pictures
+        if name in ('black', 'white'):
+            return pictures.solid((0, 0, 0) if name == 'black' else (255, 255, 255))
+        if name in sc.OPENING_BG:
+            import opening_fx
+            return getattr(opening_fx, name)()
+        if name != '@title':
+            path = ROOT / f'assets/yonaki/src/bg/{name}.png'
+            return pictures.background(path, tint=tint) if path.exists() else pictures.solid((0, 0, 0))
+
+        import logo as logomod
+        import numpy as np
+        lg = logomod.logo_rgba()
+        if self.title_bg:
+            pos = logomod.title_pos(lg)
+            return pictures.titled(ROOT / f'assets/yonaki/src/bg/{self.title_bg}.png', lg, pos)
+
+        self.diag.note('title', 'no title background yet (oldbath_ext / bell): logo on black')
+        arr = np.zeros((pictures.H, pictures.W, 3))
+        pos = ((pictures.W - lg.shape[1]) // 2, 8)
+        a = lg[..., 3:4] / 255
+        arr[pos[1]:pos[1] + lg.shape[0], pos[0]:pos[0] + lg.shape[1]] = lg[..., :3] * a
+        return pictures.convert_photo(arr)
+
+    def preview_image(self, asset, path):
+        import pictures
+        pictures.preview_png(asset['preview'], path)
 
     def make_sils(self):
         """A @sil shows the staged silhouette of its background, character and position
@@ -356,7 +367,7 @@ class Builder:
             bgs = at[i]
             if len(bgs) == 1:
                 st = f'{next(iter(bgs))}/{op[2]}/{op[1]}'
-                if (ROOT / 'assets/yonaki/src/stage' / (st.replace('/', '__') + '.png')).exists():
+                if st in self.stage_files:
                     n = 'stage:' + st
                 elif bgs != {'black'}:
                     self.diag.note(where, f'no staged silhouette {st} (standing figure)')
@@ -369,18 +380,21 @@ class Builder:
         self.sil_names = names
         self.sils = []
         for n in names:
-            if n.startswith('stage:'):
-                st = n[6:]
-                s = pictures.staged_silhouette(ROOT / 'assets/yonaki/src/stage' / (st.replace('/', '__') + '.png'),
-                                               ROOT / f'assets/yonaki/src/bg/{st.split("/")[0]}.png')
-                if s['stats']['bg_diff'] > 12:
-                    self.diag.warn(n, f'the staged picture differs from its background (mean {s["stats"]["bg_diff"]:.1f})')
-            else:
-                p = ROOT / f'assets/yonaki/src/sil/{n}.png'
-                s = pictures.silhouette(p) if p.exists() else pictures.placeholder_silhouette()
+            s = self.silhouette(n)
+            if n.startswith('stage:') and s['stats']['bg_diff'] > 12:
+                self.diag.warn(n, f'the staged picture differs from its background (mean {s["stats"]["bg_diff"]:.1f})')
             self.sils.append(s)
-            pictures.preview_png(s['preview'], OUT / 'previews' / f'sil_{n.replace("stage:", "").replace("/", "__")}.png')
+            self.preview_image(s, OUT / 'previews' / f'sil_{n.replace("stage:", "").replace("/", "__")}.png')
         self.sil_index = {n: i for i, n in enumerate(names)}
+
+    def silhouette(self, name):
+        import pictures
+        if name.startswith('stage:'):
+            stage = name[6:]
+            return pictures.staged_silhouette(ROOT / 'assets/yonaki/src/stage' / (stage.replace('/', '__') + '.png'),
+                                              ROOT / f'assets/yonaki/src/bg/{stage.split("/")[0]}.png')
+        path = ROOT / f'assets/yonaki/src/sil/{name}.png'
+        return pictures.silhouette(path) if path.exists() else pictures.placeholder_silhouette()
 
     def sil_x(self, key, s):
         if 'x' in s:
@@ -836,6 +850,9 @@ class Builder:
 
     # -- 終 (Noto Serif rendering, 2bpp: 1 white, 2 shadow, 3 grey anti-aliasing)
     def owari_w(self):
+        import numpy as np
+        from PIL import Image
+
         m = Image.open(ROOT / 'assets/yonaki/logo/owari_mask.png').convert('L')
         size = 40
         m = m.resize((size, size), Image.LANCZOS)

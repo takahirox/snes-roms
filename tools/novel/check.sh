@@ -14,12 +14,11 @@ if [ "$#" -gt 1 ]; then
     printf '%s\n' 'Usage: tools/novel/check.sh [NEW_PAGES_OUTPUT_DIRECTORY]' >&2
     exit 2
 fi
-if [ "$#" -eq 1 ]; then
-    python3 site.py "$1"
-    node tests/browser.mjs "$1" "$novel_target/debug/sfc-novel"
-else
-    novel_temp=$(mktemp -d)
-    trap 'rm -rf "$novel_temp"' EXIT
-    python3 site.py "$novel_temp/site"
-    node tests/browser.mjs "$novel_temp/site" "$novel_target/debug/sfc-novel"
-fi
+novel_build=$(cd ../.. && pwd)/build
+mkdir -p "$novel_build"
+novel_temp=$(mktemp -d "$novel_build/novel-check.XXXXXX")
+trap 'rm -rf "$novel_temp"' EXIT
+novel_site=${1:-"$novel_temp/site"}
+python3 site.py "$novel_site"
+python3 -I tests/rom-fixture.py "$novel_temp/rom-fixture"
+node tests/browser.mjs "$novel_site" "$novel_target/debug/sfc-novel" "$novel_temp/rom-fixture"

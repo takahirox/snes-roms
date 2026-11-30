@@ -12,4 +12,5 @@ fi
 mkdir -p _site/pkg
 wasm-pack build web --target web --release --out-dir ../_site/pkg --no-pack -- --locked
 cp web/static/* _site/
+python3 preview_runtime.py _site
 touch _site/.nojekyll

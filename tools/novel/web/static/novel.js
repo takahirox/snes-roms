@@ -1,6 +1,8 @@
 import init, {Editor} from "./pkg/novel_web.js";
 import {BranchView, button, element} from "./graph.js";
 
+import {YonakiPreview} from "./yonaki/rom-preview.js";
+
 const $ = id => document.getElementById(id);
 const normalized = text => text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
 const editors = new Map();
@@ -12,6 +14,25 @@ let timer, statusTimer;
 let loading = false;
 
 const links = new BranchView(at => jump(at), edge => selectOption(edge));
+
+const romPreview = new YonakiPreview({
+  canvas: $("rom-screen"), form: $("rom-settings"), file: $("open-preview-package"),
+  label: $("rom-label"), start: $("rom-start"), pause: $("rom-pause"), stop: $("rom-stop"),
+  packageName: $("rom-package"), route: $("rom-route"), audio: $("rom-audio"),
+  status: $("rom-status"), warnings: $("rom-warnings"), warningText: $("rom-warning-text"),
+}, () => {
+  reconcile();
+  if (report.diagnostics.some(diagnostic => diagnostic.code === "multiple_scenarios")) {
+    throw new Error("Open one scenario directory at a time.");
+  }
+  return {
+    scripts: report.files.map(path => [path.split("/").at(-1), model.file(path)]),
+    endings: model.rom_endings(report.files[0] ?? ""),
+  };
+}, assets);
+
+$("add-preview-package").onclick = () => $("open-preview-package").click();
+$("rom-import").onclick = () => $("open-preview-package").click();
 
 function notice(message, isError = false) {
   clearTimeout(statusTimer);
@@ -46,6 +67,7 @@ window.addEventListener("beforeunload", event => {
 
 function reset(next, changed, nextReport) {
   clearTimeout(timer);
+  romPreview.reset();
   model?.free();
   model = next;
   report = nextReport;
@@ -81,6 +103,7 @@ function reconcile() {
     changed = true;
   }
   if (changed) {
+    romPreview.invalidate();
     if (frame) {
       previewStale = true;
       $("playback").replaceChildren(element("p", "Source changed. Start the preview again."));
@@ -92,6 +115,7 @@ function reconcile() {
 }
 
 function schedule() {
+  romPreview.invalidate();
   showDirty();
   clearTimeout(timer);
   if (!composing) timer = setTimeout(guarded(reconcile), 180);
@@ -175,6 +199,7 @@ function renderNav() {
 function renderReport() {
   renderNav();
   links.set(report, active);
+  romPreview.labels(report.labels);
   const selected = $("entry").value;
   $("entry").replaceChildren(...report.labels.map(({name}) => element("option", `*${name}`, {value: name})));
   if (report.labels.some(label => label.name === selected)) $("entry").value = selected;
@@ -233,9 +258,10 @@ function assets() {
   const command = commands?.find(command => command.name === $("command").value);
   $("asset-field").hidden = !command?.asset_kind;
   if (!command?.asset_kind || !report) return;
-  const list = report.assets.filter(asset => asset.kind === command.asset_kind);
+  const names = new Set(report.assets.filter(asset => asset.kind === command.asset_kind).map(asset => asset.name));
+  for (const name of romPreview.assets?.[command.asset_kind] ?? []) names.add(name);
   $("asset").replaceChildren(element("option", "Choose imported asset", {value: ""}),
-    ...list.map(asset => element("option", asset.name, {value: asset.name})));
+    ...[...names].sort().map(name => element("option", name, {value: name})));
   $("asset").value = $("command-text").value.trim().split(/\s+/)[1] ?? "";
 }
 
@@ -358,6 +384,7 @@ async function openFiles(input, mode) {
       if (model !== current) throw new Error("The project changed while reading files. Add them again.");
       reconcile();
       model.merge(next);
+      romPreview.invalidate();
       dirtyFiles = true;
       previewStale = Boolean(frame);
       if (previewStale) $("playback").replaceChildren(element("p", "Project changed. Start the preview again."));

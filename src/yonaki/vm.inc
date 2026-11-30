@@ -44,7 +44,21 @@ RunVM:
     lda demo_quit               ; (the opening / demo: a button)
     beq :+
     jmp DemoExit
-:   lda [vp]
+:
+.ifdef PREVIEW_TARGET
+    lda preview_hit
+    bne @dispatch
+    lda vp
+    cmp #.loword(PREVIEW_TARGET)
+    bne @dispatch
+    lda vp+2
+    cmp #^PREVIEW_TARGET
+    bne @dispatch
+    inc preview_hit
+    jsr PacedWait             ; let the host pause at a field boundary before the target op
+@dispatch:
+.endif
+    lda [vp]
     and #$00FF
     ldx sil_dirty
     beq @go
