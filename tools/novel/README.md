@@ -20,7 +20,7 @@ The editor keeps source comments, whitespace, line endings on unchanged lines, a
 
 ### Preview behavior
 
-The browser and CLI use the same preview. Yonaki's 256×224 screen, 216-pixel story lines, 188-pixel choice lines, seven-line pages, blank gaps, and name substitution use the game layout rules. Text wraps before name substitution based on the selected name lengths. The viewport displays imported backgrounds and approximates silhouette masks, tint, darkening, and rain. It reports transitions and sound/effect cues for inspection and exposes an extra frame for an inline echo. It uses system fonts and instant drawing. Palette animation, frame timing, hardware audio, title and bookmark menus, and emulator behavior lie outside this preview.
+The browser and CLI use the same preview. Yonaki's 256×224 screen, 216-pixel story lines, 188-pixel choice lines, seven-line pages, blank gaps, and name substitution use the game layout rules. Text wraps before name substitution based on the selected name lengths. The viewport displays imported backgrounds and approximates silhouette masks, tint, and darkening. It reports transitions and sound/effect cues for inspection and exposes an extra frame for an inline echo. It uses system fonts and instant drawing. Palette animation, frame timing, hardware audio, title and bookmark menus, and emulator behavior lie outside this preview.
 
 ## CLI and browser handoff
 

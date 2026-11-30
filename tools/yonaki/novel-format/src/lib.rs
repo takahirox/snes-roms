@@ -92,20 +92,53 @@ fn commands() -> Vec<Command> {
     [
         ("chapter", "@chapter title", "@chapter 章", None),
         ("label", "*label", "*label", None),
-        ("bg", "@bg name [cut|fade [1–15]|white|mosaic|keep]", "@bg black cut", Some("bg")),
-        ("sil", "@sil name l|c|r|x=0..31 [blue|white|red]", "@sil - c", Some("sil")),
+        (
+            "bg",
+            "@bg name [cut|fade [1–15]|white|mosaic|keep]",
+            "@bg black cut",
+            Some("bg"),
+        ),
+        (
+            "sil",
+            "@sil name l|c|r|x=0..31 [blue|white|red]",
+            "@sil - c",
+            Some("sil"),
+        ),
         ("silclear", "@silclear", "@silclear", None),
         ("bgm", "@bgm name|stop|fade", "@bgm stop", Some("bgm")),
         ("se", "@se name", "@se name", Some("se")),
         ("amb", "@amb name|off", "@amb off", Some("amb")),
-        ("fx", "@fx shake|flash|redflash|dark|light|ripple on/off|rain on/off|wait N|out N|play N|wave N", "@fx wait 60", None),
-        ("choice", "@choice [inline]", "@choice\n> 選択肢 -> start", None),
-        ("ask", "@ask question", "@ask その名は？\n> 航 -> start\n> * -> start", None),
+        (
+            "fx",
+            "@fx shake|flash|redflash|dark|light|ripple on/off|wait N|out N|play N|wave 1",
+            "@fx wait 60",
+            None,
+        ),
+        (
+            "choice",
+            "@choice [inline]",
+            "@choice\n> 選択肢 -> start",
+            None,
+        ),
+        (
+            "ask",
+            "@ask question",
+            "@ask その名は？\n> 航 -> start\n> * -> start",
+            None,
+        ),
         ("goto", "@goto label", "@goto start", None),
         ("if", "@if|@ifnot|@ifg flag label", "@if flag start", None),
         ("set", "@set|@clr|@setg|@clrg flag", "@set flag", None),
         ("page", "@page", "@page", None),
         ("end", "@end ID", "@end E01", None),
         ("title", "@title", "@title", None),
-    ].into_iter().map(|(name, syntax, template, asset_kind)| Command { name, syntax, template, asset_kind }).collect()
+    ]
+    .into_iter()
+    .map(|(name, syntax, template, asset_kind)| Command {
+        name,
+        syntax,
+        template,
+        asset_kind,
+    })
+    .collect()
 }

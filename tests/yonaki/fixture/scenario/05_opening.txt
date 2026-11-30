@@ -1,16 +1,16 @@
-# test fixture: a short opening (power-on): rain on black, the title written over it (its animation), out to
-# black, a picture with the bell's toll, the rain off, then the title out of the white
+# test fixture: a short opening (power-on): a close-up in a flash, the title written on black (its animation),
+# out to black, a picture with the bell's toll, then the title out of the white
 *opening
 @bg black cut
-@fx rain on
-@fx wait 40
-@bg title_ink keep
+@fx wait 20
+@bg inn_near white
+@fx wait 20
+@bg title_ink cut
 @fx play 1
 @fx wait 200
 @fx out 3
 @bg valley fade
-@fx wave 2
+@fx wave 1
 @fx wait 30
-@fx rain off
 @bg title white
 @title

@@ -2,7 +2,7 @@
 .a16
 .i16
 
-; Once per frame (WaitFrame): the dim, colour addition, shake, ripple or toll, rain, the picture's animation,
+; Once per frame (WaitFrame): the dim, colour addition, shake, ripple or toll, the picture's animation,
 ; mosaic and brightness -> shadows.
 ; The photo keeps its own brightness; only the menu, @fx dark and R held dim it.
 Tick:
@@ -166,7 +166,6 @@ Tick:
     adc #.loword(RippleTable)
     sta reg_hdma_src
 @fx:
-    jsr RainTick
     jsr AnimTick
 @mosaic:
     lda mosaic
@@ -245,161 +244,7 @@ SpotMove:
     sta a:0,y
 @r: rts
 
-; ---------------------------------------------------------------- the opening's rain and animations
-; Rain (@fx rain on): the 2bpp streak pattern (RainTilesAddr, RAIN_COLS x RAIN_ROWS tiles) in the first tiles of the
-; text bitmap, the BG2 map repeating it in palette 1 (CGRAM 5-7: RainPal at rain_lvl, coming up a level every
-; other frame), BG2 scrolled RAIN_DX right and RAIN_DY down a frame in 1/16 px (rain_x, rain_y).  RainStop gives
-; the text layer back.
-RAIN_TILES = RAIN_COLS * RAIN_ROWS
-RAIN_TEXT_ROWS = (RAIN_TILES + 29) / 30
-RainTick:
-    lda rain_on
-    bne :+
-    stz reg_bg2h
-    lda #$03FF
-    sta reg_bg2v
-    rts
-:   lda rain_x
-    sec
-    sbc #RAIN_DX
-    sta rain_x
-    lsr a
-    lsr a
-    lsr a
-    lsr a
-    and #$03FF
-    sta reg_bg2h
-    lda rain_y
-    sec
-    sbc #RAIN_DY
-    sta rain_y
-    lsr a
-    lsr a
-    lsr a
-    lsr a
-    and #$03FF
-    sta reg_bg2v
-    lda text_dirty              ; the colours come up once the pattern's tiles are all up
-    bne @r
-    lda blink
-    and #1
-    bne @r
-    lda rain_lvl
-    cmp #15
-    beq @r
-    inc a
-    sta rain_lvl
-    asl a
-    sta t0
-    asl a
-    adc t0                      ; * 6
-    tax
-    lda RainPal,x
-    sta ui_pal+10
-    lda RainPal+2,x
-    sta ui_pal+12
-    lda RainPal+4,x
-    sta ui_pal+14
-    lda #1
-    sta ui_dirty
-@r: rts
-
-RainStart:
-    lda rain_on
-    beq :+
-    rts
-:   stz ui_pal+10               ; level 0 (black) first: the rain map shows the old bitmap until the tiles are up
-    stz ui_pal+12
-    stz ui_pal+14
-    lda #1
-    sta ui_dirty
-    jsr PacedWait               ; a WRAM DMA: at the top of a frame
-    lda #.loword(BMP)
-    sta WMADDL
-    sep #$20
-    .a8
-    lda #^BMP & 1
-    sta WMADDH
-    stz DMAP1
-    lda #<WMDATA
-    sta BBAD1
-    ldx RainTilesAddr
-    stx A1T1L
-    lda RainTilesAddr+2
-    sta A1B1
-    ldx #RAIN_TILES * 16
-    stx DAS1L
-    lda #$02
-    sta MDMAEN
-    rep #$20
-    .a16
-    ldx #0                      ; the map: the pattern's tiles repeated, palette 1, above the photo
-    ldy #0
-@row:
-    tya                         ; eight rows a frame (the whole map is more than a frame's work)
-    beq :+
-    and #7
-    bne :+
-    phx
-    phy
-    jsr PacedWait
-    ply
-    plx
-:   stz t1
-@col:
-    tya
-    and #RAIN_ROWS - 1
-    asl a
-    asl a
-    asl a
-    asl a                       ; * RAIN_COLS
-    sta t0
-    lda t1
-    and #RAIN_COLS - 1
-    clc
-    adc t0
-    adc #4 | $2400
-    sta f:MAPBUF,x
-    inx
-    inx
-    inc t1
-    lda t1
-    cmp #32
-    bne @col
-    iny
-    cpy #32
-    bne @row
-    lda text_dirty              ; the tiles with the map (PumpUploads sends the map ahead of the bitmap rows):
-    ora #(1 << RAIN_TEXT_ROWS) - 1  ; under the text map they would stand still in the text colours
-    sta text_dirty
-    lda #1
-    sta map_dirty
-    sta rain_on
-    stz rain_lvl
-    stz rain_x                  ; from where the scroll rests (0, $3FF)
-    lda #$03FF << 4
-    sta rain_y
-    rts
-.assert RAIN_COLS = 16, error, "RainStart multiplies by 16"
-
-; the text layer back: its map and colours (the caller clears the bitmap)
-RainStop:
-    lda rain_on
-    beq @r
-    stz rain_on
-    stz rain_lvl
-    jsr TextMapPaced
-    lda #1
-    sta map_dirty
-    sta ui_dirty
-    lda f:SysPalette+10
-    sta ui_pal+10
-    lda f:SysPalette+12
-    sta ui_pal+12
-    lda f:SysPalette+14
-    sta ui_pal+14
-@r: rts
-
+; ---------------------------------------------------------------- the opening's animations
 ; @fx play: a frame of the picture's animation every anim_rate frames (the colours go up in PumpUploads): a window
 ; of its entries, from anim_cg
 AnimTick:

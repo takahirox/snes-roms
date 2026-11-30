@@ -215,7 +215,7 @@ async function harness(base) {
     await diagnostics.click();
     await page.locator("#diagnostic-list").getByRole("button", {name: /scenario\/02\.txt:4.*black.*no animation/}).click();
     assert.equal(await source.evaluate(input => input.value.slice(input.selectionStart, input.selectionEnd)), "@fx play 2");
-    await source.fill(followUp.replace("@bg black cut", "@bg yumen cut"));
+    await source.fill(followUp.replace("@bg black cut", "@bg title_ink cut"));
     await diagnostics.click();
     await page.getByText("No diagnostics.", {exact: true}).waitFor();
 
@@ -232,7 +232,7 @@ async function harness(base) {
     ]);
     await page.getByText("Duplicate project path scenario/02.txt", {exact: true}).waitFor();
     assert.equal(await page.getByRole("button", {name: "03.txt", exact: true}).count(), 0);
-    const revisedFollowUp = followUp.replace("@bg black cut", "@bg yumen cut");
+    const revisedFollowUp = followUp.replace("@bg black cut", "@bg title_ink cut");
     assert.equal(await source.inputValue(), revisedFollowUp);
 
     await attachments.setInputFiles([
@@ -246,10 +246,10 @@ async function harness(base) {
     await page.getByText("novel-assets.json is not UTF-8", {exact: true}).waitFor();
 
     await page.getByRole("button", {name: "01.txt", exact: true}).click();
-    await page.getByRole("searchbox").fill("@bg yumen cut");
+    await page.getByRole("searchbox").fill("@bg title_ink cut");
     await page.getByRole("searchbox").press("Enter");
     assert.equal(await page.locator("#active-path").textContent(), "scenario/02.txt");
-    assert.equal(await source.evaluate(input => input.value.slice(input.selectionStart, input.selectionEnd)), "@bg yumen cut");
+    assert.equal(await source.evaluate(input => input.value.slice(input.selectionStart, input.selectionEnd)), "@bg title_ink cut");
 
     const [rejectedImportExport] = await Promise.all([
       page.waitForEvent("download"),

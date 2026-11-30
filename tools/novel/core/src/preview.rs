@@ -64,7 +64,6 @@ pub struct Frame {
     pub transition: Option<String>,
     pub figures: Vec<Figure>,
     pub dark: bool,
-    pub rain: bool,
     pub cues: Vec<String>,
     pub tracks: BTreeMap<String, String>,
     pub chapter: Option<String>,
@@ -135,7 +134,6 @@ impl Preview {
                 transition: None,
                 figures: vec![],
                 dark: false,
-                rain: false,
                 cues: vec![],
                 tracks: BTreeMap::new(),
                 chapter: None,
@@ -429,7 +427,7 @@ impl Preview {
                     path,
                     fill,
                 } => {
-                    if !keep_text && !self.frame.rain {
+                    if !keep_text {
                         self.clear();
                     }
                     self.frame.dark = false;
@@ -468,12 +466,6 @@ impl Preview {
                     self.frame.cues.push(cue.clone());
                     match change {
                         Some(EffectChange::Darken(dark)) => self.frame.dark = *dark,
-                        Some(EffectChange::Rain(rain)) => {
-                            self.frame.rain = *rain;
-                            if !rain {
-                                self.clear();
-                            }
-                        }
                         Some(EffectChange::BlankDisplay) => self.frame.blanked = true,
                         None => {}
                     }
@@ -622,13 +614,6 @@ pub fn render_svg(layout: &Layout, frame: &Frame, project: &Project) -> String {
 <image x="{x}" y="{y}" width="{width}" height="{height}" preserveAspectRatio="xMidYMax meet" filter="url(#novel-figure-{index})" opacity="{opacity}" href="{url}"/>"##
             );
         }
-    }
-    if frame.rain {
-        let _ = writeln!(
-            svg,
-            r##"<pattern id="novel-rain" width="19" height="31" patternUnits="userSpaceOnUse"><path d="M1 11l4 -8M9 30l6 -12" stroke="#9eafd8" opacity=".44"/></pattern>
-<rect y="{picture_y}" width="{w}" height="{picture_height}" fill="url(#novel-rain)"/>"##
-        );
     }
     if frame.dark || frame.question.is_some() {
         let _ = writeln!(

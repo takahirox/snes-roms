@@ -230,13 +230,13 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 - Chapter markers label bookmarks and let the story continue.
 - A: advance / confirm. B (held): fast-forward through text already read (stops at unread text). START: menu
   (しおりをはさむ "insert a bookmark", 文字の速さ "text speed", タイトルへ "to the title").
-- Opening (at power-on, any button skips it), without words: pictures that move, the sounds and the pauses carry it,
-  like a demo in a shop window.  Rain starts falling on black.  Lightning shows the inn in the storm, then the covered
-  walkway with a pale woman standing on it, and at the next flash no one.  The bell rings three times, each toll
-  running through the picture as a wave; the third is red and shakes, and the rain stops.  In the silence, the water
-  of the old bath: a dark head comes up under it and black hair spreads over the surface.  On black the title 夜鳴き鐘 is
-  written stroke by stroke in its stroke order; the bell strikes and the bathhouse comes up behind the lettering out of the white, with
-  the title music.
+- Opening (at power-on, any button skips it), about 18 s without words: it shows fragments and tells no story,
+  like a demo in a shop window.  Rain and thunder on black, heard only.  Lightning shows things close and for a
+  moment: the lit entrance of the inn; the covered walkway with a pale woman on it, gone into the dark with the
+  light.  The rain goes quiet and the bell rings once, its toll running through the picture as a wave.  In the
+  silence, the water of the old bath under its steam, a ring spreading on it.  On black the title 夜鳴き鐘 is written
+  in its stroke order; the bell strikes and the bathhouse comes up behind the lettering out of the white, with the
+  title music.
 - Title: the menu: はじめる (start) / 結末の一覧 (list of endings) / (after unlocking) おまけ (bonus). Left alone for 20
   seconds, the title plays a demo: the lounge in chapter 1 reads and chooses by itself until a button is pressed.
 - はじめる: three washi bookmarks on a desk (藍 indigo, 朱 vermilion, 萌黄 moss green); a light falls on the one
@@ -262,11 +262,10 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 @silclear               remove all
 @bgm name | @bgm stop | @bgm fade
 @se name
-@fx shake | flash | redflash | ripple on | ripple off | dark | light | wait N | out N | rain on | rain off |
-    play N | wave N    (dark: until light or the next @bg; out: fade to black, N frames a step, the next @bg
-                       fades in from it; rain: streaks falling over everything; play: the next part of the
-                       animation of the opening picture on screen, N frames a step; wave: the bell's toll
-                       running through the picture, 1 or 2 (stronger))
+@fx shake | flash | redflash | ripple on | ripple off | dark | light | wait N | out N | play N | wave 1
+                       (dark: until light or the next @bg; out: fade to black, N frames a step, the next @bg
+                       fades in from it; play: the animation of the opening picture on screen, N frames a step;
+                       wave: the bell's toll running through the picture)
 @set flag / @clr flag
 @if flag label / @ifnot flag label / @ifg gflag label   (gflag: a global flag kept in SRAM)
 @goto label
@@ -279,9 +278,9 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 @end E01               ending (recorded in 結末の一覧, shows 「終」 and returns to the title)
 @page                  page break
 @title                 back to the title (the opening ends with @bg title white, then @title)
-                       The opening's pictures (tools/yonaki/opening_fx.py), each animated by @fx play: yumen (hair
-                       spreading over the bath's water), title_ink
-                       (the title written on black where it stands on the title picture); and title.
+                       The opening's pictures (tools/yonaki/opening_fx.py): the close-ups inn_near, bell_near,
+                       bath_near (parts of photos), title_ink (the title written on black where it stands on the
+                       title picture, animated by @fx play); and title.
 body text              one line is one paragraph; wrapped automatically, waits for A at the end of the paragraph
 (empty line)           adds one blank line when in the middle of a page
 ```
@@ -295,8 +294,8 @@ body text              one line is one paragraph; wrapped automatically, waits f
   CGRAM 0–15 for text and silhouettes, 16–255 for the photo (each photo quantized to 240 colours, or to 112 plus
   their translucent-figure versions when silhouettes appear on it).
 - Fade to black and the menu dim: colour math subtracting a fixed colour from BG1.
-- Effects: screen shake (BG1 scroll), flash, mosaic, an HDMA water-surface ripple; in the opening, rain (a
-  scrolled BG2 pattern), the bell's toll (HDMA waves) and pictures that draw themselves (palette animation).
+- Effects: screen shake (BG1 scroll), flash, mosaic, an HDMA water-surface ripple; in the opening, the bell's toll
+  (HDMA waves) and the title writing itself (palette animation).
 - Sound: takes over the SPC700 driver of 潮鳴りの密室 (Shionari no Misshitsu) (6-voice music + sound effects) and
   remakes the songs and sound effects.
 - SRAM: 3 bookmarks, read marks, global flags (list of endings, unlocks).

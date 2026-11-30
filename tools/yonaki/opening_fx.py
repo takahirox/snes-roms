@@ -4,15 +4,13 @@ Ink pictures (anim_picture): pixels come up one after another by palette animati
 time t (an animation frame) and its colours before (off) and after (on); pixels sharing a time and a colour pair
 share a palette entry, and each animation frame is the 15-bit colours of those entries.  The engine plays the
 frames when the script says (@fx play N: N display frames a step).
-  title_ink   the title 夜鳴き鐘 written stroke by stroke on black where it stands on the title picture
-  yumen       black hair spreading over the water of the bath
+  title_ink   the title 夜鳴き鐘 written on black in its stroke order where it stands on the title picture
 The title follows its stroke order: tools/yonaki/title_strokes.py traces every stroke as a path, each pixel of the
 lettering goes with the first stroke whose body holds it (written_order), and a stroke comes up from its start to its
 end, the strokes one after another.
 
+Close-ups (CLOSE_UPS): parts of the photos seen in the lightning, cut from the sources at about twice the detail.
 The bell's toll (wave): HDMA tables of BG1HOFS, one a frame, a band of waves running up and down from the bell.
-Rain (rain_tiles, RAIN_PAL): a 128x128 2bpp pattern of streaks for BG2, scrolled every frame by the engine, and its
-three colours at 16 levels (the rain comes and goes).
 """
 import pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -26,7 +24,6 @@ import title_strokes                      # noqa: E402
 W, H = pictures.W, pictures.H
 BANK = 0x8000
 WET = [0.30, 0.65, 1.18, 1.10, 1.04, 1.0]          # ink: a fresh stroke comes up a little brighter, then settles
-SOFT = [0.25, 0.5, 0.75, 1.0]                      # hair: comes up over a few frames
 OFF_WEIGHT = 3.0
 
 
@@ -182,15 +179,6 @@ def written_order(mask, strokes):
     return stroke, along
 
 
-def _downsample_time(t, cov_hi, f):
-    """Times at f times the resolution -> the coverage-weighted mean time of each block (-1 where none)."""
-    h, w = t.shape
-    m = (t >= 0) * cov_hi
-    num = (np.where(t >= 0, t, 0) * m).reshape(h // f, f, w // f, f).sum((1, 3))
-    den = m.reshape(h // f, f, w // f, f).sum((1, 3))
-    return np.where(den > 0, num / np.maximum(den, 1e-9), -1.0)
-
-
 def _spread_time(t, reach):
     """Pixels without a time take the earliest time within `reach` px (outline, glow and shadow pixels)."""
     t = t.copy()
@@ -202,11 +190,6 @@ def _spread_time(t, reach):
                     for dy in (-1, 0, 1) for dx in (-1, 0, 1)], 0)
         t = np.where((t < 0) & (n < inf), n, t)
     return t
-
-
-def _levels(t, n):
-    """Times 0..1 -> frames 0..n-1 (-1 stays -1)."""
-    return np.where(t >= 0, np.round(np.clip(t, 0, 1) * (n - 1)), -1).astype(int)
 
 
 # ------------------------------------------------------------------ the title written
@@ -258,84 +241,24 @@ def title_ink():
     return anim_picture(np.zeros((H, W, 3)), 1, ft, np.zeros((H, W, 3)), on, WET, 2)
 
 
-# ------------------------------------------------------------------ hair on the water
-HAIR = np.array([10, 7, 6], float)
-HAIR_FRAMES = 36
-HAIR_HEAD = (126, 124, 17, 9)             # the head just under the surface: centre and radii (px)
-FLATTEN = 0.62                            # the surface seen at an angle: vertical distances shrink
-FLOW = -2.3                               # the direction the current carries the hair (radians, screen axes)
+# ------------------------------------------------------------------ close-ups
+CLOSE_UPS = {                               # name: the photo and the box of it (x0, y0, x1, y1; 4:3)
+    'inn_near': ('inn_storm', (700, 420, 1424, 963)),        # the lit entrance and its light on the wet stones
+    'bell_near': ('bell', (200, 150, 900, 675)),             # the bell under the eaves
+    'bath_near': ('oldbath_night', (440, 180, 1240, 780)),   # the old bath's water, steam over it
+}
 
 
-def _hair(rng, f=4):
-    """The head and its hair spreading from it, at f times the resolution: coverage, and the time (0..1) every
-    pixel darkens."""
-    h, w = H * f, W * f
-    cov = np.zeros((h, w))
-    tim = np.full((h, w), 9.0)
-    cx, cy, ax, ay = (v * f for v in HAIR_HEAD)
-
-    def stamp(x, y, r, tt, a):
-        k = int(np.ceil(r)) + 1
-        ys, xs = np.mgrid[int(y) - k:int(y) + k + 1, int(x) - k:int(x) + k + 1]
-        c = np.clip(r + 0.5 - np.hypot(xs - x, ys - y), 0, 1) * a
-        ok = (ys >= 0) & (ys < h) & (xs >= 0) & (xs < w) & (c > 0)
-        ys, xs, c = ys[ok], xs[ok], c[ok]
-        cov[ys, xs] = 1 - (1 - cov[ys, xs]) * (1 - c)      # strands over strands darken
-        tim[ys, xs] = np.minimum(tim[ys, xs], tt)
-    # the head: a dark mass with a soft, ragged edge, from its middle out
-    ys, xs = np.mgrid[0:h, 0:w]
-    rr = np.hypot((xs - cx) / ax, (ys - cy) / ay)
-    ang = np.arctan2(ys - cy, xs - cx)
-    edge = 1 + 0.12 * np.sin(ang * 5 + 1.3) + 0.08 * np.sin(ang * 9 + 0.4)
-    head = np.clip((edge - rr) * 4, 0, 1) * 0.92
-    cov[:] = head
-    tim[head > 0] = np.clip(rr[head > 0], 0, 1) * 0.18
-    # bundles of strands fanning out behind and beside the head, bending with a slow current toward FLOW
-    for _ in range(26):
-        base = rng.uniform(-np.pi * 1.08, np.pi * 0.08)
-        length = rng.uniform(70, 160) * f
-        delay = 0.12 + rng.uniform(0, 0.16)
-        lam1, lam2 = rng.uniform(40, 75) * f, rng.uniform(14, 22) * f
-        a1, a2 = rng.uniform(0.18, 0.38), rng.uniform(0.02, 0.05)
-        ph1, ph2 = rng.uniform(0, 6.3), rng.uniform(0, 6.3)
-        for _ in range(int(rng.integers(6, 13))):
-            th = base + rng.normal(0, 0.045)
-            x = cx + np.cos(th) * ax * 0.8
-            y = cy + np.sin(th) * ay * 0.8
-            n_len = length * rng.uniform(0.7, 1.05)
-            jit = rng.normal(0, 0.03)
-            wid = rng.uniform(0.25, 0.45) * f
-            alpha = rng.uniform(0.5, 0.8)
-            s = 0.0
-            while s < n_len:
-                q = s / n_len
-                a = th + jit + a1 * np.sin(ph1 + s / lam1 * 2 * np.pi) + a2 * np.sin(ph2 + s / lam2 * 2 * np.pi)
-                a += 0.55 * q * np.angle(np.exp(1j * (FLOW - a)))
-                x += np.cos(a) * f * 0.5
-                y += np.sin(a) * f * 0.5 * FLATTEN
-                s += f * 0.5
-                if not (0 <= x < w and 0 <= y < h - 24 * f):
-                    break
-                stamp(x, y, wid * (1 - 0.55 * q), delay + (1 - delay) * (s / (160 * f)) ** 0.85, alpha * (1 - 0.5 * q))
-    return cov, np.where(tim < 9, np.clip(tim, 0, 1), -1.0)
-
-
-def yumen(path):
-    """The water of the bath (the photo path) with a head under it and black hair spreading over it."""
-    arr = pictures.photo_array(path)
-    cov4, t4 = _hair(np.random.default_rng(11))
-    cov = cov4.reshape(H, 4, W, 4).mean((1, 3))
-    t = _downsample_time(t4, cov4, 4)
-    on = arr * (1 - cov[..., None] * 0.95) + HAIR * cov[..., None] * 0.95
-    t = np.where((cov > 0.1) & (t >= 0), _levels(t, HAIR_FRAMES), -1)
-    return anim_picture(arr, 88, t, arr, on, SOFT, 4)
+def close_up(name):
+    src, box = CLOSE_UPS[name]
+    return pictures.close_up(ROOT / f'assets/yonaki/src/bg/{src}.png', box)
 
 
 # ------------------------------------------------------------------ the bell's toll
 WAVE_LINES = 224
 WAVE_STRIDE = 452                           # two repeat blocks of 112 lines, the end, a pad byte
 WAVE_FRAMES = 64
-BELL_Y = 94                                 # screen line of the bell (the bell picture at screen y 16)
+BELL_Y = 116                                # screen line of the bell (bell_near at screen y 16)
 
 
 def wave(amplitude, speed=2.6, decay=26.0, band=14, length=9.0):
@@ -355,42 +278,4 @@ def wave(amplitude, speed=2.6, decay=26.0, band=14, length=9.0):
     return bytes(out)
 
 
-WAVES = (3, 7)                              # @fx wave 1, @fx wave 2: the amplitude in px
-
-
-# ------------------------------------------------------------------ rain
-RAIN_W, RAIN_H = 128, 128
-RAIN_DX, RAIN_DY = 8, 48                    # in 1/16 px: the pattern moves 0.5 px right and 3 px down a frame
-RAIN = [(24, 28, 36), (46, 52, 66), (84, 92, 110)]        # a streak's tail, middle and head at full level
-DEPTHS = ((14, (5, 9), 1), (12, (9, 15), 2), (7, (15, 24), 3))   # far to near: count, length range, brightest colour
-
-
-def rain_tiles(seed=5):
-    """The 2bpp pattern (RAIN_W x RAIN_H, 8x8 tiles in rows of RAIN_W // 8): thin streaks along the motion, head
-    below; far ones short and dim, near ones longer and brighter (one layer, so the depth is only in the look)."""
-    rng = np.random.default_rng(seed)
-    px = np.zeros((RAIN_H, RAIN_W), int)
-    for count, (lo, hi), top in DEPTHS:
-        for _ in range(count):
-            x0, y0 = rng.uniform(0, RAIN_W), rng.uniform(0, RAIN_H)
-            n = int(rng.integers(lo, hi))
-            for j in range(n):              # j = 0 the tail
-                yy = int(y0 + j) % RAIN_H
-                xx = int(x0 + j * RAIN_DX / RAIN_DY) % RAIN_W
-                f = (j + 1) / n
-                c = min(top, 1 if f < 0.5 else 2 if f < 0.85 else 3)
-                px[yy, xx] = max(px[yy, xx], c)
-    out = bytearray()
-    for ty in range(RAIN_H // 8):
-        for tx in range(RAIN_W // 8):
-            for r in range(8):
-                row = px[ty * 8 + r, tx * 8:tx * 8 + 8]
-                p0 = sum(((v & 1) << (7 - i)) for i, v in enumerate(row))
-                p1 = sum(((v >> 1 & 1) << (7 - i)) for i, v in enumerate(row))
-                out += bytes([p0, p1])
-    return bytes(out)
-
-
-def rain_pal():
-    """16 levels x the three colours (15-bit words), level 0 = black."""
-    return [w for lv in range(16) for w in pictures.palette_words(np.array(RAIN, float) * lv / 15)[:3]]
+WAVES = (6,)                                # @fx wave 1: the amplitude in px

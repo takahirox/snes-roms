@@ -10,7 +10,9 @@ use std::{
 };
 
 const ENTRIES: [&str; 4] = ["start", "omake", "demo", "opening"];
-const ANIMATED_BG: [&str; 2] = ["yumen", "title_ink"];
+// tools/yonaki/script.py OPENING_BG and ANIMATED_BG: the opening's close-ups and the title written on black.
+const OPENING_BG: [&str; 4] = ["inn_near", "bell_near", "bath_near", "title_ink"];
+const ANIMATED_BG: [&str; 1] = ["title_ink"];
 
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -213,7 +215,7 @@ impl Parser {
         let mut add = |kind: &str, name: &str, path| {
             self.inventory.insert((kind.into(), name.into()), path);
         };
-        for name in ["black", "white", "title"].into_iter().chain(ANIMATED_BG) {
+        for name in ["black", "white", "title"].into_iter().chain(OPENING_BG) {
             add("bg", name, None);
         }
         for (kind, name) in [
@@ -700,13 +702,11 @@ impl Parser {
             ("fx", [effect @ ("shake" | "flash" | "redflash" | "dark" | "light")]) => {
                 effect_op(effect, None)
             }
-            ("fx", [effect @ ("ripple" | "rain"), arg @ ("on" | "off")]) => {
-                effect_op(effect, Some(arg))
-            }
+            ("fx", [effect @ "ripple", arg @ ("on" | "off")]) => effect_op(effect, Some(arg)),
             ("fx", [effect @ ("wait" | "out" | "play" | "wave"), arg]) => {
                 let max = match *effect {
                     "wait" => 65535,
-                    "wave" => 2,
+                    "wave" => 1,
                     _ => 15,
                 };
                 number(arg, 1, max)?;
@@ -903,7 +903,6 @@ fn effect_op(effect: &str, argument: Option<&str>) -> Op {
     let change = match effect {
         "dark" => Some(EffectChange::Darken(true)),
         "light" => Some(EffectChange::Darken(false)),
-        "rain" => Some(EffectChange::Rain(argument == Some("on"))),
         "out" => Some(EffectChange::BlankDisplay),
         _ => None,
     };

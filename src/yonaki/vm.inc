@@ -974,8 +974,6 @@ OpBg:
     lda #ST_BUSY
     sta ui_state
     stz dark_on
-    lda rain_on                 ; (the rain is drawn in the text bitmap)
-    bne :+
     lda 1,s
     cmp #BG_KEEP
     beq :+
@@ -1208,7 +1206,7 @@ OpFx:
     tax
     jmp (FxTable,x)
 FxTable: .word FxShake, FxFlash, FxRedFlash, FxRippleOn, FxRippleOff, FxDark, FxLight, FxWait, FxOut
-    .word FxRainOn, FxRainOff, FxPlay, FxWave
+    .word FxPlay, FxWave
 
 FxShake:
     lda #24
@@ -1254,11 +1252,6 @@ FxWait:
 FxOut:                          ; to black, arg frames a step (the next @bg fades in from it)
     lda t7
     jmp FadeOut
-FxRainOn:
-    jmp RainStart
-FxRainOff:
-    jsr RainStop
-    jmp ClearPage
 ; the animation of the picture on screen from its start, arg frames a step (it plays on by itself)
 FxPlay:
     ldx pic_entry

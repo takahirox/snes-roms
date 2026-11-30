@@ -118,7 +118,6 @@ pub enum Op {
 #[serde(rename_all = "snake_case")]
 pub enum EffectChange {
     Darken(bool),
-    Rain(bool),
     BlankDisplay,
 }
 

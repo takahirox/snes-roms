@@ -145,7 +145,7 @@ fn graph_and_preview_follow_yonaki_control_flow() {
             },
         )
         .unwrap();
-    assert!(preview.frame().rain);
+    assert!(preview.frame().dark);
     preview.step(&Yonaki, &program, Action::Next).unwrap();
     assert_eq!(preview.frame().terminal.as_deref(), Some("Return to title"));
 }
@@ -249,7 +249,7 @@ fn fade_out_blanks_the_display_until_text_restores_the_picture() {
 
 #[test]
 fn palette_play_requires_an_animated_background_on_every_reachable_path() {
-    let source = "*start\n@bg black cut\n@fx play 2\n@bg yumen cut\n@fx play 2\n\
+    let source = "*start\n@bg black cut\n@fx play 2\n@bg title_ink cut\n@fx play 2\n\
                   @if seen finish\n@bg title_ink cut\n@fx play 2\n@goto finish\n\
                   *opening\n@goto finish\n";
     let mut project = project(source);
@@ -278,7 +278,7 @@ fn palette_play_requires_an_animated_background_on_every_reachable_path() {
         .replace_text(
             "scenario/01.txt",
             source
-                .replace("@bg black cut", "@bg yumen cut")
+                .replace("@bg black cut", "@bg title_ink cut")
                 .replace("*opening", "*unused"),
         )
         .unwrap();

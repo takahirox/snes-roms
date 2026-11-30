@@ -243,6 +243,16 @@ def background(path, method=DITHER, tint=False):
     return _cached(_key(data, method, tint, TINTS), make)
 
 
+def close_up(path, box, method=DITHER):
+    """Part of a photo file (box: x0, y0, x1, y1 in its pixels, 4:3) shown full screen, like background."""
+    data = pathlib.Path(path).read_bytes()
+
+    def make():
+        arr = np.asarray(resize_photo(Image.open(path).crop(box)), float)
+        return convert_photo(255 * (arr / 255) ** GAMMA, method)
+    return _cached(_key(data, method, 'close_up', *box), make)
+
+
 def solid(rgb):
     """A solid background: every pixel index 239 (value 255: every bitplane set), that colour."""
     pal = np.array([rgb] * 1, float)

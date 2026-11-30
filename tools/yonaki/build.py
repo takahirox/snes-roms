@@ -45,8 +45,7 @@ SHIORI_WIN = [(38, 82), (108, 150), (179, 223)]
 OP = dict(HALT=0, TEXT=1, BLANK=2, PAGE=3, BG=4, SIL=5, SILCLEAR=6, BGM=7, SE=8, FX=9, SET=10, CLR=11, SETG=12,
           CLRG=13, IF=14, GOTO=15, CHOICE=16, END=17, CHAPTER=18, AMB=19, ASK=20)
 BGMODE = dict(cut=0, fade=1, white=2, mosaic=3, keep=4)
-FXK = dict(shake=0, flash=1, redflash=2, ripple_on=3, ripple_off=4, dark=5, light=6, wait=7, out=8, rain_on=9,
-           rain_off=10, play=11, wave=12)
+FXK = dict(shake=0, flash=1, redflash=2, ripple_on=3, ripple_off=4, dark=5, light=6, wait=7, out=8, play=9, wave=10)
 SILCOL = dict(blue=0, white=1, red=2)
 SILKEY = dict(l=0, c=1, r=2)
 GLYPH_PARA = ''           # blinking wait marks and the choice cursor (drawn in font.CUSTOM)
@@ -325,10 +324,7 @@ class Builder:
         # the title: the first title background that exists, with the logo
         tb = next((b for b in TITLE_BGS if (ROOT / f'assets/yonaki/src/bg/{b}.png').exists()), None)
         for n in cards:
-            if n == 'yumen':
-                self.pics.append(opening_fx.yumen(ROOT / 'assets/yonaki/src/bg/yumen.png'))
-            else:
-                self.pics.append(getattr(opening_fx, n)())
+            self.pics.append(opening_fx.close_up(n) if n in opening_fx.CLOSE_UPS else getattr(opening_fx, n)())
         lg = logomod.logo_rgba()
         self.title_bg = tb
         if tb:
@@ -603,7 +599,6 @@ class Builder:
         assert len(opening_fx.WAVES) == sc.WAVES
         for k, amp in enumerate(opening_fx.WAVES):
             assets['waves', k] = opening_fx.wave(amp)
-        assets['rain',] = opening_fx.rain_tiles()
         mask_offsets = []
         for i, s in enumerate(self.sils):
             data, offset = asset_codec.encode_mask(s['mask'], s['w'], s['h'])
@@ -622,7 +617,6 @@ class Builder:
         self.sil_addr = [addr['silhouettes', i] for i in range(len(self.sils))]
         self.anim_addr = {key[1]: a for key, a in addr.items() if key[0] == 'animations'}
         self.wave_addr = [addr['waves', k] for k in range(len(opening_fx.WAVES))]
-        self.rain_addr = addr['rain',]
         self.sil_dict = [(address + offset) & 0xFFFF if offset else 0
                          for address, offset in zip(self.sil_addr, mask_offsets)]
         if self.args.benchmark_assets:
@@ -684,8 +678,7 @@ class Builder:
         c += [f'OP_{k} = {v}' for k, v in OP.items()]
         c += [f'FX_{k.upper()} = {v}' for k, v in FXK.items()]
         fx = opening_fx
-        c += [f'WAVE_FRAMES = {fx.WAVE_FRAMES}', f'WAVE_STRIDE = {fx.WAVE_STRIDE}', f'RAIN_DX = {fx.RAIN_DX}',
-              f'RAIN_DY = {fx.RAIN_DY}', f'RAIN_COLS = {fx.RAIN_W // 8}', f'RAIN_ROWS = {fx.RAIN_H // 8}']
+        c += [f'WAVE_FRAMES = {fx.WAVE_FRAMES}', f'WAVE_STRIDE = {fx.WAVE_STRIDE}']
         c += [f'BGMODE_{k.upper()} = {v}' for k, v in BGMODE.items()]
         c += [f'ROM_SIZE_BYTE = ${rom_size_byte:02X}', f'ROM_BANKS = {self.nbanks}',
               f'FONT_BANK = ${0x80 + self.font_bank:02X}', f'TEXT_TABLE = ${self.text_table:06X}',
@@ -793,9 +786,6 @@ class Builder:
         d.append('RippleTable: .byte ' + ', '.join(f'${x:02X}' for x in rip))
         d.append('WaveTable: .faraddr ' + ', '.join(f'${a:06X}' for a in self.wave_addr)
                  + f'   ; @fx wave 1.., {opening_fx.WAVE_FRAMES} HDMA tables of {opening_fx.WAVE_STRIDE} bytes each')
-        d.append(f'RainTilesAddr: .faraddr ${self.rain_addr:06X}   ; {len(opening_fx.rain_tiles())} bytes')
-        d.append('RainPal: .word ' + ', '.join(f'${w:04X}' for w in opening_fx.rain_pal())
-                 + '   ; 16 levels x CGRAM 5-7')
         d.append('OwariTiles: .byte ' + ', '.join(f'${x:02X}' for x in self.owari_tiles))
         d += seg
         (OUT / 'data.inc').write_text('\n'.join(d) + '\n')

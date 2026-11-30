@@ -1344,12 +1344,5 @@
   "method": "Codex CLI built-in image generation (codex exec)",
   "target": "assets/yonaki/src/bg/register.png",
   "date": "2026-11-27"
- },
- "bg/yumen": {
-  "prompt": "The still surface of the hot water in an old closed Meiji-era wooden bathhouse at night, seen from just above the rim of a large wooden tub looking down, the water fills almost the whole frame; the warm amber light of a single candle lantern out of frame glows evenly across the calm water, so the surface is a soft mid-tone amber and brown, faint reflections of wooden beams, thin wisps of steam, the dark wet wooden rim of the tub along the bottom edge, nothing floating in the water. Photorealistic photograph, 4:3 landscape, shot on 35mm color film in Japan in 1994, natural grain, realistic lighting, no people, no animals, no text, no signs with readable letters, no logos, no watermark.",
-  "generated_path": "~/.codex/generated_images/01a22a5b-c909-7c32-a3d3-386bf4ed2be9/exec-2aee9aa0-c76c-408f-89e4-21d8cab70442.png",
-  "method": "Codex CLI built-in image generation (codex exec)",
-  "target": "assets/yonaki/src/bg/yumen.png",
-  "date": "2026-11-30"
  }
 }

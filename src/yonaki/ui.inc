@@ -1060,7 +1060,6 @@ ResetScreenState:
     stz ripple_on
     stz wave_left
     stz anim_left
-    jsr RainStop
     stz menu_dim
     stz mosaic
     stz add_level

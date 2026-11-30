@@ -1,67 +1,49 @@
-# 夜鳴き鐘 — the opening: played at power-on before the title (any button goes to the title).  No words: pictures
-# that move, sounds and the pauses between them (tools/yonaki/opening_fx.py makes the moving pictures).
-#   rain starts falling on black;
-#   lightning: the inn in the storm; the covered walkway with someone standing on it; again, and no one;
-#   the bell rings three times, each toll running through the picture; the third is red and shakes, and the rain stops;
-#   silence: the water of the old bath; a dark head comes up under it and black hair spreads over the water;
-#   black: the title is written stroke by stroke in its stroke order, the bell strikes and the bathhouse comes up
-#   behind it out of the white, with the title music.
+# 夜鳴き鐘 — the opening: played at power-on before the title (any button goes to the title).  No words and no
+# story: a few things seen in the lightning, the bell once, the water, and the title (tools/yonaki/opening_fx.py
+# makes the close-ups and the writing).
+#   rain and thunder on black, heard only;
+#   lightning: the lit entrance of the inn, close; the covered walkway, someone on it, gone into the dark;
+#   the rain goes quiet, and the bell rings once through its picture;
+#   silence: the water of the old bath under its steam, a ring spreading on it;
+#   black: the title is written in its stroke order, the bell strikes and the bathhouse comes up behind it out of
+#   the white, with the title music.
 
 *opening
 @bg black cut
-@fx wait 30
 @amb rain
-@fx rain on
-@fx wait 240
+@fx wait 70
 @se thunder
-@bg inn_storm white
-@fx wait 110
+@bg inn_near cut
+@fx flash
+@fx wait 8
 @fx dark
 @fx wait 40
-@se thunder
-@bg watari white
+@bg watari cut
 @sil oyura c white
-@fx wait 50
+@fx flash
 @fx dark
-@fx wait 20
-@bg watari white
-@fx wait 60
-@fx dark
-@fx wait 50
-@bg bell fade 5
-@fx wait 60
-@se bell
-@fx wave 1
-@fx wait 110
-@se bell
-@fx wave 1
-@fx wait 100
-@se bell
-@fx wave 2
-@fx redflash
-@fx shake
 @fx wait 30
 @amb off
+@fx out 2
+@fx wait 24
+@bg bell_near fade 2
+@se bell
+@fx wave 1
+@fx wait 90
 @fx out 3
-@fx rain off
-@fx wait 70
-@bg yumen fade 8
-@fx wait 70
-@se drip
-@fx wait 50
-@se heart
-@fx play 4
-@fx wait 170
-@se water
-@fx ripple on
-@fx wait 70
-@fx out 4
-@fx ripple off
-@fx wait 80
-@bg title_ink cut
 @fx wait 30
-@fx play 2
-@fx wait 420
+@bg bath_near fade 4
+@fx wait 20
+@se drip
+@fx ripple on
+@fx wait 90
+@fx out 3
+@fx ripple off
+@fx wait 30
+@bg title_ink cut
+@fx wait 15
+@fx play 1
+@fx wait 210
 @se bell
 @bgm title
 @bg title white
