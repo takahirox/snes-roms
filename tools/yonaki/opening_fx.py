@@ -10,7 +10,7 @@ A stroke is a connected part of the glyph mask; the brush travels along it from 
 inside the stroke), and the strokes follow each other in reading order (stroke_times).
 
 The bell's toll (wave): HDMA tables of BG1HOFS, one a frame, a band of waves running up and down from the bell.
-Rain (rain_tiles, RAIN_PAL): a 128x64 2bpp pattern of streaks for BG2, scrolled every frame by the engine, and its
+Rain (rain_tiles, RAIN_PAL): a 128x128 2bpp pattern of streaks for BG2, scrolled every frame by the engine, and its
 three colours at 16 levels (the rain comes and goes).
 """
 import collections, pathlib, sys
@@ -343,23 +343,27 @@ WAVES = (3, 7)                              # @fx wave 1, @fx wave 2: the amplit
 
 
 # ------------------------------------------------------------------ rain
-RAIN_W, RAIN_H = 128, 64
-RAIN_DX, RAIN_DY = 1, 6                     # the pattern moves 1 px right and 6 px down a frame
-RAIN = [(40, 46, 58), (78, 88, 104), (150, 160, 178)]     # a streak's tail, middle and head at full level
+RAIN_W, RAIN_H = 128, 128
+RAIN_DX, RAIN_DY = 8, 48                    # in 1/16 px: the pattern moves 0.5 px right and 3 px down a frame
+RAIN = [(24, 28, 36), (46, 52, 66), (84, 92, 110)]        # a streak's tail, middle and head at full level
+DEPTHS = ((14, (5, 9), 1), (12, (9, 15), 2), (7, (15, 24), 3))   # far to near: count, length range, brightest colour
 
 
-def rain_tiles(seed=5, count=26):
-    """The 2bpp pattern (RAIN_W x RAIN_H, 8x8 tiles in rows of RAIN_W // 8): streaks along the motion, head below."""
+def rain_tiles(seed=5):
+    """The 2bpp pattern (RAIN_W x RAIN_H, 8x8 tiles in rows of RAIN_W // 8): thin streaks along the motion, head
+    below; far ones short and dim, near ones longer and brighter (one layer, so the depth is only in the look)."""
     rng = np.random.default_rng(seed)
     px = np.zeros((RAIN_H, RAIN_W), int)
-    for _ in range(count):
-        x0, y0 = rng.uniform(0, RAIN_W), rng.uniform(0, RAIN_H)
-        n = int(rng.integers(7, 15))
-        for j in range(n):                  # j = 0 the tail
-            yy = int(y0 + j) % RAIN_H
-            xx = int(x0 + j * RAIN_DX / RAIN_DY) % RAIN_W
-            c = 1 if j < n * 0.45 else 2 if j < n - 2 else 3
-            px[yy, xx] = max(px[yy, xx], c)
+    for count, (lo, hi), top in DEPTHS:
+        for _ in range(count):
+            x0, y0 = rng.uniform(0, RAIN_W), rng.uniform(0, RAIN_H)
+            n = int(rng.integers(lo, hi))
+            for j in range(n):              # j = 0 the tail
+                yy = int(y0 + j) % RAIN_H
+                xx = int(x0 + j * RAIN_DX / RAIN_DY) % RAIN_W
+                f = (j + 1) / n
+                c = min(top, 1 if f < 0.5 else 2 if f < 0.85 else 3)
+                px[yy, xx] = max(px[yy, xx], c)
     out = bytearray()
     for ty in range(RAIN_H // 8):
         for tx in range(RAIN_W // 8):

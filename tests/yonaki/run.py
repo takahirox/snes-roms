@@ -191,7 +191,7 @@ def test_opening():
     g.until(g.opening, 400, 'the opening')
     g.until(lambda: g.w('rain_on') and g.w('rain_lvl') == 15, 200, 'the rain')
     v, h = g.w('reg_bg2v'), g.w('reg_bg2h')
-    g.run(1)
+    g.run(16)                       # RAIN_DX, RAIN_DY are in 1/16 px a frame
     assert ((v - g.w('reg_bg2v')) & 0x3FF, (h - g.w('reg_bg2h')) & 0x3FF) == (int(const['RAIN_DY']),
                                                                              int(const['RAIN_DX'])), 'the rain falls'
     assert g.screen()[16:208].max() > 0, 'no rain on the black picture'

@@ -83,9 +83,9 @@ bookmark's `ShioriWin` edges (`SpotMove`).
 Flashes and the white transition add a fixed colour to every layer.  Shake moves BG1; the ripple is HDMA
 channel 7 on BG1HOFS (a 2-px sine, table in bank 0); mosaic uses MOSAIC on BG1; fades use master brightness.
 The opening's effects (`RainTick`, `AnimTick`, the toll in `Tick`; made by `tools/yonaki/opening_fx.py`):
-- Rain (`@fx rain on`, `RainStart`): the 128×64 streak pattern (`RainTilesAddr`) goes into the first 128 tiles of the
+- Rain (`@fx rain on`, `RainStart`): the 128×128 streak pattern (`RainTilesAddr`) goes into the first 256 tiles of the
   text bitmap and the BG2 map repeats it in palette 1 (CGRAM 5–7, which come up through `RainPal`'s 16 levels);
-  BG2 scrolls `RAIN_DX` right and `RAIN_DY` down a frame.  `@bg` keeps the bitmap while it rains.  `@fx rain off`
+  BG2 scrolls `RAIN_DX` right and `RAIN_DY` down a frame in 1/16 px (`rain_x`, `rain_y`).  `@bg` keeps the bitmap while it rains.  `@fx rain off`
   (and `ResetScreenState`) gives the text layer back (`RainStop`: `TextMap`, the colours, the scroll) and clears it.
 - Palette animation (`@fx play N`): an opening picture's pixels have palette entries by the frame they come up in
   and their colours before and after; PicTable+78 points at its `Anim_n` entry (CGRAM index, bytes a frame,

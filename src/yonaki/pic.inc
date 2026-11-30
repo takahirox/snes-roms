@@ -248,7 +248,8 @@ SpotMove:
 ; ---------------------------------------------------------------- the opening's rain and animations
 ; Rain (@fx rain on): the 2bpp streak pattern (RainTilesAddr, RAIN_COLS x RAIN_ROWS tiles) in the first tiles of the
 ; text bitmap, the BG2 map repeating it in palette 1 (CGRAM 5-7: RainPal at rain_lvl, coming up a level every
-; other frame), BG2 scrolled RAIN_DX right and RAIN_DY down a frame.  RainStop gives the text layer back.
+; other frame), BG2 scrolled RAIN_DX right and RAIN_DY down a frame in 1/16 px (rain_x, rain_y).  RainStop gives
+; the text layer back.
 RAIN_TILES = RAIN_COLS * RAIN_ROWS
 RAIN_TEXT_ROWS = (RAIN_TILES + 29) / 30
 RainTick:
@@ -258,14 +259,24 @@ RainTick:
     lda #$03FF
     sta reg_bg2v
     rts
-:   lda reg_bg2h
+:   lda rain_x
     sec
     sbc #RAIN_DX
+    sta rain_x
+    lsr a
+    lsr a
+    lsr a
+    lsr a
     and #$03FF
     sta reg_bg2h
-    lda reg_bg2v
+    lda rain_y
     sec
     sbc #RAIN_DY
+    sta rain_y
+    lsr a
+    lsr a
+    lsr a
+    lsr a
     and #$03FF
     sta reg_bg2v
     lda blink
@@ -362,6 +373,9 @@ RainStart:
     sta map_dirty
     sta rain_on
     stz rain_lvl
+    stz rain_x                  ; from where the scroll rests (0, $3FF)
+    lda #$03FF << 4
+    sta rain_y
     rts
 .assert RAIN_COLS = 16, error, "RainStart multiplies by 16"
 
