@@ -1,4 +1,4 @@
-use crate::{Yonaki, asset_kind, layout};
+use crate::{Yonaki, asset_kind, is_script_name, layout};
 use novel_core::{
     Asset, Condition, EffectChange, Ending, Format, Instruction, Label, Location, Op, OptionLine,
     OptionMode, Program, Project, Result, source_lines,
@@ -10,7 +10,7 @@ use std::{
 };
 
 const ENTRIES: [&str; 4] = ["start", "omake", "demo", "opening"];
-const BUILTIN_BG: [&str; 5] = ["black", "white", "title", "yumen", "title_ink"];
+const ANIMATED_BG: [&str; 2] = ["yumen", "title_ink"];
 
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -28,12 +28,11 @@ pub fn parse(project: &Project) -> Program {
     for path in project.paths() {
         let (parent, name) = path.rsplit_once('/').unwrap_or(("", path));
         match name {
-            "endings.txt" | "novel-assets.json" => {}
-            _ if name.ends_with(".txt") && parent.rsplit('/').next() == Some("scenario") => {
+            _ if is_script_name(name) && parent.rsplit('/').next() == Some("scenario") => {
                 scripts.push(path);
                 folders.insert(parent);
             }
-            _ if name.ends_with(".txt") => loose.push((parent, path)),
+            _ if is_script_name(name) => loose.push((parent, path)),
             _ => {}
         }
     }
@@ -126,6 +125,7 @@ pub fn parse(project: &Project) -> Program {
             "Import endings.txt to check ending IDs and unlock flags",
         );
     }
+    parser.check_palette_play();
     parser.program
 }
 
@@ -145,6 +145,7 @@ struct Parser {
     globals: BTreeSet<String>,
     locals: BTreeSet<String>,
     chapters: BTreeSet<String>,
+    palette_plays: BTreeSet<usize>,
     has_endings: bool,
     seen_end: bool,
     blank: bool,
@@ -209,7 +210,7 @@ impl Parser {
         let mut add = |kind: &str, name: &str, path| {
             self.inventory.insert((kind.into(), name.into()), path);
         };
-        for name in BUILTIN_BG {
+        for name in ["black", "white", "title"].into_iter().chain(ANIMATED_BG) {
             add("bg", name, None);
         }
         for (kind, name) in [
@@ -671,6 +672,9 @@ impl Parser {
                     _ => 15,
                 };
                 number(arg, 1, max)?;
+                if *effect == "play" {
+                    self.palette_plays.insert(self.program.instructions.len());
+                }
                 effect_op(effect, Some(arg))
             }
             (verb @ ("set" | "clr" | "setg" | "clrg"), [flag]) => {
@@ -754,6 +758,69 @@ impl Parser {
             keep_text: mode == "keep",
             path,
             fill: (name == "white").then_some([255; 3]),
+        }
+    }
+
+    fn check_palette_play(&mut self) {
+        if self.palette_plays.is_empty() {
+            return;
+        }
+        let mut labels = BTreeMap::new();
+        for label in &self.program.labels {
+            labels
+                .entry(label.name.as_str())
+                .or_insert(label.instruction);
+        }
+        let mut work: Vec<_> = self
+            .program
+            .entries
+            .iter()
+            .map(|entry| (labels[entry.as_str()], "black"))
+            .collect();
+        let instructions = &self.program.instructions;
+        // Match script.py's background flow. Only the ability to animate matters
+        // until another @bg sets the picture, so visit each instruction at most twice.
+        let mut seen = vec![[false; 2]; instructions.len()];
+        let mut errors = BTreeMap::new();
+        while let Some((index, mut background)) = work.pop() {
+            let Some(instruction) = instructions.get(index) else {
+                continue;
+            };
+            let animated = ANIMATED_BG.contains(&background);
+            if std::mem::replace(&mut seen[index][usize::from(animated)], true) {
+                continue;
+            }
+            if !animated && self.palette_plays.contains(&index) {
+                errors.insert(index, (instruction.at.clone(), format!(
+                    "@fx play can run on {background}, which has no animation. Animated backgrounds are {}.",
+                    ANIMATED_BG.join(", ")
+                )));
+            }
+            match &instruction.op {
+                Op::Background { name, .. } => background = name,
+                Op::Jump { target, condition } => {
+                    if let Some(&target) = labels.get(target.as_str()) {
+                        work.push((target, background));
+                    }
+                    if condition.is_none() {
+                        continue;
+                    }
+                }
+                Op::Choice { options, .. } | Op::Ask { options, .. } => {
+                    work.extend(options.iter().filter_map(|option| {
+                        labels
+                            .get(option.target.as_str())
+                            .map(|&target| (target, background))
+                    }));
+                    continue;
+                }
+                Op::End { .. } | Op::Title => continue,
+                _ => {}
+            }
+            work.push((index + 1, background));
+        }
+        for (_, (at, message)) in errors {
+            self.program.error(&at, "background_no_animation", message);
         }
     }
 }

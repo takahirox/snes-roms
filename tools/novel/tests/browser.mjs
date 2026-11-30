@@ -140,6 +140,10 @@ async function harness(base) {
     await page.getByRole("button", {name: "扉へ進む", exact: true}).click();
     await page.locator("#screen text").filter({hasText: "扉へ進む"}).waitFor();
     await next();
+    const prompt = page.locator("#screen text");
+    assert.deepEqual(await prompt.allTextContents(), ["その名は？"]);
+    assert.equal(await prompt.getAttribute("x"), "20");
+    assert.equal(await prompt.getAttribute("y"), "29");
     await page.getByRole("textbox", {name: "Typed answer"}).fill("わたる");
     await page.getByRole("button", {name: "Submit answer"}).click();
     await page.locator("#screen text").filter({hasText: "明るい部屋。"}).waitFor();
@@ -169,6 +173,40 @@ async function harness(base) {
     await page.locator("#open-files").setInputFiles(plainPath);
     await page.getByText("Opened 1 scenario file(s).", {exact: true}).waitFor();
     assert.equal(await source.inputValue(), first);
+
+    await page.locator("#workspace [data-new]").click();
+    await source.fill("*start\n@goto follow_up\n");
+    const attachments = page.locator("#open-attach");
+    const chapter = (name, text) => ({name, mimeType: "text/plain", buffer: Buffer.from(text)});
+    const followUp = "*follow_up\n@chapter 次の話\n@bg black cut\n@fx play 2\n@title\n";
+    await attachments.setInputFiles(chapter("02.txt", followUp));
+    await page.getByText("Files added.", {exact: true}).waitFor();
+    await page.getByRole("button", {name: "02.txt", exact: true}).click();
+    assert.equal(await page.locator("#active-path").textContent(), "scenario/02.txt");
+    assert.equal(await source.inputValue(), followUp);
+    const diagnostics = page.locator('[data-view="diagnostics"]');
+    await diagnostics.click();
+    await page.locator("#diagnostic-list").getByRole("button", {name: /scenario\/02\.txt:4.*black.*no animation/}).click();
+    assert.equal(await source.evaluate(input => input.value.slice(input.selectionStart, input.selectionEnd)), "@fx play 2");
+    await source.fill(followUp.replace("@bg black cut", "@bg yumen cut"));
+    await diagnostics.click();
+    await page.getByText("No diagnostics.", {exact: true}).waitFor();
+
+    await page.getByRole("button", {name: "01.txt", exact: true}).click();
+    await page.getByRole("button", {name: "Branches", exact: true}).click();
+    await page.getByRole("button", {name: "→ *follow_up", exact: true}).click();
+    assert.match(await page.locator("#graph-chapter option:checked").textContent(), /次の話 · 02.txt/);
+    await page.getByRole("button", {name: "Open scene in source"}).click();
+    assert.equal(await page.locator("#active-path").textContent(), "scenario/02.txt");
+
+    await attachments.setInputFiles([
+      chapter("03.txt", "*third\n@title\n"),
+      chapter("02.txt", "*overwrite\n@title\n"),
+    ]);
+    await page.getByText("Duplicate project path scenario/02.txt", {exact: true}).waitFor();
+    assert.equal(await page.getByRole("button", {name: "03.txt", exact: true}).count(), 0);
+    assert.equal(await source.inputValue(), followUp.replace("@bg black cut", "@bg yumen cut"));
+    assert.deepEqual(errors, []);
   } finally {
     await browser.close();
   }

@@ -37,6 +37,10 @@ impl Editor {
         Yonaki.accept_path(path)
     }
 
+    pub fn attachment_path(name: &str, active_script: &str) -> String {
+        Yonaki::attachment_path(name, active_script)
+    }
+
     pub fn add_file(&mut self, path: String, data: Vec<u8>) -> Result<(), JsError> {
         if !self.accepts(&path) {
             return Err(js_error(format!("Unsupported project file {path}")));

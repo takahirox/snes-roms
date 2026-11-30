@@ -148,8 +148,10 @@ fn record_count_matches(mut directory: &[u8], expected: usize) -> bool {
             return false;
         }
         let extra: usize = directory[28..34]
-            .chunks_exact(2)
-            .map(|b| usize::from(u16::from_le_bytes([b[0], b[1]])))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&bytes| usize::from(u16::from_le_bytes(bytes)))
             .sum();
         let Some(rest) = directory.get(46 + extra..) else {
             return false;
