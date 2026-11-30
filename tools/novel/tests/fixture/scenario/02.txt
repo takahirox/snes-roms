@@ -1,4 +1,0 @@
-*finish
-@page
-静かな部屋。
-@end E01
