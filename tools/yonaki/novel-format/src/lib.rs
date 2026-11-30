@@ -6,6 +6,11 @@ use novel_core::{Command, Format, Layout, OptionMode, Program, Project, Result, 
 pub struct Yonaki;
 
 impl Yonaki {
+    pub fn is_text_path(path: &str) -> bool {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        name.ends_with(".txt") || name == "novel-assets.json"
+    }
+
     pub fn attachment_path(name: &str, active_script: &str) -> String {
         if is_script_name(name)
             && let Some((directory, _)) = active_script.rsplit_once('/')
@@ -27,12 +32,10 @@ impl Format for Yonaki {
         commands()
     }
     fn accept_path(&self, path: &str) -> bool {
-        let parts: Vec<_> = path.split('/').collect();
-        let name = parts.last().unwrap_or(&"");
-        if parts.iter().any(|p| p.starts_with('.')) {
+        if path.split('/').any(|part| part.starts_with('.')) {
             return false;
         }
-        name.ends_with(".txt") || *name == "novel-assets.json" || asset_kind(path).is_some()
+        Self::is_text_path(path) || asset_kind(path).is_some()
     }
     fn new_source(&self) -> (&'static str, &'static str) {
         ("scenario/01.txt", "*start\n@title\n")

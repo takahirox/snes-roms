@@ -60,6 +60,7 @@ pub struct Frame {
     pub background: String,
     pub background_path: Option<String>,
     pub background_fill: Option<[u8; 3]>,
+    pub blanked: bool,
     pub transition: Option<String>,
     pub figures: Vec<Figure>,
     pub dark: bool,
@@ -130,6 +131,7 @@ impl Preview {
                 background: layout.initial_background.into(),
                 background_path: None,
                 background_fill: None,
+                blanked: false,
                 transition: None,
                 figures: vec![],
                 dark: false,
@@ -256,6 +258,7 @@ impl Preview {
     }
 
     fn draw(&mut self, format: &dyn Format, layout: &Layout, lines: Vec<String>) {
+        self.frame.blanked = false;
         if self.height + (lines.len() as u16) * layout.line_height
             > (layout.page_lines as u16) * layout.line_height
         {
@@ -275,6 +278,7 @@ impl Preview {
         inline: bool,
         options: Vec<OptionLine>,
     ) {
+        self.frame.blanked = false;
         let lines: Vec<_> = options
             .iter()
             .map(|option| self.lines(format, &option.text, layout.choice_width))
@@ -402,6 +406,7 @@ impl Preview {
                     if self.readonly {
                         self.finish("Return to title".into());
                     } else {
+                        self.frame.blanked = false;
                         self.clear();
                         self.row(format, &layout, layout.text_x, question);
                         self.frame.question = Some(self.frame.rows[0].text.clone());
@@ -432,6 +437,7 @@ impl Preview {
                     self.frame.background = name.clone();
                     self.frame.background_path = path.clone();
                     self.frame.background_fill = *fill;
+                    self.frame.blanked = false;
                     self.frame.transition = Some(timing.map_or_else(
                         || transition.clone(),
                         |frames| format!("{transition} · {frames} frames/step"),
@@ -461,13 +467,7 @@ impl Preview {
                                 self.clear();
                             }
                         }
-                        Some(EffectChange::ClearPicture) => {
-                            self.frame.background = layout.initial_background.into();
-                            self.frame.background_path = None;
-                            self.frame.background_fill = None;
-                            self.frame.figures.clear();
-                            self.figures.clear();
-                        }
+                        Some(EffectChange::BlankDisplay) => self.frame.blanked = true,
                         None => {}
                     }
                     return;
@@ -565,13 +565,18 @@ pub fn image_type(path: &str) -> Option<&'static str> {
 
 pub fn render_svg(layout: &Layout, frame: &Frame, project: &Project) -> String {
     let (w, h) = (layout.screen_width, layout.screen_height);
+    let backdrop = if frame.blanked { "black" } else { "#090a0d" };
     let mut svg = format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">
 <title>Approximate scenario preview</title>
 <style>.novel-row{{fill:white;stroke:#191919;stroke-width:2;paint-order:stroke;font:12px monospace}}</style>
-<rect width="{w}" height="{h}" fill="#090a0d"/>
+<rect width="{w}" height="{h}" fill="{backdrop}"/>
 "##
     );
+    if frame.blanked {
+        svg.push_str("</svg>\n");
+        return svg;
+    }
     let picture_y = layout.picture_y;
     let picture_height = layout.picture_height;
     if let Some([r, g, b]) = frame.background_fill {

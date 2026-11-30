@@ -205,7 +205,37 @@ async function harness(base) {
     ]);
     await page.getByText("Duplicate project path scenario/02.txt", {exact: true}).waitFor();
     assert.equal(await page.getByRole("button", {name: "03.txt", exact: true}).count(), 0);
-    assert.equal(await source.inputValue(), followUp.replace("@bg black cut", "@bg yumen cut"));
+    const revisedFollowUp = followUp.replace("@bg black cut", "@bg yumen cut");
+    assert.equal(await source.inputValue(), revisedFollowUp);
+
+    await attachments.setInputFiles([
+      chapter("03.txt", "*third\n@title\n"),
+      chapter("04.txt", [0xff, 0xfe]),
+    ]);
+    await page.getByText("scenario/04.txt is not UTF-8", {exact: true}).waitFor();
+    assert.equal(await page.getByRole("button", {name: /^(03|04)\.txt$/}).count(), 0);
+    assert.equal(await source.inputValue(), revisedFollowUp);
+    await attachments.setInputFiles(chapter("novel-assets.json", [0xff, 0xfe]));
+    await page.getByText("novel-assets.json is not UTF-8", {exact: true}).waitFor();
+
+    await page.getByRole("button", {name: "01.txt", exact: true}).click();
+    await page.getByRole("searchbox").fill("@bg yumen cut");
+    await page.getByRole("searchbox").press("Enter");
+    assert.equal(await page.locator("#active-path").textContent(), "scenario/02.txt");
+    assert.equal(await source.evaluate(input => input.value.slice(input.selectionStart, input.selectionEnd)), "@bg yumen cut");
+
+    const [rejectedImportExport] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", {name: "Export ZIP", exact: true}).click(),
+    ]);
+    const cleanArchive = join(temp, "after-rejected-import.zip");
+    await rejectedImportExport.saveAs(cleanArchive);
+    await page.locator("#open-files").setInputFiles(cleanArchive);
+    await page.getByText("Opened 2 scenario file(s).", {exact: true}).waitFor();
+    await page.getByRole("button", {name: "02.txt", exact: true}).click();
+    assert.equal(await source.inputValue(), revisedFollowUp);
+    await diagnostics.click();
+    await page.getByText("No diagnostics.", {exact: true}).waitFor();
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

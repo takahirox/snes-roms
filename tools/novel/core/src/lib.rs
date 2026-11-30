@@ -119,7 +119,7 @@ pub enum Op {
 pub enum EffectChange {
     Darken(bool),
     Rain(bool),
-    ClearPicture,
+    BlankDisplay,
 }
 
 #[derive(Clone, Debug, Serialize)]
