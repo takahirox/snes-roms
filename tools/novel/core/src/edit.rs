@@ -1,4 +1,4 @@
-use crate::{Format, Location, Op, OptionMode, Project, Result, Severity};
+use crate::{Format, Location, Op, OptionMode, Project, Result, Severity, analyze};
 use serde::Deserialize;
 use similar::TextDiff;
 use std::borrow::Cow;
@@ -72,10 +72,36 @@ pub fn update_text(original: &str, edited: &str) -> String {
 }
 
 pub fn apply_edit(format: &dyn Format, project: &mut Project, edit: Edit) -> Result<()> {
+    edit_source(format, project, edit, false)
+}
+
+/// Reject a structured option edit that introduces a new graph or parser error.
+pub fn apply_graph_checked_edit(
+    format: &dyn Format,
+    project: &mut Project,
+    edit: Edit,
+) -> Result<()> {
+    edit_source(format, project, edit, true)
+}
+
+fn edit_source(
+    format: &dyn Format,
+    project: &mut Project,
+    edit: Edit,
+    check_graph: bool,
+) -> Result<()> {
     let (at, expect) = match &edit {
         Edit::ReplaceLine { at, expect, .. } | Edit::EditOption { at, expect, .. } => (at, expect),
     };
-    let program = format.parse(project);
+    let option_edit = matches!(edit, Edit::EditOption { .. });
+    let inspect = |project: &Project| {
+        if check_graph && option_edit {
+            analyze(format, project).0
+        } else {
+            format.parse(project)
+        }
+    };
+    let program = inspect(project);
     if !program.files.contains(&at.file) {
         return Err(format!("{} is not a scenario file", at.file));
     }
@@ -130,10 +156,10 @@ pub fn apply_edit(format: &dyn Format, project: &mut Project, edit: Edit) -> Res
         .flat_map(|(line, ending)| [line, ending])
         .collect();
     let file = at.file.clone();
-    let before = matches!(edit, Edit::EditOption { .. }).then(|| source.to_owned());
+    let before = option_edit.then(|| source.to_owned());
     project.replace_text(&file, edited)?;
     if let Some(before) = before {
-        let after = format.parse(project);
+        let after = inspect(project);
         if let Some(error) = after.diagnostics.iter().find(|d| {
             d.severity == Severity::Error
                 && !program.diagnostics.iter().any(|previous| {
