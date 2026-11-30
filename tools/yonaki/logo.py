@@ -1,70 +1,55 @@
-"""The title logo 夜鳴き鐘, drawn from the Shinonome 12-dot glyphs (public domain) enlarged smoothly
-(font.smooth_glyph), written vertically, with a cold pale fill, a dark outline and a soft shadow.
-It is composited into the title photo before quantizing (pictures.titled), so it gets the photo's 240 colours.
+"""The title logo 夜鳴き鐘: the brush lettering of assets/yonaki/logo/yonakigane_mask.png (Yuji Syuku), written
+vertically, with a cold pale fill, a dark outline and a soft shadow.  It is composited into the title photo before
+quantizing (pictures.titled), so it gets the photo's 240 colours; tools/yonaki/opening_fx.py writes the same lettering
+stroke by stroke on black at the same place (title_ink).
 """
 import sys, pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/vendor/pylib'))
-sys.path.insert(0, str(ROOT / 'tools/yonaki'))
 import numpy as np                       # noqa: E402
 from PIL import Image, ImageFilter       # noqa: E402
-import font as fontmod                    # noqa: E402
 
-TEXT = '夜鳴き鐘'
-SIZE = 44            # px per character
-GAP = -2             # extra px between characters (the glyph cells have their own margin)
-
-
+SIZE = 46            # px per character
+GAP = 0              # px between the characters' kept rows
+PAD = 6              # px around the lettering for the outline and the shadow
 MASK = ROOT / 'assets/yonaki/logo/yonakigane_mask.png'
 
 
-def coverage(font, text=TEXT, size=SIZE, vertical=True, bold=1):
-    """Vertical coverage of the logo text: the Noto Serif rendering (assets/yonaki/logo) when it is there and
-    the text is the title, else the smoothed Shinonome glyphs."""
-    if text == TEXT and MASK.exists() and vertical:
-        m = Image.open(MASK).convert('L')
-        cell = m.width
-        n = m.height // cell
-        # emboldened a little at the high resolution, then resampled per character (tight vertical pitch)
-        m = m.filter(ImageFilter.MaxFilter(5))
-        cells = []
-        for i in range(n):
-            c = np.asarray(m.crop((0, i * cell, cell, (i + 1) * cell)), float)
-            ys = np.nonzero(c.max(1) > 0)[0]
-            c = c[max(0, ys.min() - 8):ys.max() + 8]
-            im = Image.fromarray(c.astype(np.uint8))
-            cells.append(np.asarray(im.resize((size, max(1, round(im.height * size / cell))), Image.LANCZOS),
-                                    float) / 255)
-        h = sum(c.shape[0] for c in cells) + 2 * (len(cells) - 1)
-        out = np.zeros((h, size))
-        y = 0
-        for c in cells:
-            out[y:y + c.shape[0]] = np.maximum(out[y:y + c.shape[0]], c)
-            y += c.shape[0] + 2
-        return np.clip(out, 0, 1)
-    cells = [fontmod.smooth_glyph(font, ch, size, bold=bold) for ch in text]
-    ch, cw = cells[0].shape
-    if vertical:
-        h = sum(c.shape[0] for c in cells) + GAP * (len(cells) - 1)
-        out = np.zeros((h, cw))
-        y = 0
-        for c in cells:
-            out[y:y + c.shape[0], :c.shape[1]] = np.maximum(out[y:y + c.shape[0], :c.shape[1]], c)
-            y += c.shape[0] + GAP
-    else:
-        w = sum(c.shape[1] for c in cells) + GAP * (len(cells) - 1)
-        out = np.zeros((ch, w))
-        x = 0
-        for c in cells:
-            out[:, x:x + c.shape[1]] = np.maximum(out[:, x:x + c.shape[1]], c)
-            x += c.shape[1] + GAP
-    return out
+def title_cells():
+    """The title mask (0..255, emboldened a little at its resolution), the cell size and, per character, the rows
+    (top, bottom) of the mask it keeps."""
+    m = Image.open(MASK).convert('L').filter(ImageFilter.MaxFilter(3))
+    arr = np.asarray(m, float)
+    cell = m.width
+    rows = []
+    for i in range(m.height // cell):
+        ys = np.nonzero(arr[i * cell:(i + 1) * cell].max(1) > 0)[0]
+        rows.append((i * cell + max(0, ys.min() - 8), i * cell + min(cell, ys.max() + 8)))
+    return arr, cell, rows
 
 
-def logo_rgba(font, text=TEXT, size=SIZE, vertical=True):
-    cov = coverage(font, text, size, vertical)
-    pad = 6
-    cov = np.pad(cov, pad)
+def layout(arr, cell, rows, size=SIZE):
+    """A full-height array of the mask's resolution -> the kept rows of each character resampled to size px wide
+    (BOX: an average), stacked GAP px apart, PAD px of margin."""
+    cells = []
+    for top, bottom in rows:
+        im = Image.fromarray(np.ascontiguousarray(arr[top:bottom], np.float32), 'F')
+        cells.append(np.asarray(im.resize((size, max(1, round((bottom - top) * size / cell))), Image.BOX), float))
+    out = np.zeros((sum(c.shape[0] for c in cells) + GAP * (len(cells) - 1), size))
+    y = 0
+    for c in cells:
+        out[y:y + c.shape[0]] = c
+        y += c.shape[0] + GAP
+    return np.pad(out, PAD)
+
+
+def coverage():
+    arr, cell, rows = title_cells()
+    return np.clip(layout(arr / 255, cell, rows), 0, 1)
+
+
+def logo_rgba():
+    cov = coverage()
     h, w = cov.shape
     # outline: the coverage grown by about 1.5 px
     im = Image.fromarray((cov * 255).astype(np.uint8))
@@ -86,24 +71,13 @@ def logo_rgba(font, text=TEXT, size=SIZE, vertical=True):
     return np.concatenate([np.clip(rgb, 0, 255), (alpha * 255)[..., None]], 2).astype(np.uint8)
 
 
-CARDS = ('credit',)                # the cards of the opening (assets/yonaki/logo/card_<name>.png)
-
-
-def card(name):
-    """A card of the opening as the 256x192 picture: the 4x coverage (tools/yonaki/make_logo_mask.py --cards)
-    resampled, pale warm white with a faint glow on black."""
-    m = Image.open(ROOT / f'assets/yonaki/logo/card_{name}.png').convert('L')
-    cov = np.asarray(m.resize((256, 192), Image.BOX), float) / 255
-    glow = np.asarray(m.resize((256, 192), Image.BOX).filter(ImageFilter.GaussianBlur(3)), float) / 255
-    ink = np.array([236, 230, 216], float)
-    halo = np.array([120, 104, 80], float)
-    arr = glow[..., None] * halo * 0.5
-    return arr * (1 - cov[..., None]) + ink * cov[..., None]
+def title_pos(lg, w=256, h=192):
+    """Where the logo stands on the title picture (the right of the photo, a little above the middle)."""
+    return w - lg.shape[1] - 14, max(0, (h - lg.shape[0]) // 2 - 4)
 
 
 if __name__ == '__main__':
-    f = fontmod.Font()
-    lg = logo_rgba(f)
+    lg = logo_rgba()
     out = ROOT / 'build/yonaki/logo.png'
     out.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(lg).save(out)

@@ -45,6 +45,14 @@ def hw(g):
                 dma_deferred=g.w('dma_deferred'), text_clip=g.w('text_clip'), paragraphs=g.w('paragraphs'))
 
 
+def view(g, label):
+    """A picture for review only, not a capture: bsnes (tests/yonaki/bsnes.py) compares captures at the same frame,
+    and from power-on its game runs a frame behind Snes9x's until an input lines them up, which shows on pictures
+    that move every frame (the opening's rain)."""
+    g.shot(g.shots / f'{label}.png')
+    g.captures.pop()
+
+
 def finish(g, rec):
     h = hw(g)
     rec.update(h)
@@ -171,19 +179,48 @@ def test_corrupt():
 
 
 def test_opening():
-    """At power-on the opening plays by itself: the credit comes out of black and goes back into it (@fx out),
-    a picture, and the title out of the white, which stays up while the menu comes; a button skips it to the title.
+    """At power-on the opening plays by itself: rain falls on black (its pattern on BG2, scrolled every frame), the
+    credit is written (its palette animation, a segment at a time: the writing, then the seal) and goes back into
+    black (@fx out), a picture with the bell's toll (HDMA tables), the rain stops (the text layer is clean again),
+    and the title out of the white, which stays up while the menu comes; a button skips it to the title.
     It keeps nothing in the battery."""
     rec = {}
+    const = dict(re.findall(r'^(\w+) = (\d+)$', (B / 'const.inc').read_text(), re.M))
     g = new('opening', sram=bytes(8192))
     pics = g.layout['pictures']
     title = pics.index('@title')
     g.until(g.opening, 400, 'the opening')
-    g.until(lambda: g.w('pic_cur') == pics.index('credit') and g.w('bright') == 15, 400, 'the credit')
-    shot(g, 'credit')
-    assert g.screen()[16:208].max() > 0
+    g.until(lambda: g.w('rain_on') and g.w('rain_lvl') == 15, 200, 'the rain')
+    v, h = g.w('reg_bg2v'), g.w('reg_bg2h')
+    g.run(1)
+    assert ((v - g.w('reg_bg2v')) & 0x3FF, (h - g.w('reg_bg2h')) & 0x3FF) == (int(const['RAIN_DY']),
+                                                                             int(const['RAIN_DX'])), 'the rain falls'
+    assert g.screen()[16:208].max() > 0, 'no rain on the black picture'
+    view(g, 'rain')
+
+    def ink():          # the credit's pale ink, and the red of the seal (the rain is greyer)
+        s = g.screen()[16:208].astype(int)
+        return int(((s[..., 0] > 190) & (s[..., 1] > 180)).sum()), int(((s[..., 0] > 120) & (s[..., 1] < 70)).sum())
+    g.until(lambda: g.w('pic_cur') == pics.index('credit') and g.w('anim_left'), 400, 'the credit written')
+    rec['ink_start'] = ink()
+    g.until(lambda: not g.w('anim_left'), 120, 'the writing')
+    g.run(2)
+    rec['ink_written'] = ink()
+    assert rec['ink_written'][0] > rec['ink_start'][0] + 200 and rec['ink_written'][1] == 0, rec
+    g.until(lambda: g.w('anim_left'), 120, 'the seal')
+    g.until(lambda: not g.w('anim_left'), 60, 'the seal stamped')
+    g.run(2)
+    rec['ink_sealed'] = ink()
+    assert rec['ink_sealed'][1] > 100, rec
+    view(g, 'credit')
     g.until(lambda: g.w('blanked'), 200, 'back into black')
     g.until(lambda: g.w('pic_cur') == pics.index('valley') and not g.w('blanked'), 400, 'first shot')
+    g.until(lambda: g.w('wave_left'), 60, 'the toll')
+    assert g.w('reg_hdma') and g.w('reg_hdma_bank') >= 0x81, 'the toll on channel 7'
+    g.until(lambda: not g.w('rain_on'), 200, 'the rain stopped')
+    g.run(2)
+    assert g.w('reg_bg2v') == 0x3FF and g.w('reg_bg2h') == 0, 'the text layer scrolled back'
+    assert g.wram(0x5000 + (2 * 32 + 1) * 2, 2) == bytes([4, 0x20]), 'the text map back'
     g.until(lambda: g.w('pic_cur') == title, 600, 'the title picture')
     blanks = []
     g.observers.append(lambda game: blanks.append(game.w('blanked')))
@@ -198,6 +235,7 @@ def test_opening():
     g.tap('B', 2, 2)
     g.until(lambda: g.state() == 'TITLE' and g.w('bright') == 15, 300, 'skipped to the title')
     rec['skip_frames'] = g.frame - start
+    assert not g.w('rain_on') and g.w('reg_bg2v') == 0x3FF, 'the rain went on over the title'
     finish(g, rec.setdefault('skip', {}))
     return rec
 
@@ -1114,7 +1152,8 @@ def test_coverage():
     assert want <= kinds, want - kinds
     assert {o[2] for o in ops if o[0] == 'bg'} >= {'cut', 'fade', 'white', 'mosaic', 'keep'}
     assert {o[1] for o in ops if o[0] == 'fx'} >= {'shake', 'flash', 'redflash', 'ripple_on', 'ripple_off', 'dark',
-                                                   'light', 'wait', 'out'}
+                                                   'light', 'wait', 'out', 'rain_on', 'rain_off', 'play',
+                                                   'wave'}
     assert {o[1][:1] for o in ops if o[0] == 'sil'} >= {'l', 'c', 'r', 'x'}
     assert {o[3] for o in ops if o[0] == 'sil'} >= {'blue', 'white', 'red'}
     assert any(o[0] == 'sil' and o[2] is None for o in ops)

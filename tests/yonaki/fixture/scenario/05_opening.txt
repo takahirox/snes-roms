@@ -1,10 +1,18 @@
-# test fixture: a short opening (power-on): the credit out of black and into it, a picture, then the title
-# out of the white
+# test fixture: a short opening (power-on): rain on black, the credit written and then stamped (the two segments of
+# its animation), out to black, a picture with the bell's toll, the rain off, then the title out of the white
 *opening
-@bg credit fade 3
-@fx wait 20
+@bg black cut
+@fx rain on
+@fx wait 40
+@bg credit keep
+@fx play 1
+@fx wait 60
+@fx play 1
+@fx wait 12
 @fx out 3
 @bg valley fade
+@fx wave 2
 @fx wait 30
+@fx rain off
 @bg title white
 @title

@@ -974,6 +974,8 @@ OpBg:
     lda #ST_BUSY
     sta ui_state
     stz dark_on
+    lda rain_on                 ; (the rain is drawn in the text bitmap)
+    bne :+
     lda 1,s
     cmp #BG_KEEP
     beq :+
@@ -1206,6 +1208,7 @@ OpFx:
     tax
     jmp (FxTable,x)
 FxTable: .word FxShake, FxFlash, FxRedFlash, FxRippleOn, FxRippleOff, FxDark, FxLight, FxWait, FxOut
+    .word FxRainOn, FxRainOff, FxPlay, FxWave
 
 FxShake:
     lda #24
@@ -1251,6 +1254,57 @@ FxWait:
 FxOut:                          ; to black, arg frames a step (the next @bg fades in from it)
     lda t7
     jmp FadeOut
+FxRainOn:
+    jmp RainStart
+FxRainOff:
+    jsr RainStop
+    jmp ClearPage
+; the next segment of the animation of the picture on screen, arg frames a step (it plays on by itself)
+FxPlay:
+    ldx pic_entry
+    lda PicTable+78,x
+    beq @r
+    sta anim_entry
+    tax
+    lda a:3,x                   ; segments
+    and #$00FF
+    cmp anim_seg
+    beq @r
+    bcc @r
+    lda anim_seg
+    asl a
+    asl a
+    adc anim_entry              ; (C clear) + segment * 4
+    tax
+    lda a:4,x                   ; frames
+    and #$00FF
+    sta anim_left
+    lda a:5,x
+    sta anim_ptr
+    lda a:7,x
+    and #$00FF
+    sta anim_ptr+2
+    inc anim_seg
+    lda t7
+    sta anim_rate
+    stz anim_wait
+@r: rts
+; the bell's toll (arg 1.. the strength): WAVE_FRAMES tables of WaveTable on channel 7 (it plays on by itself)
+FxWave:
+    lda t7
+    dec a
+    sta t0
+    asl a
+    adc t0                      ; * 3
+    tax
+    lda WaveTable,x
+    sta wave_ptr
+    lda WaveTable+2,x
+    and #$00FF
+    sta wave_ptr+2
+    lda #WAVE_FRAMES
+    sta wave_left
+    rts
 
 OpEnd:
     lda demo_on

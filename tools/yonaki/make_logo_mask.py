@@ -1,13 +1,17 @@
-"""One-off: render the logo glyphs 夜鳴き鐘 from Noto Serif CJK JP Regular (SIL Open Font License 1.1) into a
-high-resolution coverage mask, assets/yonaki/logo/yonakigane_mask.png (one 256x256 cell per character,
-stacked vertically), and 終 of the ending screen (owari_mask.png).  With --cards, the cards of the opening
-instead, from Noto Serif CJK JP Light: the credit (card_credit.png), the whole 256x192 screen at four times the
-size.  Only these renderings (images, not the font) are kept in the
-repository; tools/yonaki/logo.py styles them.  The OFL permits using the font to make images; see
-assets/yonaki/logo/README.
+"""One-off: render the lettering of 夜鳴き鐘 into high-resolution coverage masks (images, not the font; only these
+renderings are kept in the repository, in assets/yonaki/logo; the OFL permits using a font to make images, see
+assets/yonaki/logo/README).
 
-usage: python3 -I tools/yonaki/make_logo_mask.py PATH/TO/NotoSerifCJK-Regular.ttc
-       python3 -I tools/yonaki/make_logo_mask.py --cards PATH/TO/NotoSerifCJKjp-Light.otf
+--brush YujiSyuku-Regular.ttf (Yuji Syuku, SIL Open Font License 1.1):
+    yonakigane_mask.png  the title 夜鳴き鐘, one 256x256 cell per character stacked vertically (tools/yonaki/logo.py
+                         styles it for the title picture; tools/yonaki/opening_fx.py writes it stroke by stroke)
+    card_credit.png      the credit of the opening, 作 and takahirox, the whole 256x192 screen at four times the size
+    card_seal.png        鐘, one 256x256 cell: the character of the red seal stamped under the credit
+--owari NotoSerifCJK-Regular.ttc (Noto Serif CJK JP, SIL Open Font License 1.1):
+    owari_mask.png       終 of the ending screen
+
+usage: python3 -I tools/yonaki/make_logo_mask.py --brush PATH/TO/YujiSyuku-Regular.ttf
+       python3 -I tools/yonaki/make_logo_mask.py --owari PATH/TO/NotoSerifCJK-Regular.ttc
 """
 import sys, pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -30,31 +34,32 @@ def tracked(d, y, text, font, track):
         x += w + track
 
 
-def cards(path):
-    small = ImageFont.truetype(path, 15 * S)
+def cell(ch, font):
+    im = Image.new('L', (CELL, CELL), 0)
+    ImageDraw.Draw(im).text((CELL // 2, CELL // 2), ch, fill=255, font=font, anchor='mm')
+    return im
+
+
+def brush(path):
+    font = ImageFont.truetype(path, 224)
+    assert font.getname()[0] == 'Yuji Syuku', font.getname()
+    out = Image.new('L', (CELL, CELL * len(TEXT)), 0)
+    for i, ch in enumerate(TEXT):
+        out.paste(cell(ch, font), (0, CELL * i))
+    out.save(OUT / 'yonakigane_mask.png')
+    cell('鐘', ImageFont.truetype(path, 200)).save(OUT / 'card_seal.png')
     im = Image.new('L', (256 * S, 192 * S), 0)
     d = ImageDraw.Draw(im)
-    tracked(d, 78 * S, "作", small, 0)
-    tracked(d, 104 * S, MAKER, ImageFont.truetype(path, 19 * S), 3 * S)
+    tracked(d, 76 * S, '作', ImageFont.truetype(path, 22 * S), 0)
+    tracked(d, 106 * S, MAKER, ImageFont.truetype(path, 24 * S), 2 * S)
     im.save(OUT / 'card_credit.png')
 
 
-def title(path):
+def owari(path):
     font = ImageFont.truetype(path, 224, index=0)          # face 0 = Noto Serif CJK JP
     assert font.getname()[0] == 'Noto Serif CJK JP', font.getname()
-    out = Image.new('L', (CELL, CELL * len(TEXT)), 0)
-    d = ImageDraw.Draw(out)
-    for i, ch in enumerate(TEXT):
-        d.text((CELL // 2, CELL * i + CELL // 2), ch, fill=255, font=font, anchor='mm')
-    out.save(OUT / 'yonakigane_mask.png')
-    # 終 of the ending screen
-    end = Image.new('L', (CELL, CELL), 0)
-    ImageDraw.Draw(end).text((CELL // 2, CELL // 2), '終', fill=255, font=font, anchor='mm')
-    end.save(OUT / 'owari_mask.png')
+    cell('終', font).save(OUT / 'owari_mask.png')
 
 
 if __name__ == '__main__':
-    if sys.argv[1] == '--cards':
-        cards(sys.argv[2])
-    else:
-        title(sys.argv[1])
+    {'--brush': brush, '--owari': owari}[sys.argv[1]](sys.argv[2])

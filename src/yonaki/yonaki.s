@@ -232,6 +232,9 @@ reg_hofs:  .res 2
 reg_vofs:  .res 2
 reg_hdma:  .res 2
 reg_hdma_src: .res 2
+reg_hdma_bank: .res 2          ; bank of the channel 7 table (RippleTable, or a toll of WaveTable)
+reg_bg2h:  .res 2              ; BG2 scroll (moved only by the rain)
+reg_bg2v:  .res 2
 reg_cgwsel: .res 2             ; $20 while the light is on a bookmark: no colour math inside window 1
 win_l:     .res 2              ; window 1 (the light of ShioriScreen)
 win_r:     .res 2
@@ -277,6 +280,19 @@ ripple_on: .res 2
 ripple_phase: .res 2
 mosaic:    .res 2
 blink:     .res 2
+; the opening (pic.inc): rain on BG2, the palette animation of the picture (@fx play), the bell's toll (@fx wave)
+rain_on:   .res 2
+rain_lvl:  .res 2              ; 0-15: the rain's colours (RainPal)
+anim_seg:  .res 2              ; the next segment of the picture's animation
+anim_left: .res 2              ; frames left in the segment playing
+anim_rate: .res 2              ; display frames a step
+anim_wait: .res 2
+anim_entry: .res 2             ; its AnimTable entry
+anim_ptr:  .res 4              ; long address of the next frame's colours
+anim_src:  .res 4              ; the frame to upload
+anim_dirty: .res 2
+wave_left: .res 2              ; frames left of the toll
+wave_ptr:  .res 4              ; long address of the next HDMA table
 ; text page
 page_line: .res 2              ; tile rows used on the story page
 cur_line:  .res 2              ; tile row of the line being typed
@@ -696,10 +712,20 @@ Nmi:
     sta BG1VOFS
     lda reg_vofs+1
     sta BG1VOFS
-    lda reg_hdma                ; channel 7: the ripple, channel 6: the light of ShioriScreen
+    lda reg_bg2h
+    sta BG2HOFS
+    lda reg_bg2h+1
+    sta BG2HOFS
+    lda reg_bg2v
+    sta BG2VOFS
+    lda reg_bg2v+1
+    sta BG2VOFS
+    lda reg_hdma                ; channel 7: the ripple or the toll, channel 6: the light of ShioriScreen
     beq :+
     ldx reg_hdma_src
     stx A1T7L
+    lda reg_hdma_bank
+    sta A1B7
     lda #$80
 :   ldx spot_on
     beq :+
@@ -900,11 +926,35 @@ InitPpu:
     iny
     cpy #32
     bne @r1
-    ; BG2 map shadow: rows 2-25, columns 1-30 = tiles 4.., others tile 0
+    jsr TextMap
+    jsr UploadMapNow
+    lda #$03
+    sta reg_tm
+    rts
+
+; the BG2 map shadow of the text bitmap: rows 2-25, columns 1-30 = tiles 4.., others tile 0
+; (TextMapPaced: eight rows a frame, for a running game; TextMap: at once, at power-on)
+TextMapPaced:
+    lda #1
+    bra :+
+TextMap:
+    lda #0
+:   sta t2
     ldx #0                      ; byte offset in the map
     ldy #0                      ; row
 @r2:
-    stz t1                      ; column
+    lda t2
+    beq :+
+    tya
+    beq :+
+    and #7
+    bne :+
+    phx
+    phy
+    jsr PacedWait
+    ply
+    plx
+:   stz t1                      ; column
 @c2:
     lda #0
     cpy #2
@@ -944,9 +994,6 @@ InitPpu:
     iny
     cpy #32
     bne @r2
-    jsr UploadMapNow
-    lda #$03
-    sta reg_tm
     rts
 
 ; the BG2 map shadow to VRAM now (forced blank)
@@ -989,6 +1036,8 @@ InitState:
     bpl :-
     lda #1
     sta speed
+    lda #$03FF
+    sta reg_bg2v
     lda #$E0
     sta reg_col_b
     lda #$40
@@ -1067,6 +1116,23 @@ PumpUploads:
     lda pal_src
     sta t2
     lda #480
+    sta t3
+    jsr Enqueue
+:   lda anim_dirty                  ; a frame of the picture's animation (after the photo colours)
+    beq :+
+    stz anim_dirty
+    ldx anim_entry
+    lda a:0,x
+    and #$00FF
+    sta t0
+    lda anim_src+2
+    xba
+    and #$FF00
+    ora #$0001
+    sta t1
+    lda anim_src
+    sta t2
+    lda a:1,x
     sta t3
     jsr Enqueue
 :   lda tint_dirty                  ; after the photo colours, which it overwrites in part

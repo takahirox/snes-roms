@@ -37,7 +37,7 @@ python3 -I tests/yonaki/music_review.py            # recordings of the songs and
 
 ## Assets and licenses
 - Backgrounds and silhouettes: newly made with Codex CLI's built-in image generation. For the silhouettes, a person was painted into the background photo and that shape was cut out (`tools/yonaki/gen_stage.py`). No real photographs or artwork from existing works are used.
-- The title lettering 夜鳴き鐘 and 終 ("The End"): images rendered from Noto Serif CJK JP (SIL Open Font License 1.1) ([assets/yonaki/logo/](../../assets/yonaki/logo/)).
+- The title lettering 夜鳴き鐘 and the opening's credit and seal: images rendered from Yuji Syuku (SIL Open Font License 1.1); 終 ("The End"): from Noto Serif CJK JP (SIL Open Font License 1.1) ([assets/yonaki/logo/](../../assets/yonaki/logo/)).
 - Body text glyphs: Shinonome bitmap font, 12 dots (public domain).
 - Songs, sound effects, story and characters: all newly made in this repository. No story, characters, lines or music from existing works are used.
 

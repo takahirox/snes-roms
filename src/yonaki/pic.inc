@@ -2,7 +2,8 @@
 .a16
 .i16
 
-; Once per frame (WaitFrame): the dim, colour addition, shake, ripple, mosaic and brightness -> shadows.
+; Once per frame (WaitFrame): the dim, colour addition, shake, ripple or toll, rain, the picture's animation,
+; mosaic and brightness -> shadows.
 ; The photo keeps its own brightness; only the menu, @fx dark and R held dim it.
 Tick:
     inc blink
@@ -133,9 +134,25 @@ Tick:
     lda #$03FF
     sta reg_vofs
 @ripple:
+    lda wave_left               ; the bell's toll (@fx wave) before the ripple: a table a frame
+    beq @rip
+    dec wave_left
+    lda wave_ptr
+    sta reg_hdma_src
+    clc
+    adc #WAVE_STRIDE
+    sta wave_ptr
+    lda wave_ptr+2
+    sta reg_hdma_bank
+    lda #1
+    sta reg_hdma
+    bra @fx
+@rip:
+    lda #^RippleTable
+    sta reg_hdma_bank
     lda ripple_on
     sta reg_hdma
-    beq @mosaic
+    beq @fx
     lda ripple_phase
     inc a
     and #63
@@ -148,6 +165,9 @@ Tick:
     clc
     adc #.loword(RippleTable)
     sta reg_hdma_src
+@fx:
+    jsr RainTick
+    jsr AnimTick
 @mosaic:
     lda mosaic
     beq :+
@@ -223,6 +243,167 @@ SpotMove:
     clc
     adc a:0,y
     sta a:0,y
+@r: rts
+
+; ---------------------------------------------------------------- the opening's rain and animations
+; Rain (@fx rain on): the 2bpp streak pattern (RainTilesAddr, RAIN_COLS x RAIN_ROWS tiles) in the first tiles of the
+; text bitmap, the BG2 map repeating it in palette 1 (CGRAM 5-7: RainPal at rain_lvl, coming up a level every
+; other frame), BG2 scrolled RAIN_DX right and RAIN_DY down a frame.  RainStop gives the text layer back.
+RAIN_TILES = RAIN_COLS * RAIN_ROWS
+RAIN_TEXT_ROWS = (RAIN_TILES + 29) / 30
+RainTick:
+    lda rain_on
+    bne :+
+    stz reg_bg2h
+    lda #$03FF
+    sta reg_bg2v
+    rts
+:   lda reg_bg2h
+    sec
+    sbc #RAIN_DX
+    and #$03FF
+    sta reg_bg2h
+    lda reg_bg2v
+    sec
+    sbc #RAIN_DY
+    and #$03FF
+    sta reg_bg2v
+    lda blink
+    and #1
+    bne @r
+    lda rain_lvl
+    cmp #15
+    beq @r
+    inc a
+    sta rain_lvl
+    asl a
+    sta t0
+    asl a
+    adc t0                      ; * 6
+    tax
+    lda RainPal,x
+    sta ui_pal+10
+    lda RainPal+2,x
+    sta ui_pal+12
+    lda RainPal+4,x
+    sta ui_pal+14
+    lda #1
+    sta ui_dirty
+@r: rts
+
+RainStart:
+    lda rain_on
+    beq :+
+    rts
+:   jsr PacedWait               ; a WRAM DMA: at the top of a frame
+    lda #.loword(BMP)
+    sta WMADDL
+    sep #$20
+    .a8
+    lda #^BMP & 1
+    sta WMADDH
+    stz DMAP1
+    lda #<WMDATA
+    sta BBAD1
+    ldx RainTilesAddr
+    stx A1T1L
+    lda RainTilesAddr+2
+    sta A1B1
+    ldx #RAIN_TILES * 16
+    stx DAS1L
+    lda #$02
+    sta MDMAEN
+    rep #$20
+    .a16
+    lda text_dirty
+    ora #(1 << RAIN_TEXT_ROWS) - 1
+    sta text_dirty
+    ldx #0                      ; the map: the pattern's tiles repeated, palette 1, above the photo
+    ldy #0
+@row:
+    tya                         ; eight rows a frame (the whole map is more than a frame's work)
+    beq :+
+    and #7
+    bne :+
+    phx
+    phy
+    jsr PacedWait
+    ply
+    plx
+:   stz t1
+@col:
+    tya
+    and #RAIN_ROWS - 1
+    asl a
+    asl a
+    asl a
+    asl a                       ; * RAIN_COLS
+    sta t0
+    lda t1
+    and #RAIN_COLS - 1
+    clc
+    adc t0
+    adc #4 | $2400
+    sta f:MAPBUF,x
+    inx
+    inx
+    inc t1
+    lda t1
+    cmp #32
+    bne @col
+    iny
+    cpy #32
+    bne @row
+    stz ui_pal+10               ; level 0 (black) before the map shows the pattern
+    stz ui_pal+12
+    stz ui_pal+14
+    lda #1
+    sta ui_dirty
+    sta map_dirty
+    sta rain_on
+    stz rain_lvl
+    rts
+.assert RAIN_COLS = 16, error, "RainStart multiplies by 16"
+
+; the text layer back: its map and colours (the caller clears the bitmap)
+RainStop:
+    lda rain_on
+    beq @r
+    stz rain_on
+    stz rain_lvl
+    jsr TextMapPaced
+    lda #1
+    sta map_dirty
+    sta ui_dirty
+    lda f:SysPalette+10
+    sta ui_pal+10
+    lda f:SysPalette+12
+    sta ui_pal+12
+    lda f:SysPalette+14
+    sta ui_pal+14
+@r: rts
+
+; @fx play: a frame of the picture's animation every anim_rate frames (the colours go up in PumpUploads)
+AnimTick:
+    lda anim_left
+    beq @r
+    dec anim_wait
+    bpl @r
+    lda anim_rate
+    dec a
+    sta anim_wait
+    lda anim_ptr
+    sta anim_src
+    lda anim_ptr+2
+    sta anim_src+2
+    ldx anim_entry
+    lda anim_ptr
+    clc
+    adc a:1,x                   ; bytes a frame
+    sta anim_ptr
+    dec anim_left
+    lda #1
+    sta anim_dirty
 @r: rts
 
 ShakeX: .word 3, $FFFD, 2, $FFFE, 3, $FFFF, 1, $FFFE
@@ -441,6 +622,9 @@ UploadPhotoNow:
 
 ; A = picture: WRAM <- ROM, silhouettes composited, then VRAM (forced blank: now; else by V-blank streaming)
 LoadPic:
+    stz anim_seg                ; a new picture: its animation from the start, nothing playing
+    stz anim_left
+    stz anim_dirty
     jsr SelectPic
     lda #PHOTO_COLS << 8         ; full-width spans
     ldx #PHOTO_SPAN_BYTES-2
