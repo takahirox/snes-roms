@@ -301,9 +301,25 @@ async function harness(base) {
       ["opening", [], ["いいえ"], "静かな部屋。"],
       ["start", ["E01"], ["はい", "いいえ", "戻る"], "戻る。"],
     ]) {
+      const rows = globals.length ? ["Ａ", "はい", "Ｂ", "いいえ", "Ｃ", "戻る"] : ["Ａ", "いいえ", "Ｂ", "戻る"];
+      const config = {entry, globals};
+      const action = {action: "select", index: options.length - 1};
+      await writeFile(choiceTrace, JSON.stringify({...config, actions: [action]}));
+      const wasmFrames = await page.evaluate(async ({choiceSource, config, action}) => {
+        const wasm = await import("./pkg/novel_web.js");
+        const model = new wasm.Editor();
+        model.add_file("choices.txt", new TextEncoder().encode(choiceSource));
+        return [
+          JSON.parse(model.preview_start(JSON.stringify(config))),
+          JSON.parse(model.preview_step(JSON.stringify(action))),
+        ];
+      }, {choiceSource, config, action});
+      assert.deepEqual(wasmFrames, JSON.parse(cli("preview", choicePath, "--trace", choiceTrace)));
+
       await page.getByLabel("Start from").selectOption(entry);
       await page.getByLabel("Initial global flags").fill(globals.join(" "));
       await page.getByRole("button", {name: "Start preview", exact: true}).click();
+      assert.deepEqual(await page.locator("#screen text").allTextContents(), rows);
       assert.deepEqual(await playback.getByRole("button").allTextContents(), options);
       await playback.getByRole("button", {name: options.at(-1), exact: true}).click();
       await page.locator("#screen").getByText(destination, {exact: true}).waitFor();

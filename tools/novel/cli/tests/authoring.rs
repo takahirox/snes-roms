@@ -515,6 +515,8 @@ fn readonly_entries_exit_at_questions_and_endings() {
 
 #[test]
 fn readonly_entries_follow_the_first_visible_choice() {
+    let prior_text = "あ".repeat(90);
+    let wrapped_option = "あ".repeat(16);
     for (entry, choice) in [("demo", "@choice"), ("opening", "@choice inline")] {
         for normal_play in [false, true] {
             let start = if normal_play {
@@ -523,8 +525,8 @@ fn readonly_entries_follow_the_first_visible_choice() {
                 "@title"
             };
             let source = format!(
-                "*start\n{start}\n*{entry}\n*choose\n{choice}\n\
-                 > {{E01}} はい -> first\n> いいえ -> second\n> 戻る -> third\n\
+                "*start\n{start}\n*{entry}\n*choose\n{prior_text}\nどちらへ？\n{choice}\n\
+                 > {{E01}} はい -> first\n> いいえ -> second\n> {wrapped_option} -> third\n\
                  *first\nはい。\n@title\n*second\n@ifg E01 second_when_set\n\
                  @choice\n> {{E01}} 進む -> second_when_set\n*all_hidden\n静かな部屋。\n@title\n\
                  *third\n@title\n*second_when_set\n@title\n"
@@ -563,9 +565,25 @@ fn readonly_entries_follow_the_first_visible_choice() {
                     },
                 )
                 .unwrap();
-                let options = &preview.frame().options;
+                preview.step(&Yonaki, &program, Action::Next).unwrap();
+                preview.step(&Yonaki, &program, Action::Next).unwrap();
+                let frame = preview.frame();
+                let options = &frame.options;
                 assert_eq!(options.len(), 1, "{entry}: {target}");
                 assert_eq!((options[0].index, options[0].target.as_str()), (0, target));
+                let rows: Vec<_> = frame.rows.iter().map(|row| row.text.as_str()).collect();
+                let mut expected = Vec::new();
+                if entry == "opening" {
+                    expected.push("どちらへ？");
+                }
+                if target == "first" {
+                    expected.extend(["Ａ", "はい", "Ｂ", "いいえ", "Ｃ"]);
+                } else {
+                    expected.extend(["Ａ", "いいえ", "Ｂ"]);
+                }
+                let first_line = "あ".repeat(15);
+                expected.extend([first_line.as_str(), "あ"]);
+                assert_eq!(rows, expected, "{entry}: {target}");
                 assert_eq!(
                     preview
                         .step(&Yonaki, &program, Action::Select { index: 1 })
@@ -576,6 +594,18 @@ fn readonly_entries_follow_the_first_visible_choice() {
                     .step(&Yonaki, &program, Action::Select { index: 0 })
                     .unwrap();
                 if entry == "opening" {
+                    let rows: Vec<_> = preview
+                        .frame()
+                        .rows
+                        .iter()
+                        .map(|row| row.text.as_str())
+                        .collect();
+                    let echo = if target == "first" {
+                        "はい"
+                    } else {
+                        "いいえ"
+                    };
+                    assert_eq!(rows, ["どちらへ？", echo]);
                     preview.step(&Yonaki, &program, Action::Next).unwrap();
                 }
                 assert!(preview.frame().options.is_empty());
@@ -773,6 +803,79 @@ fn scenario_only_import_keeps_yonaki_unlock_routes_reachable() {
             .unwrap();
         assert_eq!(scene["reachable"], true, "{label}");
     }
+}
+
+#[test]
+fn scenario_only_demo_draws_all_choices_but_accepts_only_the_first() {
+    use serde_json::{Value, json};
+
+    let scenario =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../data/yonaki/scenario");
+    let dir = tempfile::tempdir().unwrap();
+    let trace = dir.path().join("trace.json");
+    let run = |index| {
+        let mut actions = vec![json!({"action": "next"}); 8];
+        actions.push(json!({"action": "select", "index": index}));
+        std::fs::write(
+            &trace,
+            json!({"entry": "demo", "actions": actions}).to_string(),
+        )
+        .unwrap();
+        Command::new(env!("CARGO_BIN_EXE_sfc-novel"))
+            .arg("preview")
+            .arg(&scenario)
+            .arg("--trace")
+            .arg(&trace)
+            .output()
+            .unwrap()
+    };
+
+    let result = run(0);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let frames: Vec<Value> = serde_json::from_slice(&result.stdout).unwrap();
+    let choice = &frames[8];
+    assert_eq!(choice["at"], json!({"file": "01_ch1.txt", "line": 21}));
+    let layout = Yonaki.layout();
+    let choice_rows: Vec<_> = choice["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["x"] == layout.choice_x || row["x"] == layout.choice_letter_x)
+        .map(|row| row["text"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        choice_rows,
+        [
+            "Ａ",
+            "談話室へ行ってみた。",
+            "Ｂ",
+            "庭から、旧湯殿を見に行った。",
+            "Ｃ",
+            "板場をのぞいてみた。",
+            "Ｄ",
+            "帳場の裏の物置を見せてもらっ",
+            "た。",
+        ]
+    );
+    let options = choice["options"].as_array().unwrap();
+    assert_eq!(options.len(), 1);
+    assert_eq!(options[0]["index"], 0);
+    assert_eq!(options[0]["target"], "ch1_lobby");
+    assert_eq!(
+        frames[9]["rows"].as_array().unwrap().last().unwrap()["text"],
+        "談話室へ行ってみた。"
+    );
+
+    let rejected = run(1);
+    assert_eq!(rejected.status.code(), Some(2));
+    assert_eq!(
+        serde_json::from_slice::<Value>(&rejected.stderr).unwrap(),
+        json!({"error": "Choice index is out of range"})
+    );
 }
 
 #[test]
