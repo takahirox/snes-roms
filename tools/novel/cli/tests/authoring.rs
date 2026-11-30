@@ -8,6 +8,8 @@ use yonaki_novel_format::Yonaki;
 const SOURCE: &str = include_str!("../../tests/fixture/scenario/01.txt");
 const FINISH: &str = include_str!("../../tests/fixture/scenario/02.txt");
 const ENDINGS: &str = include_str!("../../tests/fixture/endings.txt");
+const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\
+    \x00\x00\x00\x0dIDAT\x78\x9c\x63\x60\x60\x60\xf8\x0f\x00\x01\x04\x01\x00\x5f\xe5\xc3\x4b\x00\x00\x00\x00IEND\xae\x42\x60\x82";
 
 fn project(src: &str) -> Project {
     let mut project = Project::default();
@@ -215,7 +217,9 @@ fn fade_out_blanks_the_display_until_text_restores_the_picture() {
     let mut project = project(
         "*start\n@bg white cut\n@sil guest c red\n静かな部屋。\n@fx out 3\n扉を開く。\n@title\n",
     );
-    project.insert("sil/guest.png".into(), vec![0]).unwrap();
+    project
+        .insert("sil/guest.png".into(), PNG.to_vec())
+        .unwrap();
     let (program, _) = analyze(&Yonaki, &project);
     let layout = Yonaki.layout();
     let mut preview = Preview::new(&Yonaki, &program, Default::default()).unwrap();
@@ -302,7 +306,11 @@ fn choice_fallthrough_agrees_between_graph_and_palette_validation() {
             None,
         ),
         (choice.into(), true, Some("fall_off_end")),
-        (choice.replace("{seen}", "{cleared_test}"), true, None),
+        (
+            choice.replace("{seen}", "{cleared_test}"),
+            true,
+            Some("fall_off_end"),
+        ),
         (format!("{exhaustive}@fx play 2\n@title\n"), false, None),
         (
             format!("{choice}@fx play 2\n@title\n"),
@@ -341,6 +349,205 @@ fn choice_fallthrough_agrees_between_graph_and_palette_validation() {
             error.into_iter().collect::<Vec<_>>()
         );
     }
+}
+
+#[test]
+fn validation_follows_both_values_of_an_unknown_global_flag() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("script.txt");
+    std::fs::write(dir.path().join("endings.txt"), ENDINGS).unwrap();
+    let cli = env!("CARGO_BIN_EXE_sfc-novel");
+    for (script, valid) in [
+        (
+            "*start\n@goto test\n*safe\n@title\n*test\n@ifg E01 safe\n",
+            false,
+        ),
+        ("*start\n@ifg E01 empty\n@title\n*empty\n", false),
+        (
+            "*start\n@ifg E01 set\n@ifg E01 empty\n@title\n*set\n@ifg E01 safe\n@goto empty\n*safe\n@title\n*empty\n",
+            true,
+        ),
+        (
+            "*start\n@choice\n> {E01} 続ける -> safe\n@ifg E01 empty\n*safe\n@title\n*empty\n",
+            true,
+        ),
+        (
+            "*start\n@choice\n> {!E01} 続ける -> test\n@title\n*test\n@ifg E01 empty\n@title\n*empty\n",
+            true,
+        ),
+        (
+            "*start\n@setg cleared_test\n@ifg cleared_test safe\n@goto empty\n*safe\n@title\n*empty\n",
+            true,
+        ),
+        (
+            "*start\n@title\n*demo\n@setg cleared_test\n@ifg cleared_test safe\n@goto empty\n*safe\n@title\n*empty\n",
+            false,
+        ),
+    ] {
+        std::fs::write(&source, script).unwrap();
+        let result = Command::new(cli)
+            .arg("validate")
+            .arg(dir.path())
+            .output()
+            .unwrap();
+        let report: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+        assert_eq!(
+            result.status.code(),
+            Some(if valid { 0 } else { 2 }),
+            "{script}\n{report}"
+        );
+        assert_eq!(
+            report["diagnostics"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|d| d["code"] == "fall_off_end"),
+            !valid,
+            "{script}"
+        );
+    }
+}
+
+#[test]
+fn cli_rejects_an_option_edit_that_exposes_eof_behind_a_global_flag() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("script.txt");
+    let script = "*start\n@ifg E01 choose\n@title\n*choose\n@choice\n> 続ける -> done\n*done\n@title\n*empty\n";
+    std::fs::write(&source, script).unwrap();
+    let edits = dir.path().join("edits.json");
+    std::fs::write(&edits, r#"[{"op":"edit_option","at":{"file":"script.txt","line":6},"expect":"> 続ける -> done","text":"続ける","target":"empty"}]"#).unwrap();
+    let output = dir.path().join("output.zip");
+    let result = Command::new(env!("CARGO_BIN_EXE_sfc-novel"))
+        .arg("edit")
+        .arg(&source)
+        .arg(&edits)
+        .arg("--output")
+        .arg(&output)
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(2));
+    let report: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert!(
+        report["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["code"] == "fall_off_end"),
+        "{report}"
+    );
+    assert!(!output.exists());
+    assert_eq!(std::fs::read_to_string(source).unwrap(), script);
+}
+
+#[test]
+fn readonly_entries_exit_at_questions_and_endings() {
+    let source = "*start\n@title\n*opening\n@goto question\n*demo\n@end E02\n\
+                  *question\n@ask その名は？\n> 航 -> finish\n> * -> finish\n";
+    let mut project = project(source);
+    project
+        .replace_text("endings.txt", format!("{ENDINGS}E02 bad test 夢\n"))
+        .unwrap();
+    let (program, graph) = analyze(&Yonaki, &project);
+    let reached = |name: &str| {
+        graph
+            .scenes
+            .iter()
+            .find(|s| s.labels == [name])
+            .unwrap()
+            .reachable
+    };
+    assert_eq!(reached("question"), Some(true));
+    assert_eq!(reached("demo"), Some(true));
+    assert_eq!(reached("finish"), Some(false));
+    let endings: Vec<_> = program
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == "unreachable_ending")
+        .map(|d| d.message.as_str())
+        .collect();
+    assert_eq!(endings.len(), 2);
+    assert!(endings.iter().any(|message| message.contains("E01")));
+    assert!(endings.iter().any(|message| message.contains("E02")));
+    for entry in ["opening", "demo"] {
+        let preview = Preview::new(
+            &Yonaki,
+            &program,
+            PreviewConfig {
+                entry: Some(entry.into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(preview.frame().terminal.as_deref(), Some("Return to title"));
+        assert!(preview.frame().question.is_none());
+    }
+
+    project
+        .replace_text(
+            "scenario/01.txt",
+            source.replace("@title", "@goto question"),
+        )
+        .unwrap();
+    let (program, graph) = analyze(&Yonaki, &project);
+    assert!(
+        graph
+            .scenes
+            .iter()
+            .any(|s| s.labels == ["finish"] && s.reachable == Some(true))
+    );
+    assert!(
+        program
+            .diagnostics
+            .iter()
+            .all(|d| d.code != "unreachable_ending" || d.message.contains("E02"))
+    );
+    let mut preview = Preview::new(&Yonaki, &program, Default::default()).unwrap();
+    assert_eq!(preview.frame().question.as_deref(), Some("その名は？"));
+    preview
+        .step(&Yonaki, &program, Action::Answer { text: "航".into() })
+        .unwrap();
+    preview.step(&Yonaki, &program, Action::Next).unwrap();
+    assert_eq!(
+        preview.frame().terminal.as_deref(),
+        Some("Ending E01 · おわり")
+    );
+}
+
+#[test]
+fn unreadable_art_is_diagnosed_and_excluded_from_preview() {
+    let mut project = project("*start\n@bg room cut\n@sil guest c\n@title\n");
+    project
+        .insert("bg/room.png".into(), b"plain text".to_vec())
+        .unwrap();
+    project
+        .insert("sil/guest.png".into(), PNG[..41].to_vec())
+        .unwrap();
+    let (program, _) = analyze(&Yonaki, &project);
+    let unreadable: Vec<_> = program
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == "unreadable_image")
+        .map(|d| (d.at.file.as_str(), d.at.line))
+        .collect();
+    assert_eq!(unreadable, [("bg/room.png", 1), ("sil/guest.png", 1)]);
+    assert!(program.assets.iter().all(|asset| asset.path.is_none()));
+    let preview = Preview::new(&Yonaki, &program, Default::default()).unwrap();
+    let svg = render_svg(&Yonaki.layout(), preview.frame(), &project);
+    assert!(!svg.contains("<image "));
+
+    // A broken duplicate may not mask a usable image.
+    project
+        .insert("other/bg/room.png".into(), PNG.to_vec())
+        .unwrap();
+    let (program, _) = analyze(&Yonaki, &project);
+    let preview = Preview::new(&Yonaki, &program, Default::default()).unwrap();
+    assert_eq!(
+        preview.frame().background_path.as_deref(),
+        Some("other/bg/room.png")
+    );
+    assert!(
+        render_svg(&Yonaki.layout(), preview.frame(), &project).contains("data:image/png;base64,")
+    );
 }
 
 #[test]

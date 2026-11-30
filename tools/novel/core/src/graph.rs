@@ -32,47 +32,90 @@ pub struct Graph {
     pub edges: Vec<Edge>,
 }
 
-pub fn choice_can_fall_through(options: &[OptionLine]) -> bool {
-    // Try to assign at least one false condition per option. Local and global
-    // flags with the same name are independent.
-    fn can_hide_all<'a>(
-        options: &'a [OptionLine],
-        flags: &mut BTreeMap<(&'a str, bool), bool>,
-        budget: &mut usize,
-    ) -> bool {
-        let Some((option, rest)) = options.split_first() else {
-            return true;
-        };
-        if option.conditions.iter().any(|condition| {
-            flags.get(&(condition.flag.as_str(), condition.global)) == Some(&condition.negated)
-        }) {
-            return can_hide_all(rest, flags, budget);
-        }
-        if *budget == 0 {
-            // Keep fallthrough possible when the search limit is reached.
-            return true;
-        }
-        *budget -= 1;
-        option.conditions.iter().any(|condition| {
-            let flag = (condition.flag.as_str(), condition.global);
-            if flags.contains_key(&flag) {
-                return false;
-            }
-            flags.insert(flag, condition.negated);
-            let hidden = can_hide_all(rest, flags, budget);
-            flags.remove(&flag);
-            hidden
-        })
+#[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
+struct Flags<'a> {
+    values: Rc<BTreeMap<(&'a str, bool), bool>>,
+    local_default: Option<bool>,
+}
+
+impl<'a> Flags<'a> {
+    fn value(&self, key: (&str, bool)) -> Option<bool> {
+        self.values
+            .get(&key)
+            .copied()
+            .or(if key.1 { None } else { self.local_default })
     }
 
+    fn write(&mut self, key: (&'a str, bool), value: bool) {
+        if self.value(key) != Some(value) {
+            let values = Rc::make_mut(&mut self.values);
+            if !key.1 && self.local_default == Some(value) {
+                values.remove(&key);
+            } else {
+                values.insert(key, value);
+            }
+        }
+    }
+
+    fn test(&self, condition: &Condition) -> Option<bool> {
+        self.value((&condition.flag, condition.global))
+            .map(|value| value != condition.negated)
+    }
+
+    fn require(mut self, condition: &'a Condition, pass: bool) -> Option<Self> {
+        match self.test(condition) {
+            Some(known) if known != pass => return None,
+            None => self.write(
+                (&condition.flag, condition.global),
+                pass != condition.negated,
+            ),
+            _ => {}
+        }
+        Some(self)
+    }
+}
+
+// Every hidden option needs at least one false condition. Carry each feasible
+// assignment to the next option and then to the fallthrough destination.
+fn visit_hidden_choices<'a>(
+    options: &'a [OptionLine],
+    flags: Flags<'a>,
+    budget: &mut usize,
+    visit: &mut impl FnMut(Flags<'a>) -> bool,
+) -> bool {
+    let Some((option, rest)) = options.split_first() else {
+        return visit(flags);
+    };
+    if *budget == 0 {
+        return false;
+    }
+    *budget -= 1;
+    if option
+        .conditions
+        .iter()
+        .any(|c| flags.test(c) == Some(false))
+    {
+        return visit_hidden_choices(rest, flags, budget, visit);
+    }
+    option.conditions.iter().any(|condition| {
+        flags
+            .clone()
+            .require(condition, false)
+            .is_some_and(|flags| visit_hidden_choices(rest, flags, budget, visit))
+    })
+}
+
+pub fn choice_can_fall_through(options: &[OptionLine]) -> bool {
     // Bound recursion for oversized choices. If even a subset cannot be
     // hidden, the full choice cannot fall through either.
+    let mut budget = 100_000;
     options.iter().all(|option| !option.conditions.is_empty())
-        && can_hide_all(
+        && (visit_hidden_choices(
             &options[..options.len().min(32)],
-            &mut BTreeMap::new(),
-            &mut 100_000,
-        )
+            Flags::default(),
+            &mut budget,
+            &mut |_| true,
+        ) || budget == 0)
 }
 
 pub fn build_graph(program: &mut Program) -> Graph {
@@ -114,7 +157,7 @@ pub fn build_graph(program: &mut Program) -> Graph {
     let bounds: Vec<_> = boundaries.into_iter().collect();
     let node_ids: BTreeMap<_, _> = bounds.iter().copied().zip(0..).collect();
     let mut diagnostics = Vec::new();
-    let mut graph_entries = Vec::new();
+    let mut readonly_stops = Vec::new();
     let mut unknown = Vec::new();
     let mut chapter = None;
     let mut file = "";
@@ -142,9 +185,6 @@ pub fn build_graph(program: &mut Program) -> Graph {
         let entry = names
             .iter()
             .any(|n| program.entries.contains(n) && labels.get(n) == Some(&start));
-        if entry {
-            graph_entries.push(id);
-        }
         for instruction in block {
             match &instruction.op {
                 Op::Chapter { title } => chapter = Some(title.clone()),
@@ -183,6 +223,8 @@ pub fn build_graph(program: &mut Program) -> Graph {
                 });
             };
         let tail = block.last();
+        readonly_stops
+            .push(tail.is_some_and(|inst| matches!(inst.op, Op::Ask { .. } | Op::End { .. })));
         match tail.map(|inst| &inst.op) {
             Some(Op::Jump { target, condition }) => {
                 let at = &tail.unwrap().at;
@@ -253,22 +295,26 @@ pub fn build_graph(program: &mut Program) -> Graph {
     }
 
     let (forward, reverse) = adjacency(&graph);
-    let seen = visit(&forward, &graph_entries);
-    let uncertain = graph_entries.is_empty() || unknown.iter().any(|&id| seen[id]);
-    if let Some(edge) = graph.edges.last().filter(|edge| {
-        !uncertain && seen[edge.from] && edge.kind == "fallthrough" && edge.to.is_none()
-    }) {
-        let entries = program.entries.iter().filter_map(|name| {
+    let entries: Vec<_> = program
+        .entries
+        .iter()
+        .filter_map(|name| {
             let id = *node_ids.get(labels.get(name)?)?;
             Some((id, program.readonly_entries.contains(name)))
-        });
-        if can_reach_eof(program, &graph, &bounds, entries) {
-            diagnostics.push((
-                edge.at.clone(),
-                "fall_off_end",
-                "Reachable path runs off the end of the scenario".into(),
-            ));
-        }
+        })
+        .collect();
+    let seen = visit(&forward, &readonly_stops, &entries);
+    let reachable = |id: usize| seen[id][0] || seen[id][1];
+    let uncertain = entries.is_empty() || unknown.iter().any(|&id| reachable(id));
+    if let Some(edge) = graph.edges.last().filter(|edge| {
+        !uncertain && reachable(edge.from) && edge.kind == "fallthrough" && edge.to.is_none()
+    }) && can_reach_eof(program, &graph, &bounds, &readonly_stops, &entries)
+    {
+        diagnostics.push((
+            edge.at.clone(),
+            "fall_off_end",
+            "Reachable path runs off the end of the scenario".into(),
+        ));
     }
     let components = components(&forward, &reverse);
     for edge in &mut graph.edges {
@@ -289,9 +335,11 @@ pub fn build_graph(program: &mut Program) -> Graph {
                 Op::End { id } => Some(id.clone()),
                 _ => None,
             });
-        if scene.entry || seen[scene.id] {
+        if reachable(scene.id) {
             scene.reachable = Some(true);
-            reached_endings.extend(ending);
+            if seen[scene.id][0] {
+                reached_endings.extend(ending);
+            }
         } else if !uncertain {
             scene.reachable = Some(false);
             if !scene.labels.is_empty() || ending.is_some() {
@@ -326,26 +374,38 @@ pub fn build_graph(program: &mut Program) -> Graph {
     graph
 }
 
-// Follow only paths supported by known flag values. Local flags start clear,
-// while persistent flags are unknown until written on the path.
+// Local flags start clear. Persistent flags may initially hold either value;
+// a branch test or a write constrains the value for the rest of that path.
 fn can_reach_eof(
     program: &Program,
     graph: &Graph,
     bounds: &[usize],
-    entries: impl Iterator<Item = (usize, bool)>,
+    readonly_stops: &[bool],
+    entries: &[(usize, bool)],
 ) -> bool {
     let mut outgoing = vec![Vec::new(); bounds.len()];
     for edge in &graph.edges {
         outgoing[edge.from].push(edge);
     }
     let mut pending: Vec<_> = entries
-        .map(|(id, readonly)| (id, readonly, Rc::new(BTreeMap::new())))
+        .iter()
+        .map(|&(id, readonly)| {
+            (
+                id,
+                readonly,
+                Flags {
+                    local_default: Some(false),
+                    ..Flags::default()
+                },
+            )
+        })
         .collect();
     let mut visited = BTreeSet::new();
     // Bound exploration of loops with many different flag combinations.
     let limit = bounds.len().max(100_000);
+    let mut choice_budget = limit;
     while let Some((id, readonly, mut flags)) = pending.pop() {
-        if !visited.insert((id, readonly, Rc::clone(&flags))) {
+        if (readonly && readonly_stops[id]) || !visited.insert((id, readonly, flags.clone())) {
             continue;
         }
         if visited.len() > limit {
@@ -360,51 +420,46 @@ fn can_reach_eof(
             if let Op::Flag { flag, global, set } = &instruction.op
                 && (!global || !readonly)
             {
-                let key = (flag.as_str(), *global);
-                if !global && !set {
-                    if flags.contains_key(&key) {
-                        Rc::make_mut(&mut flags).remove(&key);
-                    }
-                } else if flags.get(&key) != Some(set) {
-                    Rc::make_mut(&mut flags).insert(key, *set);
-                }
+                flags.write((flag, *global), *set);
             }
         }
-        let test = |condition: &Condition| {
-            flags
-                .get(&(condition.flag.as_str(), condition.global))
-                .copied()
-                .or(if condition.global { None } else { Some(false) })
-                .map(|set| set != condition.negated)
-        };
         let tail = block.last().map(|instruction| &instruction.op);
         for edge in &outgoing[id] {
-            let can_follow = match (tail, edge.kind) {
+            let mut follow = |flags| match edge.to {
+                Some(to) => {
+                    pending.push((to, readonly, flags));
+                    false
+                }
+                None => edge.kind == "fallthrough",
+            };
+            let reached_eof = match (tail, edge.kind) {
                 (
                     Some(Op::Jump {
                         condition: Some(condition),
                         ..
                     }),
                     "fallthrough",
-                ) => test(condition) == Some(false),
-                (Some(Op::Choice { options, .. }), "fallthrough") => options.iter().all(|option| {
-                    option
-                        .conditions
-                        .iter()
-                        .any(|condition| test(condition) == Some(false))
-                }),
-                (Some(Op::Ask { .. }), _) => !readonly,
+                ) => flags.clone().require(condition, false).is_some_and(follow),
+                (Some(Op::Choice { options, .. }), "fallthrough") => {
+                    // Oversized choices already have a format error. Bound recursion.
+                    options.len() <= 32
+                        && visit_hidden_choices(
+                            options,
+                            flags.clone(),
+                            &mut choice_budget,
+                            &mut follow,
+                        )
+                }
                 _ => edge
                     .conditions
                     .iter()
-                    .all(|condition| test(condition) == Some(true)),
+                    .try_fold(flags.clone(), |flags, condition| {
+                        flags.require(condition, true)
+                    })
+                    .is_some_and(follow),
             };
-            if can_follow {
-                match edge.to {
-                    Some(to) => pending.push((to, readonly, Rc::clone(&flags))),
-                    None if edge.kind == "fallthrough" => return true,
-                    None => {}
-                }
+            if reached_eof {
+                return true;
             }
         }
     }
@@ -423,13 +478,19 @@ fn adjacency(graph: &Graph) -> (Vec<Vec<usize>>, Vec<Vec<usize>>) {
     (forward, reverse)
 }
 
-fn visit(adjacency: &[Vec<usize>], roots: &[usize]) -> Vec<bool> {
-    let mut seen = vec![false; adjacency.len()];
+fn visit(
+    adjacency: &[Vec<usize>],
+    readonly_stops: &[bool],
+    roots: &[(usize, bool)],
+) -> Vec<[bool; 2]> {
+    let mut seen = vec![[false; 2]; adjacency.len()];
     let mut pending = roots.to_vec();
-    while let Some(node) = pending.pop() {
-        if !std::mem::replace(&mut seen[node], true) {
-            pending.extend(&adjacency[node]);
+    while let Some((node, readonly)) = pending.pop() {
+        let already_seen = std::mem::replace(&mut seen[node][usize::from(readonly)], true);
+        if already_seen || (readonly && readonly_stops[node]) {
+            continue;
         }
+        pending.extend(adjacency[node].iter().map(|&to| (to, readonly)));
     }
     seen
 }

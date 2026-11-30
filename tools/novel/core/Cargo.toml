@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 serde.workspace = true
 similar = "2.7"
 studio-core = { path = "../../studio/core" }

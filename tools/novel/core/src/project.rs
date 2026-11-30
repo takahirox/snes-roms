@@ -1,6 +1,8 @@
-use crate::{Format, Result};
+use crate::{Format, Result, image_type};
+use image::{ImageFormat, ImageReader, Limits};
 use std::collections::BTreeMap;
 use std::io::{Cursor, Read, Write};
+use std::sync::OnceLock;
 use zip::{CompressionMethod, ZipArchive, ZipWriter, write::SimpleFileOptions};
 
 pub const MAX_PROJECT_BYTES: usize = 256 * 1024 * 1024;
@@ -9,8 +11,13 @@ const MAX_FILES: usize = 4096;
 
 #[derive(Default)]
 pub struct Project {
-    files: BTreeMap<String, Vec<u8>>,
+    files: BTreeMap<String, ProjectFile>,
     size: usize,
+}
+
+struct ProjectFile {
+    bytes: Vec<u8>,
+    image_check: OnceLock<Result<()>>,
 }
 
 impl Project {
@@ -19,7 +26,27 @@ impl Project {
     }
 
     pub fn bytes(&self, path: &str) -> Option<&[u8]> {
-        self.files.get(path).map(Vec::as_slice)
+        self.files.get(path).map(|file| file.bytes.as_slice())
+    }
+
+    pub fn check_image(&self, path: &str) -> Result<()> {
+        let file = self.files.get(path).ok_or("Image is missing")?;
+        // Reuse the result while the file bytes stay unchanged, including across edits.
+        file.image_check
+            .get_or_init(|| {
+                let format = match image_type(path) {
+                    Some("image/png") => ImageFormat::Png,
+                    Some("image/jpeg") => ImageFormat::Jpeg,
+                    Some("image/webp") => ImageFormat::WebP,
+                    _ => return Err("Unsupported image format".into()),
+                };
+                let mut reader = ImageReader::with_format(Cursor::new(&file.bytes), format);
+                let mut limits = Limits::default();
+                limits.max_alloc = Some(128 * 1024 * 1024);
+                reader.limits(limits);
+                reader.decode().map(|_| ()).map_err(|err| err.to_string())
+            })
+            .clone()
     }
 
     pub fn text(&self, path: &str) -> Result<&str> {
@@ -53,7 +80,13 @@ impl Project {
         {
             return Err(format!("Project size limit exceeded at {path}"));
         }
-        self.files.insert(path, bytes);
+        self.files.insert(
+            path,
+            ProjectFile {
+                bytes,
+                image_check: OnceLock::new(),
+            },
+        );
         self.size = size;
         Ok(())
     }
@@ -100,7 +133,7 @@ impl Project {
 
     pub fn to_zip(&self) -> Result<Vec<u8>> {
         let mut archive = ZipWriter::new(Cursor::new(Vec::new()));
-        for (path, bytes) in &self.files {
+        for (path, file) in &self.files {
             archive
                 .start_file(
                     path,
@@ -110,7 +143,7 @@ impl Project {
                         .unix_permissions(0o644),
                 )
                 .map_err(zip_error)?;
-            archive.write_all(bytes).map_err(zip_error)?;
+            archive.write_all(&file.bytes).map_err(zip_error)?;
         }
         Ok(archive.finish().map_err(zip_error)?.into_inner())
     }
@@ -120,7 +153,7 @@ impl Project {
         let files: BTreeMap<_, _> = self
             .files
             .iter()
-            .map(|(path, data)| (path, studio_core::fingerprint(data)))
+            .map(|(path, file)| (path, studio_core::fingerprint(&file.bytes)))
             .collect();
         Ok(studio_core::fingerprint(&json(&files)?))
     }
