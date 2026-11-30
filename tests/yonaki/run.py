@@ -179,19 +179,14 @@ def test_corrupt():
 
 
 def test_opening():
-    """At power-on the opening plays by itself: a close-up in a flash (opening_fx.CLOSE_UPS), the title written on
-    black in its stroke order (its palette animation) and back into black (@fx out), a picture with the bell's toll
-    (HDMA tables), and the title out of the white, which stays up while the menu comes; a button skips it to the
-    title. It keeps nothing in the battery."""
+    """At power-on the opening plays by itself: the title written on black in its stroke order (its palette
+    animation) and back into black (@fx out), a picture, and the title out of the white, which stays up while the
+    menu comes; a button skips it to the title. It keeps nothing in the battery."""
     rec = {}
     g = new('opening', sram=bytes(8192))
     pics = g.layout['pictures']
     title = pics.index('@title')
     g.until(g.opening, 400, 'the opening')
-    g.until(lambda: g.w('pic_cur') == pics.index('inn_near') and g.w('bright') == 15, 200, 'the close-up')
-    g.run(4)
-    assert g.screen()[16:208].mean() > 8, 'the close-up is dark'
-    view(g, 'inn_near')
 
     def ink():          # the title's pale lettering
         s = g.screen()[16:208].astype(int)
@@ -205,8 +200,6 @@ def test_opening():
     view(g, 'title_ink')
     g.until(lambda: g.w('blanked'), 200, 'back into black')
     g.until(lambda: g.w('pic_cur') == pics.index('valley') and not g.w('blanked'), 400, 'first shot')
-    g.until(lambda: g.w('wave_left'), 60, 'the toll')
-    assert g.w('reg_hdma') and g.w('reg_hdma_bank') >= 0x81, 'the toll on channel 7'
     g.until(lambda: g.w('pic_cur') == title, 600, 'the title picture')
     blanks = []
     g.observers.append(lambda game: blanks.append(game.w('blanked')))
@@ -1137,7 +1130,7 @@ def test_coverage():
     assert want <= kinds, want - kinds
     assert {o[2] for o in ops if o[0] == 'bg'} >= {'cut', 'fade', 'white', 'mosaic', 'keep'}
     assert {o[1] for o in ops if o[0] == 'fx'} >= {'shake', 'flash', 'redflash', 'ripple_on', 'ripple_off', 'dark',
-                                                   'light', 'wait', 'out', 'play', 'wave'}
+                                                   'light', 'wait', 'out', 'play'}
     assert {o[1][:1] for o in ops if o[0] == 'sil'} >= {'l', 'c', 'r', 'x'}
     assert {o[3] for o in ops if o[0] == 'sil'} >= {'blue', 'white', 'red'}
     assert any(o[0] == 'sil' and o[2] is None for o in ops)

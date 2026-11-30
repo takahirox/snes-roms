@@ -1206,7 +1206,7 @@ OpFx:
     tax
     jmp (FxTable,x)
 FxTable: .word FxShake, FxFlash, FxRedFlash, FxRippleOn, FxRippleOff, FxDark, FxLight, FxWait, FxOut
-    .word FxPlay, FxWave
+    .word FxPlay
 
 FxShake:
     lda #24
@@ -1271,23 +1271,6 @@ FxPlay:
     sta anim_rate
     stz anim_wait
 @r: rts
-; the bell's toll (arg 1.. the strength): WAVE_FRAMES tables of WaveTable on channel 7 (it plays on by itself)
-FxWave:
-    lda t7
-    dec a
-    sta t0
-    asl a
-    adc t0                      ; * 3
-    tax
-    lda WaveTable,x
-    sta wave_ptr
-    lda WaveTable+2,x
-    and #$00FF
-    sta wave_ptr+2
-    lda #WAVE_FRAMES
-    sta wave_left
-    rts
-
 OpEnd:
     lda demo_on
     beq :+

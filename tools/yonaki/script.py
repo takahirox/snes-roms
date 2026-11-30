@@ -15,8 +15,7 @@ Ops (the VM of src/yonaki/vm.inc runs the same list, encoded by tools/yonaki/bui
   ('silclear',)
   ('bgm', name|'stop'|'fade') ('se', name) ('amb', name|'off')
   ('fx', kind, arg)             kind: shake flash redflash ripple_on ripple_off dark light wait out (to black, arg
-                                frames a step) play (the picture's animation, arg frames a step) wave (the
-                                bell's toll, arg 1)
+                                frames a step) play (the picture's animation, arg frames a step)
   ('set', flag) ('clr', flag) ('setg', g) ('clrg', g)
   ('if', cond, label)           cond = (name, negated, is_global); jumps when the condition holds
   ('goto', label)
@@ -51,12 +50,9 @@ DEFAULT_LENS = tuple(len(n) for n in NAME_VARS)
 MAX_CONDS = 4
 SIL_KEYS = ('l', 'c', 'r')
 BG_MODES = ('cut', 'fade', 'white', 'mosaic', 'keep')
-FX = ('shake', 'flash', 'redflash', 'ripple', 'dark', 'light', 'wait', 'out', 'play', 'wave')
-# the opening's pictures (tools/yonaki/opening_fx.py): close-ups of photos, and the title written on black (the
-# one with a palette animation, @fx play)
-OPENING_BG = ('inn_near', 'bell_near', 'bath_near', 'title_ink')
-ANIMATED_BG = ('title_ink',)
-WAVES = 1                        # @fx wave 1
+FX = ('shake', 'flash', 'redflash', 'ripple', 'dark', 'light', 'wait', 'out', 'play')
+# the opening's picture (tools/yonaki/opening_fx.py) with a palette animation (@fx play): the title written on black
+OPENING_BG = ('title_ink',)
 BUILTIN_BG = ('black', 'white', 'title') + OPENING_BG   # title: the title picture (the opening ends on it)
 COLOURS = ('blue', 'white', 'red')
 
@@ -439,11 +435,6 @@ def parse(scn_dir, endings, font, diag):
                             diag.err(where, 'usage: @fx play N (the picture\'s animation, frames a step, 1..15)')
                             continue
                         emit(('fx', 'play', int(args[1])), where)
-                    elif k == 'wave':
-                        if len(args) != 2 or not args[1].isdigit() or not 0 < int(args[1]) <= WAVES:
-                            diag.err(where, f'usage: @fx wave N (the bell\'s toll, 1..{WAVES})')
-                            continue
-                        emit(('fx', 'wave', int(args[1])), where)
                     else:
                         if len(args) != 1:
                             diag.err(where, f'@fx {k} takes no argument')
@@ -638,9 +629,9 @@ def check(prog, endings, diag, assets):
     # @fx play: the picture on screen has an animation
     at = bg_flow(prog)
     for i, (op, where) in enumerate(ops):
-        if op[:2] == ('fx', 'play') and at[i] - set(ANIMATED_BG):
-            diag.err(where, f'@fx play: {", ".join(sorted(at[i] - set(ANIMATED_BG)))} has no animation '
-                     f'(only {", ".join(ANIMATED_BG)})')
+        if op[:2] == ('fx', 'play') and at[i] - set(OPENING_BG):
+            diag.err(where, f'@fx play: {", ".join(sorted(at[i] - set(OPENING_BG)))} has no animation '
+                     f'(only {", ".join(OPENING_BG)})')
     # assets
     for op, where in ops:
         if op[0] == 'bg' and op[1] not in BUILTIN_BG:

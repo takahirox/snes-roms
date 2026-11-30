@@ -1,4 +1,4 @@
-"""The moving pictures of 夜鳴き鐘's opening, made at build time (docs/yonaki/ENGINE.md, Opening).
+"""The moving picture of 夜鳴き鐘's opening, made at build time (docs/yonaki/ENGINE.md, Opening).
 
 Ink pictures (anim_picture): pixels come up one after another by palette animation.  Every animated pixel has a
 time t (an animation frame) and its colours before (off) and after (on); pixels sharing a time and a colour pair
@@ -8,9 +8,6 @@ frames when the script says (@fx play N: N display frames a step).
 The title follows its stroke order: tools/yonaki/title_strokes.py traces every stroke as a path, each pixel of the
 lettering goes with the first stroke whose body holds it (written_order), and a stroke comes up from its start to its
 end, the strokes one after another.
-
-Close-ups (CLOSE_UPS): parts of the photos seen in the lightning, cut from the sources at about twice the detail.
-The bell's toll (wave): HDMA tables of BG1HOFS, one a frame, a band of waves running up and down from the bell.
 """
 import pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -239,43 +236,3 @@ def title_ink():
     on[y:y + lh, x:x + lw] = rgb
     ft = np.where((full_t >= 0) & (on.max(2) >= 6), full_t, -1)
     return anim_picture(np.zeros((H, W, 3)), 1, ft, np.zeros((H, W, 3)), on, WET, 2)
-
-
-# ------------------------------------------------------------------ close-ups
-CLOSE_UPS = {                               # name: the photo and the box of it (x0, y0, x1, y1; 4:3)
-    'inn_near': ('inn_storm', (700, 420, 1424, 963)),        # the lit entrance and its light on the wet stones
-    'bell_near': ('bell', (200, 150, 900, 675)),             # the bell under the eaves
-    'bath_near': ('oldbath_night', (440, 180, 1240, 780)),   # the old bath's water, steam over it
-}
-
-
-def close_up(name):
-    src, box = CLOSE_UPS[name]
-    return pictures.close_up(ROOT / f'assets/yonaki/src/bg/{src}.png', box)
-
-
-# ------------------------------------------------------------------ the bell's toll
-WAVE_LINES = 224
-WAVE_STRIDE = 452                           # two repeat blocks of 112 lines, the end, a pad byte
-WAVE_FRAMES = 64
-BELL_Y = 116                                # screen line of the bell (bell_near at screen y 16)
-
-
-def wave(amplitude, speed=2.6, decay=26.0, band=14, length=9.0):
-    """One toll: WAVE_FRAMES HDMA tables (BG1HOFS per line), two fronts running up and down from BELL_Y."""
-    out = bytearray()
-    y = np.arange(WAVE_LINES)
-    for k in range(WAVE_FRAMES):
-        d = np.abs(y - BELL_Y) - speed * k
-        env = np.where(np.abs(d) < band, np.cos(np.pi * d / (2 * band)) ** 2, 0)
-        off = np.round(amplitude * np.exp(-k / decay) * env * np.sin(2 * np.pi * d / length)).astype(int)
-        off[(y < 16) | (y >= 208)] = 0
-        words = (off & 0x3FF).astype('<u2')
-        for half in (words[:112], words[112:]):
-            out += bytes([0x80 | 112]) + half.tobytes()
-        out += b'\x00\x00'
-    assert len(out) == WAVE_FRAMES * WAVE_STRIDE
-    return bytes(out)
-
-
-WAVES = (6,)                                # @fx wave 1: the amplitude in px

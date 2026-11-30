@@ -2,7 +2,7 @@
 .a16
 .i16
 
-; Once per frame (WaitFrame): the dim, colour addition, shake, ripple or toll, the picture's animation,
+; Once per frame (WaitFrame): the dim, colour addition, shake, ripple, the picture's animation,
 ; mosaic and brightness -> shadows.
 ; The photo keeps its own brightness; only the menu, @fx dark and R held dim it.
 Tick:
@@ -134,22 +134,6 @@ Tick:
     lda #$03FF
     sta reg_vofs
 @ripple:
-    lda wave_left               ; the bell's toll (@fx wave) before the ripple: a table a frame
-    beq @rip
-    dec wave_left
-    lda wave_ptr
-    sta reg_hdma_src
-    clc
-    adc #WAVE_STRIDE
-    sta wave_ptr
-    lda wave_ptr+2
-    sta reg_hdma_bank
-    lda #1
-    sta reg_hdma
-    bra @fx
-@rip:
-    lda #^RippleTable
-    sta reg_hdma_bank
     lda ripple_on
     sta reg_hdma
     beq @fx

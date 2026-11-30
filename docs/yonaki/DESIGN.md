@@ -230,15 +230,13 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 - Chapter markers label bookmarks and let the story continue.
 - A: advance / confirm. B (held): fast-forward through text already read (stops at unread text). START: menu
   (しおりをはさむ "insert a bookmark", 文字の速さ "text speed", タイトルへ "to the title").
-- Opening (at power-on, any button skips it), about 18 s without words: it shows fragments and tells no story,
-  like a demo in a shop window.  Rain and thunder on black, heard only.  Lightning shows things close and for a
-  moment: the lit entrance of the inn; the covered walkway with a pale woman on it, gone into the dark with the
-  light.  The rain goes quiet and the bell rings once, its toll running through the picture as a wave.  In the
-  silence, the water of the old bath under its steam, a ring spreading on it.  On black the title 夜鳴き鐘 is written
-  in its stroke order; the bell strikes and the bathhouse comes up behind the lettering out of the white, with the
-  title music.
+- Opening (at power-on, any button skips it), about 6 s without words: one stroke of staging, then the title.
+  Rain heard on black; the title 夜鳴き鐘 is written in its stroke order; the bell strikes and the bathhouse comes up
+  behind the lettering out of the white, with the title music.  The story's pictures and figures are for the demo
+  (left alone on the title, the game plays itself from the driver telling the legend of the bell on the bus).
 - Title: the menu: はじめる (start) / 結末の一覧 (list of endings) / (after unlocking) おまけ (bonus). Left alone for 20
-  seconds, the title plays a demo: the lounge in chapter 1 reads and chooses by itself until a button is pressed.
+  seconds, the title plays a demo: from the bus in the prologue (the driver telling the legend of the bell) the story
+  reads and chooses by itself until a button is pressed.
 - はじめる: three washi bookmarks on a desk (藍 indigo, 朱 vermilion, 萌黄 moss green); a light falls on the one
   chosen, with its name and the chapter it holds under it.  A play belongs to one bookmark: an empty one starts a
   new game, one in use offers つづきから (continue) / はじめから (start again; the bookmark keeps its page until
@@ -262,10 +260,9 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 @silclear               remove all
 @bgm name | @bgm stop | @bgm fade
 @se name
-@fx shake | flash | redflash | ripple on | ripple off | dark | light | wait N | out N | play N | wave 1
+@fx shake | flash | redflash | ripple on | ripple off | dark | light | wait N | out N | play N
                        (dark: until light or the next @bg; out: fade to black, N frames a step, the next @bg
-                       fades in from it; play: the animation of the opening picture on screen, N frames a step;
-                       wave: the bell's toll running through the picture)
+                       fades in from it; play: the animation of the opening picture on screen, N frames a step)
 @set flag / @clr flag
 @if flag label / @ifnot flag label / @ifg gflag label   (gflag: a global flag kept in SRAM)
 @goto label
@@ -278,9 +275,8 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 @end E01               ending (recorded in 結末の一覧, shows 「終」 and returns to the title)
 @page                  page break
 @title                 back to the title (the opening ends with @bg title white, then @title)
-                       The opening's pictures (tools/yonaki/opening_fx.py): the close-ups inn_near, bell_near,
-                       bath_near (parts of photos), title_ink (the title written on black where it stands on the
-                       title picture, animated by @fx play); and title.
+                       The opening's picture (tools/yonaki/opening_fx.py): title_ink (the title written on black
+                       in its stroke order where it stands on the title picture, animated by @fx play); and title.
 body text              one line is one paragraph; wrapped automatically, waits for A at the end of the paragraph
 (empty line)           adds one blank line when in the middle of a page
 ```
@@ -294,8 +290,8 @@ body text              one line is one paragraph; wrapped automatically, waits f
   CGRAM 0–15 for text and silhouettes, 16–255 for the photo (each photo quantized to 240 colours, or to 112 plus
   their translucent-figure versions when silhouettes appear on it).
 - Fade to black and the menu dim: colour math subtracting a fixed colour from BG1.
-- Effects: screen shake (BG1 scroll), flash, mosaic, an HDMA water-surface ripple; in the opening, the bell's toll
-  (HDMA waves) and the title writing itself (palette animation).
+- Effects: screen shake (BG1 scroll), flash, mosaic, an HDMA water-surface ripple; in the opening, the title
+  writing itself (palette animation).
 - Sound: takes over the SPC700 driver of 潮鳴りの密室 (Shionari no Misshitsu) (6-voice music + sound effects) and
   remakes the songs and sound effects.
 - SRAM: 3 bookmarks, read marks, global flags (list of endings, unlocks).

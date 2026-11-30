@@ -110,7 +110,7 @@ fn commands() -> Vec<Command> {
         ("amb", "@amb name|off", "@amb off", Some("amb")),
         (
             "fx",
-            "@fx shake|flash|redflash|dark|light|ripple on/off|wait N|out N|play N|wave 1",
+            "@fx shake|flash|redflash|dark|light|ripple on/off|wait N|out N|play N",
             "@fx wait 60",
             None,
         ),

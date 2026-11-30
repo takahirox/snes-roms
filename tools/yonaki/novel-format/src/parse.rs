@@ -10,8 +10,7 @@ use std::{
 };
 
 const ENTRIES: [&str; 4] = ["start", "omake", "demo", "opening"];
-// tools/yonaki/script.py OPENING_BG and ANIMATED_BG: the opening's close-ups and the title written on black.
-const OPENING_BG: [&str; 4] = ["inn_near", "bell_near", "bath_near", "title_ink"];
+// tools/yonaki/script.py OPENING_BG: the title written on black, the one picture with an animation.
 const ANIMATED_BG: [&str; 1] = ["title_ink"];
 
 #[derive(Default, Deserialize)]
@@ -215,7 +214,7 @@ impl Parser {
         let mut add = |kind: &str, name: &str, path| {
             self.inventory.insert((kind.into(), name.into()), path);
         };
-        for name in ["black", "white", "title"].into_iter().chain(OPENING_BG) {
+        for name in ["black", "white", "title"].into_iter().chain(ANIMATED_BG) {
             add("bg", name, None);
         }
         for (kind, name) in [
@@ -703,10 +702,9 @@ impl Parser {
                 effect_op(effect, None)
             }
             ("fx", [effect @ "ripple", arg @ ("on" | "off")]) => effect_op(effect, Some(arg)),
-            ("fx", [effect @ ("wait" | "out" | "play" | "wave"), arg]) => {
+            ("fx", [effect @ ("wait" | "out" | "play"), arg]) => {
                 let max = match *effect {
                     "wait" => 65535,
-                    "wave" => 1,
                     _ => 15,
                 };
                 number(arg, 1, max)?;

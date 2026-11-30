@@ -1058,7 +1058,6 @@ ResetScreenState:
     stz spot_on
     stz dark_on
     stz ripple_on
-    stz wave_left
     stz anim_left
     stz menu_dim
     stz mosaic

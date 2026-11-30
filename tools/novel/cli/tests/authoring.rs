@@ -814,7 +814,7 @@ fn scenario_only_demo_draws_all_choices_but_accepts_only_the_first() {
     let dir = tempfile::tempdir().unwrap();
     let trace = dir.path().join("trace.json");
     let run = |index| {
-        let mut actions = vec![json!({"action": "next"}); 8];
+        let mut actions = vec![json!({"action": "next"}); 23];
         actions.push(json!({"action": "select", "index": index}));
         std::fs::write(
             &trace,
@@ -837,8 +837,11 @@ fn scenario_only_demo_draws_all_choices_but_accepts_only_the_first() {
         String::from_utf8_lossy(&result.stderr)
     );
     let frames: Vec<Value> = serde_json::from_slice(&result.stdout).unwrap();
-    let choice = &frames[8];
-    assert_eq!(choice["at"], json!({"file": "01_ch1.txt", "line": 21}));
+    let choice = &frames[23];
+    assert_eq!(
+        choice["at"],
+        json!({"file": "00_prologue.txt", "line": 127})
+    );
     let layout = Yonaki.layout();
     let choice_rows: Vec<_> = choice["rows"]
         .as_array()
@@ -851,23 +854,19 @@ fn scenario_only_demo_draws_all_choices_but_accepts_only_the_first() {
         choice_rows,
         [
             "Ａ",
-            "談話室へ行ってみた。",
+            "僕は、傘を開いてバスを降りた。",
             "Ｂ",
-            "庭から、旧湯殿を見に行った。",
-            "Ｃ",
-            "板場をのぞいてみた。",
-            "Ｄ",
-            "帳場の裏の物置を見せてもらっ",
-            "た。",
+            "やっぱり、このまま引き返したく",
+            "なった。",
         ]
     );
     let options = choice["options"].as_array().unwrap();
     assert_eq!(options.len(), 1);
     assert_eq!(options[0]["index"], 0);
-    assert_eq!(options[0]["target"], "ch1_lobby");
+    assert_eq!(options[0]["target"], "pro_walk");
     assert_eq!(
-        frames[9]["rows"].as_array().unwrap().last().unwrap()["text"],
-        "談話室へ行ってみた。"
+        frames[24]["rows"].as_array().unwrap().last().unwrap()["text"],
+        "僕は、傘を開いてバスを降りた。"
     );
 
     let rejected = run(1);

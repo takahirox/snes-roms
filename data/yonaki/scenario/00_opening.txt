@@ -1,49 +1,17 @@
-# 夜鳴き鐘 — the opening: played at power-on before the title (any button goes to the title).  No words and no
-# story: a few things seen in the lightning, the bell once, the water, and the title (tools/yonaki/opening_fx.py
-# makes the close-ups and the writing).
-#   rain and thunder on black, heard only;
-#   lightning: the lit entrance of the inn, close; the covered walkway, someone on it, gone into the dark;
-#   the rain goes quiet, and the bell rings once through its picture;
-#   silence: the water of the old bath under its steam, a ring spreading on it;
-#   black: the title is written in its stroke order, the bell strikes and the bathhouse comes up behind it out of
-#   the white, with the title music.
+# 夜鳴き鐘 — the opening: played at power-on before the title (any button goes to the title).  No words: the rain
+# heard on black, the title written in its stroke order (tools/yonaki/opening_fx.py), the bell, and the bathhouse
+# coming up behind the title out of the white with the title music.  The story's pictures and figures are for the
+# demo, which plays from *demo (00_prologue.txt) after a while on the title.
 
 *opening
 @bg black cut
 @amb rain
 @fx wait 70
-@se thunder
-@bg inn_near cut
-@fx flash
-@fx wait 8
-@fx dark
-@fx wait 40
-@bg watari cut
-@sil oyura c white
-@fx flash
-@fx dark
-@fx wait 30
-@amb off
-@fx out 2
-@fx wait 24
-@bg bell_near fade 2
-@se bell
-@fx wave 1
-@fx wait 90
-@fx out 3
-@fx wait 30
-@bg bath_near fade 4
-@fx wait 20
-@se drip
-@fx ripple on
-@fx wait 90
-@fx out 3
-@fx ripple off
-@fx wait 30
 @bg title_ink cut
-@fx wait 15
+@fx wait 20
 @fx play 1
-@fx wait 210
+@fx wait 200
+@amb off
 @se bell
 @bgm title
 @bg title white

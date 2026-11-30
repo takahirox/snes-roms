@@ -232,7 +232,6 @@ reg_hofs:  .res 2
 reg_vofs:  .res 2
 reg_hdma:  .res 2
 reg_hdma_src: .res 2
-reg_hdma_bank: .res 2          ; bank of the channel 7 table (RippleTable, or a toll of WaveTable)
 reg_cgwsel: .res 2             ; $20 while the light is on a bookmark: no colour math inside window 1
 win_l:     .res 2              ; window 1 (the light of ShioriScreen)
 win_r:     .res 2
@@ -278,7 +277,7 @@ ripple_on: .res 2
 ripple_phase: .res 2
 mosaic:    .res 2
 blink:     .res 2
-; the opening (pic.inc): the palette animation of the picture (@fx play), the bell's toll (@fx wave)
+; the opening (pic.inc): the palette animation of the picture (@fx play)
 anim_left: .res 2              ; frames of the picture's animation still to come
 anim_rate: .res 2              ; display frames a step
 anim_wait: .res 2
@@ -287,8 +286,6 @@ anim_ptr:  .res 4              ; long address of the next frame's colours
 anim_src:  .res 4              ; the frame to upload
 anim_dirty: .res 2
 anim_cg:   .res 2              ; CGRAM index of the frame's first colour
-wave_left: .res 2              ; frames left of the toll
-wave_ptr:  .res 4              ; long address of the next HDMA table
 ; text page
 page_line: .res 2              ; tile rows used on the story page
 cur_line:  .res 2              ; tile row of the line being typed
@@ -708,12 +705,10 @@ Nmi:
     sta BG1VOFS
     lda reg_vofs+1
     sta BG1VOFS
-    lda reg_hdma                ; channel 7: the ripple or the toll, channel 6: the light of ShioriScreen
+    lda reg_hdma                ; channel 7: the ripple, channel 6: the light of ShioriScreen
     beq :+
     ldx reg_hdma_src
     stx A1T7L
-    lda reg_hdma_bank
-    sta A1B7
     lda #$80
 :   ldx spot_on
     beq :+
