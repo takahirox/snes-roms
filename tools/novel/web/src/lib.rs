@@ -1,6 +1,6 @@
 use novel_core::{
-    Action, Edit, Format, Frame, Preview, PreviewConfig, Program, Project, analyze, apply_edit,
-    json, update_text, validation,
+    Action, Edit, Format, Frame, Preview, PreviewConfig, Program, Project, analyze,
+    apply_graph_checked_edit, json, update_text, validation,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -90,7 +90,7 @@ impl Editor {
 
     pub fn edit(&mut self, edit: &str) -> Result<(), JsError> {
         let edit: Edit = serde_json::from_str(edit).map_err(js_error)?;
-        apply_edit(&Yonaki, &mut self.project, edit).map_err(js_error)?;
+        apply_graph_checked_edit(&Yonaki, &mut self.project, edit).map_err(js_error)?;
         self.invalidate();
         Ok(())
     }

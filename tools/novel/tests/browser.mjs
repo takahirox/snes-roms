@@ -236,6 +236,25 @@ async function harness(base) {
     assert.equal(await source.inputValue(), revisedFollowUp);
     await diagnostics.click();
     await page.getByText("No diagnostics.", {exact: true}).waitFor();
+
+    const branchSource = "*start\n@set seen\n@choice\n> {seen} 進む -> finish\n*finish\n@title\n*empty\n";
+    await page.locator("#open-files").setInputFiles(chapter("branch.txt", branchSource));
+    await page.getByText("Opened 1 scenario file(s).", {exact: true}).waitFor();
+    await page.getByRole("button", {name: "Branches", exact: true}).click();
+    await page.locator(".graph-node").filter({hasText: "*start"}).click();
+    await page.locator(".edge-list li").filter({hasText: "進む"}).getByRole("button", {name: "Edit option"}).click();
+    await page.getByLabel("Target label").selectOption("empty");
+    await page.getByRole("button", {name: "Apply edit"}).click();
+    await page.locator("#status.error").filter({hasText: "Reachable path runs off the end of the scenario"}).waitFor();
+    await page.locator('[data-view="source"]').click();
+    assert.equal(await source.inputValue(), branchSource);
+    const [rejectedEditExport] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", {name: "Download script", exact: true}).click(),
+    ]);
+    const rejectedPath = join(temp, "after-rejected-edit.txt");
+    await rejectedEditExport.saveAs(rejectedPath);
+    assert.equal(await readFile(rejectedPath, "utf8"), branchSource);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

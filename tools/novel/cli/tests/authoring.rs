@@ -302,6 +302,7 @@ fn choice_fallthrough_agrees_between_graph_and_palette_validation() {
             None,
         ),
         (choice.into(), true, Some("fall_off_end")),
+        (choice.replace("{seen}", "{cleared_test}"), true, None),
         (format!("{exhaustive}@fx play 2\n@title\n"), false, None),
         (
             format!("{choice}@fx play 2\n@title\n"),
@@ -340,6 +341,35 @@ fn choice_fallthrough_agrees_between_graph_and_palette_validation() {
             error.into_iter().collect::<Vec<_>>()
         );
     }
+}
+
+#[test]
+fn final_choice_with_a_known_visible_option_validates() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("script.txt");
+    let script = "*start\n@set seen\n@goto choose\n*done\n@title\n\
+                  *choose\n@choice\n> {seen} 続ける -> done\n";
+    std::fs::write(&source, script).unwrap();
+    let cli = env!("CARGO_BIN_EXE_sfc-novel");
+    let result = Command::new(cli)
+        .arg("validate")
+        .arg(&source)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stdout)
+    );
+
+    let result = Command::new(cli)
+        .arg("preview")
+        .arg(&source)
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    let frames: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(frames[0]["options"][0]["text"], "続ける");
 }
 
 #[test]

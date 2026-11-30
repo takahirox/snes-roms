@@ -1,6 +1,7 @@
 use crate::{Condition, Location, Op, OptionLine, Program};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 #[derive(Serialize)]
 pub struct Scene {
@@ -254,18 +255,26 @@ pub fn build_graph(program: &mut Program) -> Graph {
     let (forward, reverse) = adjacency(&graph);
     let seen = visit(&forward, &graph_entries);
     let uncertain = graph_entries.is_empty() || unknown.iter().any(|&id| seen[id]);
-    let components = components(&forward, &reverse);
-    for edge in &mut graph.edges {
-        edge.cycle = edge
-            .to
-            .is_some_and(|to| components[to] == components[edge.from]);
-        if !uncertain && seen[edge.from] && edge.kind == "fallthrough" && edge.to.is_none() {
+    if let Some(edge) = graph.edges.last().filter(|edge| {
+        !uncertain && seen[edge.from] && edge.kind == "fallthrough" && edge.to.is_none()
+    }) {
+        let entries = program.entries.iter().filter_map(|name| {
+            let id = *node_ids.get(labels.get(name)?)?;
+            Some((id, program.readonly_entries.contains(name)))
+        });
+        if can_reach_eof(program, &graph, &bounds, entries) {
             diagnostics.push((
                 edge.at.clone(),
                 "fall_off_end",
                 "Reachable path runs off the end of the scenario".into(),
             ));
         }
+    }
+    let components = components(&forward, &reverse);
+    for edge in &mut graph.edges {
+        edge.cycle = edge
+            .to
+            .is_some_and(|to| components[to] == components[edge.from]);
     }
     for (at, code, message) in diagnostics {
         program.error(&at, code, message);
@@ -315,6 +324,91 @@ pub fn build_graph(program: &mut Program) -> Graph {
         }
     }
     graph
+}
+
+// Follow only paths supported by known flag values. Local flags start clear,
+// while persistent flags are unknown until written on the path.
+fn can_reach_eof(
+    program: &Program,
+    graph: &Graph,
+    bounds: &[usize],
+    entries: impl Iterator<Item = (usize, bool)>,
+) -> bool {
+    let mut outgoing = vec![Vec::new(); bounds.len()];
+    for edge in &graph.edges {
+        outgoing[edge.from].push(edge);
+    }
+    let mut pending: Vec<_> = entries
+        .map(|(id, readonly)| (id, readonly, Rc::new(BTreeMap::new())))
+        .collect();
+    let mut visited = BTreeSet::new();
+    // Bound exploration of loops with many different flag combinations.
+    let limit = bounds.len().max(100_000);
+    while let Some((id, readonly, mut flags)) = pending.pop() {
+        if !visited.insert((id, readonly, Rc::clone(&flags))) {
+            continue;
+        }
+        if visited.len() > limit {
+            break;
+        }
+        let end = bounds
+            .get(id + 1)
+            .copied()
+            .unwrap_or(program.instructions.len());
+        let block = &program.instructions[bounds[id]..end];
+        for instruction in block {
+            if let Op::Flag { flag, global, set } = &instruction.op
+                && (!global || !readonly)
+            {
+                let key = (flag.as_str(), *global);
+                if !global && !set {
+                    if flags.contains_key(&key) {
+                        Rc::make_mut(&mut flags).remove(&key);
+                    }
+                } else if flags.get(&key) != Some(set) {
+                    Rc::make_mut(&mut flags).insert(key, *set);
+                }
+            }
+        }
+        let test = |condition: &Condition| {
+            flags
+                .get(&(condition.flag.as_str(), condition.global))
+                .copied()
+                .or(if condition.global { None } else { Some(false) })
+                .map(|set| set != condition.negated)
+        };
+        let tail = block.last().map(|instruction| &instruction.op);
+        for edge in &outgoing[id] {
+            let can_follow = match (tail, edge.kind) {
+                (
+                    Some(Op::Jump {
+                        condition: Some(condition),
+                        ..
+                    }),
+                    "fallthrough",
+                ) => test(condition) == Some(false),
+                (Some(Op::Choice { options, .. }), "fallthrough") => options.iter().all(|option| {
+                    option
+                        .conditions
+                        .iter()
+                        .any(|condition| test(condition) == Some(false))
+                }),
+                (Some(Op::Ask { .. }), _) => !readonly,
+                _ => edge
+                    .conditions
+                    .iter()
+                    .all(|condition| test(condition) == Some(true)),
+            };
+            if can_follow {
+                match edge.to {
+                    Some(to) => pending.push((to, readonly, Rc::clone(&flags))),
+                    None if edge.kind == "fallthrough" => return true,
+                    None => {}
+                }
+            }
+        }
+    }
+    false
 }
 
 fn adjacency(graph: &Graph) -> (Vec<Vec<usize>>, Vec<Vec<usize>>) {
