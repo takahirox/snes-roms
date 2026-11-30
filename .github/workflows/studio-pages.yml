@@ -5,6 +5,23 @@ on:
     branches: [main]
     paths:
       - 'tools/studio/**'
+      - 'tools/novel/**'
+      - 'tools/yonaki/novel-format/**'
+      - 'tools/yonaki/script.py'
+      - 'tools/yonaki/build.py'
+      - 'tools/yonaki/font.py'
+      - 'assets/shinonome/**'
+      - '.github/workflows/studio-pages.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/studio/**'
+      - 'tools/novel/**'
+      - 'tools/yonaki/novel-format/**'
+      - 'tools/yonaki/script.py'
+      - 'tools/yonaki/build.py'
+      - 'tools/yonaki/font.py'
+      - 'assets/shinonome/**'
       - '.github/workflows/studio-pages.yml'
   workflow_dispatch:
 
@@ -16,7 +33,6 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -52,42 +68,30 @@ jobs:
           tar -xzf "$pack.tar.gz" -C studio-bin --strip-components=1 "$pack/wasm-pack"
           tar -xzf "$binaryen.tar.gz" -C studio-bin --strip-components=2 "$binaryen/bin/wasm-opt"
           echo "$RUNNER_TEMP/studio-bin" >> "$GITHUB_PATH"
-      - name: Run Studio checks and build the static site
-        run: tools/studio/check.sh
+      - name: Install headless Chromium
+        working-directory: tools/studio/web/tests
+        run: |
+          npm ci --ignore-scripts
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Check both editors and build the static site
+        run: tools/novel/check.sh "$RUNNER_TEMP/sfc-pages"
       - name: Verify the public artifact
         id: site
-        working-directory: tools/studio/_site
-        shell: bash
         run: |
-          # wasm-pack generates these files for developers. The browser uses JS and WASM.
-          rm -f pkg/.gitignore pkg/studio_web.d.ts pkg/studio_web_bg.wasm.d.ts
-          find . -mindepth 1 -printf '%y %p\n' | LC_ALL=C sort | diff -u /dev/stdin <(cat <<'EOF'
-          d ./demo
-          d ./pkg
-          f ./.nojekyll
-          f ./demo/studio.json
-          f ./folder-save.js
-          f ./index.html
-          f ./inspector.js
-          f ./pkg/studio_web.js
-          f ./pkg/studio_web_bg.wasm
-          f ./studio.css
-          f ./studio.js
-          f ./ui.js
-          EOF
-          )
-          cmp demo/studio.json ../fixtures/demo/studio.json
+          python3 tools/novel/site.py --checksums "$RUNNER_TEMP/sfc-pages" > "$RUNNER_TEMP/sfc-pages.sha256"
           {
             echo 'checksums<<EOF'
-            find . -type f ! -name .nojekyll -printf '%P\0' | LC_ALL=C sort -z | xargs -0 sha256sum
+            cat "$RUNNER_TEMP/sfc-pages.sha256"
             echo EOF
           } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: github.ref == 'refs/heads/main'
         with:
-          path: tools/studio/_site
+          path: ${{ runner.temp }}/sfc-pages
           include-hidden-files: true
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -124,7 +128,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npx --no-install playwright install --with-deps --only-shell chromium
-      - name: Verify the deployed artifact and Studio workflow over HTTPS
+      - name: Verify Studio and Novel Editor over HTTPS
         env:
           STUDIO_URL: ${{ needs.deploy.outputs.page-url }}
           STUDIO_SITE_CHECKSUMS: ${{ needs.build.outputs.checksums }}
@@ -132,12 +136,14 @@ jobs:
           [[ "$STUDIO_URL" == https://* ]]
           test -n "$STUDIO_SITE_CHECKSUMS"
           for attempt in {1..10}; do
-            if node pages-smoke.mjs "$STUDIO_URL"; then
-              printf '%s\n' '### SFC Studio Pages verification' '' \
+            if node pages-smoke.mjs "$STUDIO_URL" && node ../../../novel/tests/pages-smoke.mjs "$STUDIO_URL"; then
+              printf '%s\n' '### SFC tools Pages verification' '' \
                 "- [Verified Studio URL]($STUDIO_URL)" \
                 "- [Actions run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)" \
                 '- HTTPS checks passed for the application and demo, including MIME types and SHA-256 checksums.' \
                 '- Headless Chromium loaded Chromatic Lab, painted a pixel and verified the exported JSON.' \
+                "- [Verified Novel Editor URL](${STUDIO_URL%/}/novel/)" \
+                '- Headless Chromium edited Japanese text and previewed it in the Novel Editor.' \
                 >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
@@ -145,7 +151,7 @@ jobs:
               sleep 30 # Allow the CDN to pick up the new deployment.
             fi
           done
-          printf '%s\n' '### SFC Studio Pages verification failed' '' \
+          printf '%s\n' '### SFC tools Pages verification failed' '' \
             "- [Attempted Studio URL]($STUDIO_URL)" \
             "- [Actions run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)" \
             '- The smoke checks failed after 10 attempts. See the job logs for details.' \

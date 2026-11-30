@@ -1,0 +1,13 @@
+{
+  "entry": "start",
+  "names": ["佐藤", "花"],
+  "globals": ["cleared_test"],
+  "actions": [
+    {"action": "next"},
+    {"action": "next"},
+    {"action": "select", "index": 0},
+    {"action": "next"},
+    {"action": "answer", "text": "わたる"},
+    {"action": "next"}
+  ]
+}
