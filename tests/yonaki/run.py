@@ -653,7 +653,8 @@ def test_name_layout():
 def test_choices():
     """At a choice the options come one after another, OPT_DELAY frames apart (the first in the fixture: two of
     them, the second on two lines).  Choosing an inline option begins a new page, with the option chosen as its
-    first sentence typed like any paragraph, a glyph a frame (the text above it and the options go)."""
+    first sentence typed like any paragraph, a glyph a frame, and waited on (the text above it and the options
+    go)."""
     rec = {}
     lay = json.loads((B / 'layout.json').read_text())
     src = {f: (ROOT / 'tests/yonaki/fixture/scenario' / f).read_text().splitlines()
@@ -705,14 +706,15 @@ def test_choices():
             g.observers.pop()
             rec['page_lines_after'] = sorted(set(lines))
             assert rec['before'] > 0 and 0 in lines, rec
-            echo = next(t for t in g.layout['texts'].values()
-                        if ''.join(ln for page in t['pages'] for ln in page) == text)
+            tid, echo = next((int(k), t) for k, t in g.layout['texts'].items()
+                             if ''.join(ln for page in t['pages'] for ln in page) == text)
             rec['echo_lines'] = len(echo['pages'][0])
-            assert 3 * rec['echo_lines'] in lines and letter(g, 0), rec          # it opens the page
+            # it opens the page and the game waits on it
+            assert g.w('cur_text') == tid and g.w('page_line') == 3 * rec['echo_lines'] and letter(g, 0), rec
             # typed: from the page clear (the first glyph comes in the same frame) its first line grows about a
-            # glyph a frame until it settles
+            # glyph a frame until it is whole
             cleared = next(i for i in range(1, len(inks)) if inks[i] < inks[i - 1]) - 1
-            full = next(i for i in range(cleared + 1, len(inks) - 3) if inks[i] and inks[i] == inks[i + 3])
+            full = inks.index(inks[-1], cleared + 1)
             rec['echo_typing_frames'] = full - cleared
             assert rec['echo_typing_frames'] >= len(echo['pages'][0][0]) - 1, rec
             shot(g, 'inline_chosen')

@@ -127,12 +127,7 @@ OpText:
     jsr ReadW
     sta cur_text
     jsr ReadB
-    stz text_nowait
-    bit #$80
-    beq :+
-    and #$7F
-    inc text_nowait
-:   bit #$40
+    bit #$40
     beq :+
     jsr NameLines
 :   sta t0
@@ -261,13 +256,11 @@ OpText:
     lda redraw
     beq :+
     rts
-:   lda text_nowait
-    bne :+
-    jsr SetMark
+:   jsr SetMark
     jsr NextMark
     sta mark_glyph
     jsr WaitAdvance
-:   lda cur_text
+    lda cur_text
     jmp MarkRead
 
 SpeedGlyphs: .byte 0, 1, 2, 0

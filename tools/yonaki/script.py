@@ -6,8 +6,8 @@ into page-sized chunks here; pagination across paragraphs happens at run time (a
 the rest of the page starts a new page).
 
 Ops (the VM of src/yonaki/vm.inc runs the same list, encoded by tools/yonaki/build.py):
-  ('text', tid, chunks[, nowait])   chunks: list of pages, each a list of lines (str), laid out for the default
-                                names (the ROM gets every name length: build.py Encoder.text); nowait: no wait after it
+  ('text', tid, chunks)          chunks: list of pages, each a list of lines (str), laid out for the default
+                                names (the ROM gets every name length: build.py Encoder.text)
   ('blank',) ('page',)
   ('bg', name, mode, step)      mode: cut fade white mosaic keep (the picture changes under the text); step: frames
                                 a brightness step of a fade (0: the usual 2)
@@ -22,7 +22,7 @@ Ops (the VM of src/yonaki/vm.inc runs the same list, encoded by tools/yonaki/bui
   ('choice', cid, [(conds, lines, label), ...], inline)   lines: the option text wrapped (1 or 2 lines);
                                 inline: the options are the next sentence of the text, and the one chosen
                                 opens the next page as a paragraph (an echo paragraph the parser adds before
-                                the target, typed like any paragraph, without a wait after it)
+                                the target, a paragraph like any other)
   ('ask', aid, question, [(answers, label), ...], default)   the player types a name (name entry grid);
                                 answers: spellings (lists of up to NAME_MAX characters) that lead to label
   ('end', ending_id)
@@ -508,7 +508,7 @@ def parse(scn_dir, endings, font, diag):
     for echo, text, lab, where in echoes:
         prog.labels[echo] = len(prog.ops)
         prog.label_where[echo] = where
-        emit(('text', prog.text_count, pages(wrap(text)), True), where)
+        emit(('text', prog.text_count, pages(wrap(text))), where)
         prog.text_count += 1
         emit(('goto', lab), where)
     # choice ops were built as lists

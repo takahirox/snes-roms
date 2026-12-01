@@ -208,8 +208,8 @@ impl Preview {
             if let Some(lines) = self.chunks.pop_front() {
                 self.draw(format, &layout, lines);
                 if self.chunks.is_empty() {
-                    // The engine draws the inline echo without waiting. Expose its
-                    // frame so an author can inspect it before the next command.
+                    // The engine waits for A after the inline echo, as after any
+                    // paragraph.
                     return Ok(());
                 }
             }

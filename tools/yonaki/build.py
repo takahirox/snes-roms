@@ -484,12 +484,11 @@ class Builder:
         def op_bytes(op, i):
             k = op[0]
             if k == 'text':
-                # TEXT id, lines of the first page (| $80 nowait; | $40: one count per name length follows), text
-                nowait = 0x80 if len(op) > 3 and op[3] else 0
+                # TEXT id, lines of the first page (| $40: one count per name length follows), text
                 data, firsts = enc.text(''.join(ln for page in op[2] for ln in page))
                 if len(set(firsts)) == 1:
-                    return bytes([OP['TEXT']]) + struct.pack('<H', op[1]) + bytes([firsts[0] | nowait]) + data
-                return bytes([OP['TEXT']]) + struct.pack('<H', op[1]) + bytes([0x40 | nowait, *firsts]) + data
+                    return bytes([OP['TEXT']]) + struct.pack('<H', op[1]) + bytes([firsts[0]]) + data
+                return bytes([OP['TEXT']]) + struct.pack('<H', op[1]) + bytes([0x40, *firsts]) + data
             if k == 'blank':
                 return bytes([OP['BLANK']])
             if k == 'page':
