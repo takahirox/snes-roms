@@ -278,9 +278,9 @@ SpeedGlyphs: .byte 0, 1, 2, 0
 SetMark:
     lda g_x
     inc a
-    cmp #229
+    cmp #240-MARK_W+1
     bcc :+
-    lda #228
+    lda #240-MARK_W
 :   sta mark_x
     lda g_y
     sta mark_y
@@ -485,7 +485,7 @@ OpChoice:
     bit #$80
     beq :+
     and #$7F
-    inc choice_inline           ; inline: the options are the next sentence; the one chosen stays as text
+    inc choice_inline           ; inline: the options are the next sentence; the one chosen begins the next page
 :   sta t7                      ; options in the op
     stz opt_count
 @opt:
@@ -626,8 +626,14 @@ OpChoice:
     txa
     lsr a
     cmp opt_count
-    bcc @draw
-    lda #2
+    bcs :+
+    phx
+    lda #OPT_DELAY              ; the next option a moment later
+    ldx #WAIT_SKIP
+    jsr WaitTimedEvent
+    plx
+    jmp @draw
+:   lda #2
     sta save_kind
     lda choice_id
     sta save_id
@@ -677,16 +683,7 @@ OpChoice:
     sta vp
     lda opt_bank,x
     sta vp+2
-    jsr HideSel
-    lda choice_inline
-    bne :+
-    jmp ClearPage
-:   lda opt_line                ; inline: the options (and the gap before them) go, the text above stays
-    beq :+
-    sec
-    sbc #GAP_ROWS
-:   sta page_line
-    jmp ClearFrom
+    jmp ClearPage               ; what follows (an inline option: the one chosen) begins a new page
 
 ; The options do not fit under the text: a new page.  Inline options are the next sentence of the paragraph
 ; before them, so that paragraph is drawn again at the top (as a bookmark resume does).
@@ -725,6 +722,9 @@ ShowSel:
     adc t0                      ; tile rows
     pha
     lda opt_line,x
+    clc
+    clc
+    adc #STORY_TOP/8            ; (the map's tile rows)
     plx
     jsr HighlightRows
     lda #1

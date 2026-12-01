@@ -65,15 +65,20 @@ NAME_KANJI = (                       # the people of the story first, then given
 GLYPH_BLANK_NAME = '＿'
 GLYPH_LEFT = ''
 GLYPH_RIGHT = ''
+def _glyph(top, rows):
+    """A fontmod.SIZE-square glyph: the rows given from row `top` down, the rest empty."""
+    n = fontmod.SIZE
+    return ['.' * n] * top + [r.ljust(n, '.') for r in rows] + ['.' * n] * (n - top - len(rows))
+
+
+_DOWN = ['.#######', '..#####', '...###', '....#']     # the wait marks: MARK_W wide (src/yonaki/yonaki.s)
+MARK_W = 9
+_LEFT = ['........#', '.......##', '......###', '.....####', '......###', '.......##', '........#']
 fontmod.CUSTOM.update({
-    GLYPH_PARA: ['............', '............', '............', '............', '............', '............',
-                 '..#######...', '...#####....', '....###.....', '.....#......', '............', '............'],
-    GLYPH_PAGE: ['............', '............', '............', '............', '..#######...', '...#####....',
-                 '....###.....', '.....#......', '..#######...', '...#####....', '....###.....', '.....#......'],
-    GLYPH_LEFT: ['............', '............', '.......#....', '......##....', '.....###....', '....####....',
-                 '.....###....', '......##....', '.......#....', '............', '............', '............'],
-    GLYPH_RIGHT: ['............', '............', '....#.......', '....##......', '....###.....', '....####....',
-                  '....###.....', '....##......', '....#.......', '............', '............', '............'],
+    GLYPH_PARA: _glyph(7, _DOWN),
+    GLYPH_PAGE: _glyph(5, _DOWN + _DOWN),
+    GLYPH_LEFT: _glyph(3, _LEFT),
+    GLYPH_RIGHT: _glyph(3, [r.ljust(fontmod.SIZE, '.')[::-1].rstrip('.') for r in _LEFT]),
 })
 # user interface strings (the ROM refers to them as Str_<key>)
 UI = dict(
@@ -192,13 +197,15 @@ class Encoder:
         return bytes(out), firsts * (len(sc.NAME_LENS) // len(firsts))
 
     def font_blob(self):
-        """32 bytes per glyph: 12 rows as little-endian words (bit 15 = leftmost pixel), byte 24 = advance width."""
+        """32 bytes per glyph: fontmod.SIZE (14) rows as little-endian words (bit 15 = leftmost pixel), then the
+        advance width (byte 28)."""
         out = bytearray()
         for ch in self.glyphs:
             rows = self.font.rows(ch)
             for r in rows:
                 out += struct.pack('<H', r & 0xFFFF)
-            out += bytes([self.font.width(ch) if ch not in fontmod.CUSTOM else 12]) + bytes(7)
+            w = MARK_W if ch in (GLYPH_PARA, GLYPH_PAGE) else fontmod.SIZE if ch in fontmod.CUSTOM else self.font.width(ch)
+            out += bytes([w]) + bytes(31 - 2 * len(rows))
         return bytes(out)
 
 
@@ -269,7 +276,7 @@ class Builder:
             if bad:
                 d.err(f'endings.txt:{e["line"]}', f'characters not in the font: {bad}')
             if sc.width(e['title']) > 168:
-                d.err(f'endings.txt:{e["line"]}', f'ending title too wide (max 14 full-width characters)')
+                d.err(f'endings.txt:{e["line"]}', f'ending title too wide (max {168 // sc.GLYPH} full-width characters)')
         self.prog = sc.parse(self.scn, self.endings, self.font, d)
         prompts = self.load_assets()
         self.assets = dict(bg=set(prompts['bg']), sil=set(prompts['sil']), bgm=set(self.audio['songs']),

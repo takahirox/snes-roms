@@ -126,14 +126,18 @@ PHOTO_COLS = 32
 PHOTO_SPAN_BYTES = PHOTO_ROWS*2
 
 BOOT_FRAMES = 150
-GLYPHS_PER_FRAME = 5
+GLYPHS_PER_FRAME = 4
 TILES_PER_FRAME = 12
 DMA_BUDGET = 3072               ; bytes per V-blank (4096 in wide photo-row jobs ran past line 261; see nmi_end_line_max in the tests)
 JOB_MAX   = 24
 
 ; text layout (bitmap coordinates: x 0-239 = screen 8-247, y 0-191 = screen 16-207)
-TX0       = 12                  ; screen x 20
-TY0       = 2                   ; tile row r at TY0 + 8 r; menu line n (LineY) at TY0 + 16 n (screen 18 + 16 n)
+GLYPH_PX  = 14                  ; rows of a glyph (tools/yonaki/font.py SIZE), its advance width at byte 2 * GLYPH_PX
+TX0       = 8                   ; screen x 16 (a story line is 224 px: tools/yonaki/script.py LINE_PX)
+TY0       = 1                   ; menu line n (LineY) at TY0 + 16 n (screen 17 + 16 n): line 11 ends in the bitmap
+STORY_TOP = 8                   ; the story page's tile row r (RowY) at TY0 + STORY_TOP + 8 r (screen 25 + 8 r): the
+                                ; 8th line of options (row 21) still ends in the bitmap
+MARK_W    = 9                   ; advance of the wait marks (tools/yonaki/build.py MARK_W): one fits after a full line
 LINE_ROWS = 3                   ; a story line is three tile rows (24 px apart, as in a paper novel page)
 LINE_PX   = LINE_ROWS * 8
 PAGE_LINES = 7                  ; story lines a page (tools/yonaki/script.py PAGE_LINES): the photo shows below
@@ -141,8 +145,9 @@ PAGE_ROWS = PAGE_LINES * LINE_ROWS
 CHOICE_ROWS = 24                ; the options may go down to the last tile row (8 lines: script.py CHOICE_LINES)
 GAP_ROWS  = 1                   ; an empty script line, and the space between the text and the options
 BG_KEEP   = 4                   ; @bg mode: the picture changes under the text (tools/yonaki/build.py BGMODE)
-CHOICE_X  = 26                  ; option letter (cursor at TX0)
+CHOICE_X  = TX0 + GLYPH_PX      ; option letter (cursor at TX0)
 OPT_TEXT_X = CHOICE_X + 16      ; option text (tools/yonaki/script.py CHOICE_PX)
+OPT_DELAY = 12                  ; frames before the next option comes (B held: at once)
 DIM_READ  = 13                  ; BG1 dim while R is held
 DIM_MENU  = 15
 DIM_SPOT  = 12                  ; the bookmarks out of the light (ShioriScreen)

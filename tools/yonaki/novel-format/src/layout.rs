@@ -3,6 +3,11 @@ use serde::Deserialize;
 use std::{collections::BTreeSet, sync::LazyLock};
 
 pub const NAME_MAX: usize = 4;
+/// px of a full-width glyph (tools/yonaki/font.py SIZE); ASCII is half.
+const GLYPH: u16 = 14;
+/// A story line and an option line (tools/yonaki/script.py LINE_PX, CHOICE_PX).
+pub const TEXT_WIDTH: u16 = 224;
+pub const CHOICE_WIDTH: u16 = 196;
 const NAMES: [(&str, char); 2] = [("航", '\u{3}'), ("千尋", '\u{4}')];
 pub const NO_START: &str = "、。，．・：；？！ー…‥」』）］｝〕〉》】ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ々〜゛゜ヽヾゝゞ,.:;?!)]}";
 pub const NO_END: &str = "「『（［｛〔〈《【([{";
@@ -37,12 +42,13 @@ pub fn layout() -> Layout {
         screen_height: 224,
         picture_y: 16,
         picture_height: 192,
-        text_x: 20,
-        text_y: 18,
-        choice_x: 50,
-        choice_letter_x: 34,
-        text_width: 216,
-        choice_width: 188,
+        text_x: 16,
+        text_y: 25,
+        choice_x: 46,
+        choice_letter_x: 30,
+        text_width: TEXT_WIDTH,
+        choice_width: CHOICE_WIDTH,
+        glyph_size: GLYPH,
         line_height: 24,
         gap_height: 8,
         page_lines: 7,
@@ -102,10 +108,10 @@ pub fn substitute(s: &str, names: &[String]) -> String {
 
 fn glyph_width(ch: char, lens: [u16; 2]) -> u16 {
     match ch {
-        '\u{3}' => lens[0] * 12,
-        '\u{4}' => lens[1] * 12,
-        ch if ch.is_ascii() => 6,
-        _ => 12,
+        '\u{3}' => lens[0] * GLYPH,
+        '\u{4}' => lens[1] * GLYPH,
+        ch if ch.is_ascii() => GLYPH / 2,
+        _ => GLYPH,
     }
 }
 

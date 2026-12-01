@@ -367,7 +367,7 @@ impl Parser {
             } else {
                 let text = layout::with_names(line);
                 self.glyphs(&at, &text);
-                self.wrap_check(&at, &text, 216, "paragraph");
+                self.wrap_check(&at, &text, layout::TEXT_WIDTH, "paragraph");
                 Op::Text { text }
             };
             self.emit(at, op);
@@ -501,7 +501,7 @@ impl Parser {
                 self.program
                     .error(at, "ask_question", "@ask needs a question");
             }
-            self.check_text(at, &text, 216, "question");
+            self.check_text(at, &text, layout::TEXT_WIDTH, "question");
             text
         } else {
             if !matches!(args, "" | "inline") {
@@ -571,7 +571,7 @@ impl Parser {
             } else {
                 option.text = layout::with_names(source_text);
                 self.glyphs(&option.at, &option.text);
-                height += self.wrap_check(&option.at, &option.text, 188, "choice");
+                height += self.wrap_check(&option.at, &option.text, layout::CHOICE_WIDTH, "choice");
                 if fields.conditions.len() > 4 {
                     self.program.error(
                         &option.at,
@@ -644,7 +644,7 @@ impl Parser {
         let op = match (cmd, parts.as_slice()) {
             ("chapter", [_, ..]) => {
                 let title = layout::normalize(args);
-                self.check_text(at, &title, 216, "chapter title");
+                self.check_text(at, &title, layout::TEXT_WIDTH, "chapter title");
                 self.chapters.insert(title.clone());
                 Op::Chapter { title }
             }
@@ -970,7 +970,7 @@ pub fn option_line(raw: &str, mode: OptionMode, text: &str, target: &str) -> Res
         let normalized = layout::with_names(text);
         if text.starts_with('{')
             || !normalized.chars().all(layout::known)
-            || layout::layouts(&normalized, 188)?
+            || layout::layouts(&normalized, layout::CHOICE_WIDTH)?
                 .iter()
                 .any(|lines| lines.len() > 2)
         {

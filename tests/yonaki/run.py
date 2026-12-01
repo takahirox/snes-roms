@@ -560,8 +560,9 @@ def test_names():
     shot(g, 'entry')
     g.tap('B', 2, 6)
     assert g.name_glyphs(0) == []
-    g.tap('R', 2, 30)
-    g.tap('R', 2, 30)                         # the first kanji page: 結城千尋早瀬佐藤...
+    for _ in range(2):                        # to the first kanji page: 結城千尋早瀬佐藤...
+        g.tap('R', 2, 0)
+        g.until(lambda: g.state() == 'NAME', 600, 'page')
     assert g.w('ne_page') == 2
     g.name_pick(0, 6)
     g.name_pick(0, 7)
@@ -612,13 +613,13 @@ def test_names():
 
 
 def test_name_layout():
-    """A line with a name is laid out for the name's length: 千尋さんは窓の外をじっと見ていた。 is one line with
+    """A line with a name is laid out for the name's length: 千尋さんは、窓の外を見ていた。 is one line with
     the default heroine's name (2 characters) and two with one of 4 (the ROM keeps the breaks of every length)."""
     rec = {}
 
     def lines(g):
         tid = next(int(k) for k, t in g.layout['texts'].items()
-                   if ''.join(ln for page in t['pages'] for ln in page) == '\x04さんは窓の外をじっと見ていた。')
+                   if ''.join(ln for page in t['pages'] for ln in page) == '\x04さんは、窓の外を見ていた。')
         before = 0
         for _ in range(20):
             g.until(lambda: g.state() == 'WAIT', 3000, 'paragraph')
@@ -646,6 +647,68 @@ def test_name_layout():
     rec['long_lines'] = lines(g)
     finish(g, rec.setdefault('long', {}))
     assert (rec['default_lines'], rec['long_lines']) == (1, 2), rec
+    return rec
+
+
+def test_choices():
+    """At a choice the options come one after another, OPT_DELAY frames apart (the first in the fixture: two of
+    them, the second on two lines).  Choosing an inline option begins a new page, with the option chosen as its
+    first sentence (the text above it and the options go)."""
+    rec = {}
+    lay = json.loads((B / 'layout.json').read_text())
+    src = {f: (ROOT / 'tests/yonaki/fixture/scenario' / f).read_text().splitlines()
+           for f in {c['where'].split(':')[0] for c in lay['choices'].values()}}
+    inline = {int(cid) for cid, c in lay['choices'].items()
+              if src[c['where'].split(':')[0]][int(c['where'].split(':')[1]) - 1].split() == ['@choice', 'inline']}
+    top, delay = asm_const('TY0') + asm_const('STORY_TOP'), asm_const('OPT_DELAY')
+    x = asm_const('TX0') + asm_const('GLYPH_PX')                      # the option letters (bitmap x)
+    bmp = 0x2000                                                       # BMP ($7E2000), 480 bytes a tile row
+
+    def letter(game, row):                                             # ink of an option letter in the bitmap
+        y = top + 8 * row
+        return sum(any(game.wram(bmp + (r >> 3) * 480 + c * 16 + (r & 7) * 2, 2))
+                   for r in range(y, y + 14) for c in range(x >> 3, (x + 14 >> 3) + 1))
+    g = new('choices', sram=bytes(8192))
+    g.new_game()
+    marks = []
+    g.observers.append(lambda game: marks.append((game.frame, [letter(game, r) for r in range(22)])))
+    assert g.advance() == 'CHOICE'
+    g.observers.pop()
+    rows = [g.w('opt_line', 2 * i) for i in range(g.w('opt_count'))]
+    # the frame each option's letter is drawn: after the last frame its place on the page was empty
+    seen = [next(f for f, ink in reversed(marks) if not ink[r]) + 1 for r in rows]
+    rec['option_frames'] = [b - a for a, b in zip(seen, seen[1:])]
+    assert len(rows) >= 2 and all(d >= delay for d in rec['option_frames']), rec
+    shot(g, 'options')
+    # an inline choice: the route of an ending through it
+    order, _ = routes.plan(lay)
+    path = next(n['path'] for n in order if n['start'] == 'start' and any(c in inline for c, *_ in n['path']))
+    g = new('choices_inline', sram=bytes(8192))
+    g.new_game()
+    for cid, k, lab, text in path:
+        st = g.advance()
+        if isinstance(cid, str):                                       # a name typed (@ask)
+            assert st == 'NAME', st
+            g.type_answer(text)
+            continue
+        assert st == 'CHOICE', st
+        if cid in inline:
+            rec['before'] = g.w('page_line')
+            lines = []
+            g.observers.append(lambda game: lines.append(game.w('page_line')))
+            g.choose(index=k)
+            g.until(lambda: g.state() == 'WAIT', 2000, 'the text after the choice')
+            g.observers.pop()
+            rec['page_lines_after'] = sorted(set(lines))
+            assert rec['before'] > 0 and 0 in lines, rec
+            echo = next(t for t in g.layout['texts'].values()
+                        if ''.join(ln for page in t['pages'] for ln in page) == text)
+            rec['echo_lines'] = len(echo['pages'][0])
+            assert 3 * rec['echo_lines'] in lines and letter(g, 0), rec          # it opens the page
+            shot(g, 'inline_chosen')
+            break
+        g.choose(index=k)
+    finish(g, rec)
     return rec
 
 
@@ -1161,7 +1224,7 @@ def test_coverage():
 
 
 TESTS = [test_coverage, test_boot, test_opening, test_demo, test_corrupt, test_endings, test_endings_list, test_save_load, test_recovery,
-         test_names, test_name_layout, test_fastforward, test_speed, test_effects, test_scheduler,
+         test_names, test_name_layout, test_choices, test_fastforward, test_speed, test_effects, test_scheduler,
          test_reading_controls, test_silhouette_updates]
 
 

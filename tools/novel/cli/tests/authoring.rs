@@ -117,7 +117,7 @@ fn graph_and_preview_follow_yonaki_control_flow() {
     preview.step(&Yonaki, &program, Action::Next).unwrap();
     let frame = preview.frame();
     assert_eq!(frame.rows[0].text, "佐藤と花は窓を見た。");
-    assert_eq!((frame.rows[0].x, frame.rows[0].y), (20, 18));
+    assert_eq!((frame.rows[0].x, frame.rows[0].y), (16, 25));
     assert_eq!(frame.tracks["bgm"], "notes");
     preview.step(&Yonaki, &program, Action::Next).unwrap();
     let frame = preview.frame();
@@ -129,11 +129,12 @@ fn graph_and_preview_follow_yonaki_control_flow() {
             .collect::<Vec<_>>(),
         ["近づく", "戻る"]
     );
-    assert_eq!((frame.rows[2].x, frame.rows[2].y), (50, 50));
+    assert_eq!((frame.rows[2].x, frame.rows[2].y), (46, 57));
     preview
         .step(&Yonaki, &program, Action::Select { index: 0 })
         .unwrap();
-    assert_eq!(preview.frame().rows[1].text, "近づく");
+    // the inline option chosen begins a new page
+    assert_eq!(preview.frame().rows[0].text, "近づく");
     preview.step(&Yonaki, &program, Action::Next).unwrap();
     assert_eq!(preview.frame().question.as_deref(), Some("その名は？"));
     preview
@@ -195,16 +196,16 @@ fn typed_answer_clears_the_story_and_draws_its_prompt_on_line_zero() {
         },
     )
     .unwrap();
-    assert_eq!(preview.frame().rows.len(), 5);
+    assert_eq!(preview.frame().rows.len(), 6);
     preview.step(&Yonaki, &program, Action::Next).unwrap();
     let frame = preview.frame();
     assert_eq!(frame.question.as_deref(), Some("佐藤の名前は？"));
     assert_eq!(frame.rows.len(), 1);
-    assert_eq!((frame.rows[0].x, frame.rows[0].y), (20, 18));
+    assert_eq!((frame.rows[0].x, frame.rows[0].y), (16, 25));
     assert_eq!(frame.rows[0].text, "佐藤の名前は？");
     let svg = render_svg(&Yonaki.layout(), frame, &project);
     assert_eq!(svg.matches("<text ").count(), 1);
-    assert!(svg.contains(r#"x="20" y="29""#));
+    assert!(svg.contains(r#"x="16" y="38""#));
     preview
         .step(&Yonaki, &program, Action::Answer { text: "花".into() })
         .unwrap();
@@ -581,8 +582,8 @@ fn readonly_entries_follow_the_first_visible_choice() {
                 } else {
                     expected.extend(["Ａ", "いいえ", "Ｂ"]);
                 }
-                let first_line = "あ".repeat(15);
-                expected.extend([first_line.as_str(), "あ"]);
+                let first_line = "あ".repeat(14);
+                expected.extend([first_line.as_str(), "ああ"]);
                 assert_eq!(rows, expected, "{entry}: {target}");
                 assert_eq!(
                     preview
@@ -605,7 +606,8 @@ fn readonly_entries_follow_the_first_visible_choice() {
                     } else {
                         "いいえ"
                     };
-                    assert_eq!(rows, ["どちらへ？", echo]);
+                    // the option chosen begins a new page
+                    assert_eq!(rows, [echo]);
                     preview.step(&Yonaki, &program, Action::Next).unwrap();
                 }
                 assert!(preview.frame().options.is_empty());
@@ -683,7 +685,7 @@ fn final_choice_with_a_known_visible_option_validates() {
 
 #[test]
 fn layout_and_reachability_diagnostics() {
-    let repeated = "あ".repeat(140);
+    let repeated = "あ".repeat(7 * 16 + 14);
     let source = format!("*start\n{repeated}\n@title\n\n*lost\n@end E01\n");
     let (program, _) = analyze(&Yonaki, &project(&source));
     assert!(
@@ -854,18 +856,20 @@ fn scenario_only_demo_draws_all_choices_but_accepts_only_the_first() {
         choice_rows,
         [
             "Ａ",
-            "僕は、傘を開いてバスを降りた。",
+            "僕は、傘を開いてバスを降り",
+            "た。",
             "Ｂ",
-            "やっぱり、このまま引き返したく",
-            "なった。",
+            "やっぱり、このまま引き返した",
+            "くなった。",
         ]
     );
     let options = choice["options"].as_array().unwrap();
     assert_eq!(options.len(), 1);
     assert_eq!(options[0]["index"], 0);
     assert_eq!(options[0]["target"], "pro_walk");
+    // the option chosen begins a new page
     assert_eq!(
-        frames[24]["rows"].as_array().unwrap().last().unwrap()["text"],
+        frames[24]["rows"].as_array().unwrap()[0]["text"],
         "僕は、傘を開いてバスを降りた。"
     );
 

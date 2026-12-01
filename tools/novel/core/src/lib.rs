@@ -168,6 +168,7 @@ pub struct Layout {
     pub choice_letter_x: u16,
     pub text_width: u16,
     pub choice_width: u16,
+    pub glyph_size: u16,
     pub line_height: u16,
     pub gap_height: u16,
     pub page_lines: usize,

@@ -43,71 +43,24 @@ ClearPage:
     sta last_text
     rts
 
-; A = tile row: the bitmap from that row down zeroed (the text above stays), page_line = A, no highlight
-ClearFrom:
-    sta page_line
-    jsr PacedWait               ; a WRAM DMA of up to 11.5 KiB: at the top of a frame (the frame uses t0-t2)
-    lda page_line
-    sta t0
-    xba                         ; * 256
-    asl a                       ; * 512
-    sta t1
-    lda t0
-    asl a
-    asl a
-    asl a
-    asl a
-    asl a                       ; * 32
-    eor #$FFFF
-    sec
-    adc t1                      ; row * 480 = row * 512 - row * 32
-    sta t1                      ; byte offset in the bitmap
-    lda #BMP_SIZE
-    sec
-    sbc t1
-    beq @done
-    sta t2                      ; bytes to clear
-    lda #.loword(BMP)
-    clc
-    adc t1
-    sta WMADDL
-    sep #$20
-    .a8
-    lda #^BMP & 1
-    sta WMADDH
-    lda #$08
-    sta DMAP1
-    lda #<WMDATA
-    sta BBAD1
-    ldx #.loword(ZeroWord)
-    stx A1T1L
-    lda #^ZeroWord
-    sta A1B1
-    ldx t2
-    stx DAS1L
-    lda #$02
-    sta MDMAEN
-    rep #$20
-    .a16
-    lda #$FFFF                  ; every row up again (the rows above are unchanged)
-    sta text_dirty
-    lda #$00FF
-    sta text_dirty+2
-@done:
-    jsr ClearHighlight
-    stz mark_on
-    rts
-
 ; A = menu line (16 px apart) -> g_y
 LineY:
     asl a
-; A = tile row -> g_y
-RowY:
     asl a
     asl a
     asl a
     clc
     adc #TY0
+    sta g_y
+    rts
+
+; A = tile row of the story page -> g_y
+RowY:
+    asl a
+    asl a
+    asl a
+    clc
+    adc #TY0+STORY_TOP
     sta g_y
     rts
 
@@ -199,7 +152,7 @@ DrawGlyph:
     clc
     adc #FONT_BANK
     sta p1+2
-    ldy #24
+    ldy #GLYPH_PX*2
     lda [p1],y
     and #$00FF
     sta g_w
@@ -211,7 +164,7 @@ DrawGlyph:
     inc text_clip
     rts
 :   lda g_y
-    cmp #192-12
+    cmp #192-GLYPH_PX
     bcc :+
     inc text_clip
     rts
@@ -234,10 +187,10 @@ DrawGlyph:
     xba
     asl a                       ; shift * 512: ShiftTable offset
     sta g_shift
-    ; dirty rows (both styles reach through g_y + 12)
+    ; dirty rows (both styles reach through g_y + GLYPH_PX)
     lda g_y
     clc
-    adc #12
+    adc #GLYPH_PX
     lsr a
     lsr a
     lsr a
@@ -292,7 +245,7 @@ DrawGlyph:
     stz g_cur
     ldy #0                      ; glyph row * 2
 @row:
-    cpy #24
+    cpy #GLYPH_PX*2
     bcc :+
     lda #0
     bra :++
@@ -442,7 +395,7 @@ DrawGlyph:
 :   sta g_row
     iny
     iny
-    cpy #26
+    cpy #GLYPH_PX*2+2
     bcc @more
     bne @done
     lda g_col
@@ -654,7 +607,7 @@ StrWidth:
     asl a
     ora #$8000
     clc
-    adc #24
+    adc #GLYPH_PX*2             ; its advance width
     sta p1
     lda g_glyph
     xba

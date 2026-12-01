@@ -38,7 +38,7 @@ WASI_FILES = ('debug.js', 'fd.js', 'fs_mem.js', 'fs_opfs.js', 'index.js', 'strac
 COMPILER_FILES = (
     'tools/yonaki/preview/compiler.py', 'tools/yonaki/build.py', 'tools/yonaki/script.py',
     'tools/yonaki/font.py', 'tools/yonaki/asset_codec.py', 'tools/yonaki/romfix.py',
-    'assets/shinonome/shnm6x12r.bdf', 'assets/shinonome/shnmk12.bdf',
+    'assets/shinonome/shnm7x14r.bdf', 'assets/shinonome/shnmk14.bdf',
     'src/yonaki/yonaki.s', 'src/yonaki/ui.inc', 'src/yonaki/vm.inc', 'src/yonaki/frame.inc',
     'src/yonaki/save.inc', 'src/yonaki/text.inc', 'src/yonaki/pic.inc', 'src/yonaki/audio.inc',
     'asminc/longbranch.mac',

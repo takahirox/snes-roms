@@ -35,10 +35,11 @@ NO_START = set('、。，．・：；？！ー…‥」』）］｝〕〉》】�
                ',.:;?!)]}')
 NO_END = set('「『（［｛〔〈《【([{')
 NO_SPLIT = set('…‥―')          # never break between two of these
-LINE_PX = 216                    # 18 full-width characters
+GLYPH = 14                       # px of a full-width character (tools/yonaki/font.py SIZE; ASCII half)
+LINE_PX = 224                    # 16 full-width characters (from src/yonaki/yonaki.s TX0)
 PAGE_LINES = 7                   # src/yonaki/yonaki.s PAGE_LINES (lines 24 px apart)
 CHOICE_LINES = 8                 # the options of a choice on an empty page (yonaki.s CHOICE_ROWS)
-CHOICE_PX = 188                  # after the cursor and the option letter (src/yonaki/vm.inc OPT_TEXT_X)
+CHOICE_PX = 196                  # 14 characters after the cursor and the option letter (yonaki.s OPT_TEXT_X)
 MAX_CHOICES = 8
 # the names the player sets (はじめから): in the script they are written as the default names, which become
 # the control codes $03 / $04; the engine draws the name in their place.  A text with a name is laid out for
@@ -89,8 +90,8 @@ class Diag:
 
 
 def width(s, lens=DEFAULT_LENS):
-    return sum(lens[0] * 12 if c == '\x03' else lens[1] * 12 if c == '\x04' else 6 if ord(c) < 0x80 else 12
-               for c in s)
+    return sum(lens[0] * GLYPH if c == '\x03' else lens[1] * GLYPH if c == '\x04' else GLYPH // 2 if ord(c) < 0x80
+               else GLYPH for c in s)
 
 
 def layouts(s, maxpx=LINE_PX):
@@ -112,7 +113,7 @@ def name_vars(s):
 
 def normalize(s, font):
     """Characters the font spells differently (— -> ―, ～ -> 〜 ...); in Japanese text ! and ? are full width
-    (！？) and the space after them a full-width space.  Other ASCII stays half width (6 px)."""
+    (！？) and the space after them a full-width space.  Other ASCII stays half width (7 px)."""
     out = []
     for i, c in enumerate(s):
         if c in '!?' and (any(ord(x) > 0x7F for x in s[max(0, i - 1):i + 2]) or not s[:i].isascii()):
@@ -316,7 +317,7 @@ def parse(scn_dir, endings, font, diag):
                     diag.err(where, str(e))
                     most, cl = 1, [text]
                 if most > 2:
-                    diag.err(where, f'choice "{text}" needs {most} lines (at most 2 lines of 15 full-width characters)')
+                    diag.err(where, f'choice "{text}" needs {most} lines (at most 2 lines of {CHOICE_PX // GLYPH} full-width characters)')
                 pending_choice[0][2].append((conds, cl, m.group(3)))
                 continue
             close_choice()

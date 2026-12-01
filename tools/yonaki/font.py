@@ -1,21 +1,19 @@
-"""Glyphs of 夜鳴き鐘: Shinonome 12-dot Gothic (public domain, assets/shinonome), 12 px full width, 6 px ASCII.
-
-Also the title logo: the 12-dot glyphs enlarged with Scale2x three times (8x), smoothed and resampled, so the
-strokes keep the font's shapes but lose the stair steps; the style (fill gradient, outline, glow) is drawn here.
-"""
+"""Glyphs of 夜鳴き鐘: Shinonome 14-dot Gothic (public domain, assets/shinonome), 14 px full width, 7 px ASCII."""
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-FONT_K = ROOT / 'assets/shinonome/shnmk12.bdf'
-FONT_A = ROOT / 'assets/shinonome/shnm6x12r.bdf'
+FONT_K = ROOT / 'assets/shinonome/shnmk14.bdf'
+FONT_A = ROOT / 'assets/shinonome/shnm7x14r.bdf'
+SIZE = 14               # px: the rows of a glyph and the advance of a full-width one (ASCII: half)
 
 # characters that the scenario may use but JIS X 0208 spells differently
 MAP = {'—': '―', '–': '―', '～': '〜', '－': '−', '〰': '〜', '･': '・', '･': '・', '　': '　'}
 
-# glyphs drawn here (not in JIS X 0208), 12 x 12, '#' = ink
+# glyphs drawn here (not in JIS X 0208), SIZE x SIZE, '#' = ink
 CUSTOM = {
-    '▸': ['............', '............', '...#........', '...##.......', '...###......', '...####.....',
-               '...#####....', '...####.....', '...###......', '...##.......', '...#........', '............'],
+    '▸': ['..............', '..............', '....#.........', '....##........', '....###.......', '....####......',
+          '....#####.....', '....######....', '....#####.....', '....####......', '....###.......', '....##........',
+          '....#.........', '..............'],
 }
 
 
@@ -50,7 +48,7 @@ class Font:
 
     @staticmethod
     def width(ch):
-        return 6 if ord(ch) < 0x80 else 12
+        return SIZE // 2 if ord(ch) < 0x80 else SIZE
 
     def has(self, ch):
         try:
@@ -60,11 +58,11 @@ class Font:
             return False
 
     def rows(self, ch):
-        """12 rows of 16-bit masks, bit 15 = leftmost pixel."""
+        """SIZE rows of 16-bit masks, bit 15 = leftmost pixel."""
         if ch in CUSTOM:
-            return [int(r.replace('#', '1').replace('.', '0') + '0000', 2) for r in CUSTOM[ch]]
+            return [int(r.replace('#', '1').replace('.', '0').ljust(16, '0'), 2) for r in CUSTOM[ch]]
         if ch == '　':
-            return [0] * 12
+            return [0] * SIZE
         o = ord(ch)
         if o < 0x80:
             if o < 0x20 or o not in self.a:

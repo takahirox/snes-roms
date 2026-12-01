@@ -357,9 +357,9 @@ NameConfirm:
 ; are fixed and shown grey before them).  Arrows move the cursor (the command row under the grid:
 ; かな カナ 漢字 けす 決定), A types or runs a command, B deletes (on an empty name: back to the first name, or
 ; to the title), L / R change the page, START decides.  Carry set: back to the title.
-NE_FAMILY_X = TX0 + 74                  ; the fixed family names (結城, 早瀬)
-NE_NAME_X  = TX0 + 104                  ; the names (aligned)
-NE_NOTE_X  = NE_NAME_X + NAME_MAX * 12 + 6   ; （名前）
+NE_FAMILY_X = TX0 + 14 + 4 * GLYPH_PX + 10       ; the fixed family names (結城, 早瀬), after the cursor and ヒロイン
+NE_NAME_X  = NE_FAMILY_X + 2 * GLYPH_PX + 6     ; the names (aligned)
+NE_NOTE_X  = NE_NAME_X + NAME_MAX * GLYPH_PX + 4 ; （名前）: it ends 2 px inside the bitmap
 NE_GRID    = 3                          ; first page line of the characters
 NE_CMDS    = NE_GRID + NAME_ROWS        ; the command line
 NE_CELL    = 21                         ; px per character cell (cursor, then the character at +9)

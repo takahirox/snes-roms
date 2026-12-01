@@ -166,10 +166,10 @@ impl Preview {
             (Pending::Choice { inline, options }, Action::Select { index }) => {
                 let option = options.get(index).ok_or("Choice index is out of range")?;
                 jump = Some(target(program, &option.target)?);
+                // What follows begins a new page; an inline option chosen is its first sentence.
+                clear = true;
                 if *inline {
                     echo = Some(option.text.clone());
-                } else {
-                    clear = true;
                 }
             }
             (Pending::Ask(options), Action::Answer { text }) => {
@@ -561,12 +561,12 @@ pub fn image_type(path: &str) -> Option<&'static str> {
 }
 
 pub fn render_svg(layout: &Layout, frame: &Frame, project: &Project) -> String {
-    let (w, h) = (layout.screen_width, layout.screen_height);
+    let (w, h, glyph) = (layout.screen_width, layout.screen_height, layout.glyph_size);
     let backdrop = if frame.blanked { "black" } else { "#090a0d" };
     let mut svg = format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">
 <title>Approximate scenario preview</title>
-<style>.novel-row{{fill:white;stroke:#191919;stroke-width:2;paint-order:stroke;font:12px monospace}}</style>
+<style>.novel-row{{fill:white;stroke:#191919;stroke-width:2;paint-order:stroke;font:{glyph}px monospace}}</style>
 <rect width="{w}" height="{h}" fill="{backdrop}"/>
 "##
     );
@@ -622,7 +622,7 @@ pub fn render_svg(layout: &Layout, frame: &Frame, project: &Project) -> String {
         );
     }
     for row in &frame.rows {
-        let (x, y, width, text) = (row.x, row.y + 11, row.width, xml(&row.text));
+        let (x, y, width, text) = (row.x, row.y + glyph - 1, row.width, xml(&row.text));
         if width > 0 {
             let _ = writeln!(
                 svg,

@@ -219,13 +219,15 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
   the reading does not stop. The darkness of `@fx dark` (the bell in the dark) lasts until the next `@bg`.
 - Characters: translucent blue silhouettes without an outline (composited onto the background by the CPU). Ghosts are white; horror scenes can also
   use red.
-- Text: 12-dot characters across the whole screen, 18 characters a line, 24 dots apart (a novel's page, not a
-  form), at most 7 lines (the bottom of the photo stays clear). The photo keeps one brightness from its fade-in on;
+- Text: 14-dot characters across the whole screen, 16 characters a line, 24 dots apart (a novel's page, not a
+  form; about the size of かまいたちの夜's), at most 7 lines from a little below the top of the photo (the bottom of
+  the photo stays clear). The photo keeps one brightness from its fade-in on;
   the white glyphs read over it by their one-pixel dark outline. Waits for A after each paragraph. When the page is full,
   goes to the next page; `@page` breaks it by hand before a beat (a body, a date, the bell, a cry), so the page turn
   is the reveal.
-- Choices: listed under the text. Select with up/down, confirm with A. Most choices are inline: the options finish the
-  sentence of the text above them, and the one chosen stays on the page as the next sentence.
+- Choices: listed under the text, one after another (a moment apart). Select with up/down, confirm with A. What
+  follows a choice always begins a new page. Most choices are inline: the options finish the sentence of the text
+  above them, and the one chosen begins the next page.
 - Hold L to hide the text and see the photo and figures; hold R to dim the photo for reading; hold both for both.
 - Chapter markers label bookmarks and let the story continue.
 - A: advance / confirm. B (held): fast-forward through text already read (stops at unread text). START: menu
@@ -270,7 +272,7 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 @set flag / @clr flag
 @if flag label / @ifnot flag label / @ifg gflag label   (gflag: a global flag kept in SRAM)
 @goto label
-@choice [inline]       inline: the options continue the text; the one chosen stays as a paragraph
+@choice [inline]       inline: the options continue the text; the one chosen begins the next page
 > option text -> label
 > {gflag} option shown only after the unlock -> label
 @ask question          the player types a name (name entry grid, up to 4 characters)
