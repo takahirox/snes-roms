@@ -613,13 +613,13 @@ def test_names():
 
 
 def test_name_layout():
-    """A line with a name is laid out for the name's length: 千尋さんは、窓の外を見ていた。 is one line with
+    """A line with a name is laid out for the name's length: 千尋さんは、黙って窓の外を見ていた。 is one line with
     the default heroine's name (2 characters) and two with one of 4 (the ROM keeps the breaks of every length)."""
     rec = {}
 
     def lines(g):
         tid = next(int(k) for k, t in g.layout['texts'].items()
-                   if ''.join(ln for page in t['pages'] for ln in page) == '\x04さんは、窓の外を見ていた。')
+                   if ''.join(ln for page in t['pages'] for ln in page) == '\x04さんは、黙って窓の外を見ていた。')
         before = 0
         for _ in range(20):
             g.until(lambda: g.state() == 'WAIT', 3000, 'paragraph')
@@ -661,7 +661,7 @@ def test_choices():
     inline = {int(cid) for cid, c in lay['choices'].items()
               if src[c['where'].split(':')[0]][int(c['where'].split(':')[1]) - 1].split() == ['@choice', 'inline']}
     top, delay = asm_const('TY0') + asm_const('STORY_TOP'), asm_const('OPT_DELAY')
-    x = asm_const('TX0') + asm_const('GLYPH_PX')                      # the option letters (bitmap x)
+    x = asm_const('TX0') + asm_const('GLYPH_W')                      # the option letters (bitmap x)
     bmp = 0x2000                                                       # BMP ($7E2000), 480 bytes a tile row
 
     def letter(game, row):                                             # ink of an option letter in the bitmap

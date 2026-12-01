@@ -38,7 +38,7 @@ WASI_FILES = ('debug.js', 'fd.js', 'fs_mem.js', 'fs_opfs.js', 'index.js', 'strac
 COMPILER_FILES = (
     'tools/yonaki/preview/compiler.py', 'tools/yonaki/build.py', 'tools/yonaki/script.py',
     'tools/yonaki/font.py', 'tools/yonaki/asset_codec.py', 'tools/yonaki/romfix.py',
-    'assets/shinonome/shnm7x14r.bdf', 'assets/shinonome/shnmk14.bdf',
+    'assets/mplus/mplus_f12r.bdf', 'assets/mplus/mplus_j12r.bdf',
     'src/yonaki/yonaki.s', 'src/yonaki/ui.inc', 'src/yonaki/vm.inc', 'src/yonaki/frame.inc',
     'src/yonaki/save.inc', 'src/yonaki/text.inc', 'src/yonaki/pic.inc', 'src/yonaki/audio.inc',
     'asminc/longbranch.mac',
@@ -48,7 +48,7 @@ PUBLIC_FILES = (
     'yonaki/compiler.zip', 'yonaki/ca65.wasm', 'yonaki/ld65.wasm',
     *(f'yonaki/pyodide/{name}' for name in PYODIDE_FILES),
     *(f'yonaki/wasi/{name}' for name in WASI_FILES),
-    *(f'licenses/{name}.txt' for name in (*LICENSES, 'snes-rust', 'snes-rust-crates', 'cc65', 'shim-mit', 'shim-apache', 'shinonome')),
+    *(f'licenses/{name}.txt' for name in (*LICENSES, 'snes-rust', 'snes-rust-crates', 'cc65', 'shim-mit', 'shim-apache', 'mplus')),
 )
 
 
@@ -147,7 +147,7 @@ def stage(site):
         'licenses/cc65.txt': cc65 / 'LICENSE',
         'licenses/shim-mit.txt': shim / 'LICENSE-MIT',
         'licenses/shim-apache.txt': shim / 'LICENSE-APACHE',
-        'licenses/shinonome.txt': ROOT / 'assets/shinonome/LICENSE',
+        'licenses/mplus.txt': ROOT / 'assets/mplus/LICENSE_E',
     }
     notices = site / 'licenses/snes-rust-crates.txt'
     notices.parent.mkdir(parents=True, exist_ok=True)

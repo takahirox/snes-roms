@@ -1,19 +1,20 @@
-"""Glyphs of 夜鳴き鐘: Shinonome 14-dot Gothic (public domain, assets/shinonome), 14 px full width, 7 px ASCII."""
+"""Glyphs of 夜鳴き鐘: M+ BITMAP FONTS 12-dot Gothic (free, assets/mplus), 12 x 13 px full width, 6 px ASCII."""
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-FONT_K = ROOT / 'assets/shinonome/shnmk14.bdf'
-FONT_A = ROOT / 'assets/shinonome/shnm7x14r.bdf'
-SIZE = 14               # px: the rows of a glyph and the advance of a full-width one (ASCII: half)
+FONT_K = ROOT / 'assets/mplus/mplus_j12r.bdf'
+FONT_A = ROOT / 'assets/mplus/mplus_f12r.bdf'
+WIDTH = 12              # px: the advance of a full-width glyph (ASCII: half)
+HEIGHT = 13             # rows of a glyph
 
 # characters that the scenario may use but JIS X 0208 spells differently
 MAP = {'—': '―', '–': '―', '～': '〜', '－': '−', '〰': '〜', '･': '・', '･': '・', '　': '　'}
 
-# glyphs drawn here (not in JIS X 0208), SIZE x SIZE, '#' = ink
+# glyphs drawn here (not in JIS X 0208), WIDTH x HEIGHT, '#' = ink
 CUSTOM = {
-    '▸': ['..............', '..............', '....#.........', '....##........', '....###.......', '....####......',
-          '....#####.....', '....######....', '....#####.....', '....####......', '....###.......', '....##........',
-          '....#.........', '..............'],
+    '▸': ['............', '...#........', '...##.......', '...###......', '...####.....', '...#####....',
+          '...######...', '...#####....', '...####.....', '...###......', '...##.......', '...#........',
+          '............'],
 }
 
 
@@ -48,7 +49,7 @@ class Font:
 
     @staticmethod
     def width(ch):
-        return SIZE // 2 if ord(ch) < 0x80 else SIZE
+        return WIDTH // 2 if ord(ch) < 0x80 else WIDTH
 
     def has(self, ch):
         try:
@@ -58,11 +59,11 @@ class Font:
             return False
 
     def rows(self, ch):
-        """SIZE rows of 16-bit masks, bit 15 = leftmost pixel."""
+        """HEIGHT rows of 16-bit masks, bit 15 = leftmost pixel."""
         if ch in CUSTOM:
             return [int(r.replace('#', '1').replace('.', '0').ljust(16, '0'), 2) for r in CUSTOM[ch]]
         if ch == '　':
-            return [0] * SIZE
+            return [0] * HEIGHT
         o = ord(ch)
         if o < 0x80:
             if o < 0x20 or o not in self.a:

@@ -66,19 +66,19 @@ GLYPH_BLANK_NAME = '＿'
 GLYPH_LEFT = ''
 GLYPH_RIGHT = ''
 def _glyph(top, rows):
-    """A fontmod.SIZE-square glyph: the rows given from row `top` down, the rest empty."""
-    n = fontmod.SIZE
-    return ['.' * n] * top + [r.ljust(n, '.') for r in rows] + ['.' * n] * (n - top - len(rows))
+    """A fontmod.WIDTH x HEIGHT glyph: the rows given from row `top` down, the rest empty."""
+    w, h = fontmod.WIDTH, fontmod.HEIGHT
+    return ['.' * w] * top + [r.ljust(w, '.') for r in rows] + ['.' * w] * (h - top - len(rows))
 
 
 _DOWN = ['.#######', '..#####', '...###', '....#']     # the wait marks: MARK_W wide (src/yonaki/yonaki.s)
 MARK_W = 9
 _LEFT = ['........#', '.......##', '......###', '.....####', '......###', '.......##', '........#']
 fontmod.CUSTOM.update({
-    GLYPH_PARA: _glyph(7, _DOWN),
-    GLYPH_PAGE: _glyph(5, _DOWN + _DOWN),
-    GLYPH_LEFT: _glyph(3, _LEFT),
-    GLYPH_RIGHT: _glyph(3, [r.ljust(fontmod.SIZE, '.')[::-1].rstrip('.') for r in _LEFT]),
+    GLYPH_PARA: _glyph(8, _DOWN),
+    GLYPH_PAGE: _glyph(4, _DOWN + _DOWN),
+    GLYPH_LEFT: _glyph(2, _LEFT),
+    GLYPH_RIGHT: _glyph(2, [r.ljust(fontmod.WIDTH, '.')[::-1].rstrip('.') for r in _LEFT]),
 })
 # user interface strings (the ROM refers to them as Str_<key>)
 UI = dict(
@@ -197,14 +197,14 @@ class Encoder:
         return bytes(out), firsts * (len(sc.NAME_LENS) // len(firsts))
 
     def font_blob(self):
-        """32 bytes per glyph: fontmod.SIZE (14) rows as little-endian words (bit 15 = leftmost pixel), then the
-        advance width (byte 28)."""
+        """32 bytes per glyph: fontmod.HEIGHT (13) rows as little-endian words (bit 15 = leftmost pixel), then the
+        advance width (byte 26)."""
         out = bytearray()
         for ch in self.glyphs:
             rows = self.font.rows(ch)
             for r in rows:
                 out += struct.pack('<H', r & 0xFFFF)
-            w = MARK_W if ch in (GLYPH_PARA, GLYPH_PAGE) else fontmod.SIZE if ch in fontmod.CUSTOM else self.font.width(ch)
+            w = MARK_W if ch in (GLYPH_PARA, GLYPH_PAGE) else fontmod.WIDTH if ch in fontmod.CUSTOM else self.font.width(ch)
             out += bytes([w]) + bytes(31 - 2 * len(rows))
         return bytes(out)
 

@@ -152,7 +152,7 @@ DrawGlyph:
     clc
     adc #FONT_BANK
     sta p1+2
-    ldy #GLYPH_PX*2
+    ldy #GLYPH_H*2
     lda [p1],y
     and #$00FF
     sta g_w
@@ -164,7 +164,7 @@ DrawGlyph:
     inc text_clip
     rts
 :   lda g_y
-    cmp #192-GLYPH_PX
+    cmp #192-GLYPH_H
     bcc :+
     inc text_clip
     rts
@@ -187,10 +187,10 @@ DrawGlyph:
     xba
     asl a                       ; shift * 512: ShiftTable offset
     sta g_shift
-    ; dirty rows (both styles reach through g_y + GLYPH_PX)
+    ; dirty rows (both styles reach through g_y + GLYPH_H)
     lda g_y
     clc
-    adc #GLYPH_PX
+    adc #GLYPH_H
     lsr a
     lsr a
     lsr a
@@ -245,7 +245,7 @@ DrawGlyph:
     stz g_cur
     ldy #0                      ; glyph row * 2
 @row:
-    cpy #GLYPH_PX*2
+    cpy #GLYPH_H*2
     bcc :+
     lda #0
     bra :++
@@ -395,7 +395,7 @@ DrawGlyph:
 :   sta g_row
     iny
     iny
-    cpy #GLYPH_PX*2+2
+    cpy #GLYPH_H*2+2
     bcc @more
     bne @done
     lda g_col
@@ -607,7 +607,7 @@ StrWidth:
     asl a
     ora #$8000
     clc
-    adc #GLYPH_PX*2             ; its advance width
+    adc #GLYPH_H*2             ; its advance width
     sta p1
     lda g_glyph
     xba

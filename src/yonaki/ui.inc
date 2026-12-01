@@ -298,25 +298,25 @@ NameConfirm:
     stz g_space
     lda #1
     jsr LineY
-    lda #TX0+14
+    lda #TX0+GLYPH_W
     sta g_x
     lda #.loword(Str_register_head)
     jsr PrintRom
     lda #3
     jsr LineY
-    lda #TX0+42
+    lda #TX0+3*GLYPH_W
     sta g_x
     lda #.loword(Str_register_hero)
     jsr PrintRom
     lda #4
     jsr LineY
-    lda #TX0+42
+    lda #TX0+3*GLYPH_W
     sta g_x
     lda #.loword(Str_register_heroine)
     jsr PrintRom
     lda #6
     jsr LineY
-    lda #TX0+14
+    lda #TX0+GLYPH_W
     sta g_x
     lda #.loword(Str_register_ask)
     jsr PrintRom
@@ -357,9 +357,9 @@ NameConfirm:
 ; are fixed and shown grey before them).  Arrows move the cursor (the command row under the grid:
 ; かな カナ 漢字 けす 決定), A types or runs a command, B deletes (on an empty name: back to the first name, or
 ; to the title), L / R change the page, START decides.  Carry set: back to the title.
-NE_FAMILY_X = TX0 + 14 + 4 * GLYPH_PX + 10       ; the fixed family names (結城, 早瀬), after the cursor and ヒロイン
-NE_NAME_X  = NE_FAMILY_X + 2 * GLYPH_PX + 6     ; the names (aligned)
-NE_NOTE_X  = NE_NAME_X + NAME_MAX * GLYPH_PX + 4 ; （名前）: it ends 2 px inside the bitmap
+NE_FAMILY_X = TX0 + GLYPH_W + 4 * GLYPH_W + 10       ; the fixed family names (結城, 早瀬), after the cursor and ヒロイン
+NE_NAME_X  = NE_FAMILY_X + 2 * GLYPH_W + 6     ; the names (aligned)
+NE_NOTE_X  = NE_NAME_X + NAME_MAX * GLYPH_W + 4 ; （名前）: it ends 2 px inside the bitmap
 NE_GRID    = 3                          ; first page line of the characters
 NE_CMDS    = NE_GRID + NAME_ROWS        ; the command line
 NE_CELL    = 21                         ; px per character cell (cursor, then the character at +9)
@@ -811,13 +811,13 @@ NeDrawAll:
     stz g_space
     lda #0
     jsr LineY
-    lda #TX0+14
+    lda #TX0+GLYPH_W
     sta g_x
     lda #.loword(Str_name_hero)
     jsr PrintRom
     lda #1
     jsr LineY
-    lda #TX0+14
+    lda #TX0+GLYPH_W
     sta g_x
     lda #.loword(Str_name_heroine)
     jsr PrintRom
@@ -861,7 +861,7 @@ NeDrawAll:
     sta ne_field
     lda #2
     jsr LineY
-    lda #TX0+14
+    lda #TX0+GLYPH_W
     sta g_x
     lda #3
     sta g_col
@@ -942,7 +942,7 @@ NeDrawAsk:
     sta g_col
     lda #1
     jsr LineY
-    lda #TX0+14
+    lda #TX0+GLYPH_W
     sta g_x
     lda #.loword(Str_ask_hint)
     jsr PrintRom
@@ -950,7 +950,7 @@ NeDrawAsk:
     sta g_col
     lda #2
     jsr LineY
-    lda #TX0+14
+    lda #TX0+GLYPH_W
     sta g_x
     lda #.loword(Str_ask_label)
     jsr PrintRom

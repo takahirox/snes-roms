@@ -38,7 +38,7 @@ Review tools:
 | `tools/yonaki/build.py` | encoding, bank layout, `const.inc`, `data.inc`, `yonaki.cfg`, `layout.json` |
 | `tools/yonaki/asset_codec.py` | silhouette span encoding, tile dictionaries and compression benchmarks |
 | `tools/yonaki/pictures.py` | photos → 240 colours (112 + their translucent-figure versions where silhouettes appear) + 8bpp tiles; silhouettes → masks (cached in `build/yonaki/cache`) |
-| `tools/yonaki/font.py`, `logo.py` | Shinonome 14-dot glyphs; the title logo |
+| `tools/yonaki/font.py`, `logo.py` | M+ 12-dot glyphs (12 × 13); the title logo |
 | `tools/yonaki/opening_fx.py` | the opening's title written in its stroke order and the ink running from it (a palette animation); the figure of `@fx glimpse` |
 | `tools/yonaki/title_strokes.py` | the strokes of the title 夜鳴き鐘 in writing order, traced over the lettering |
 | `tools/yonaki/romfix.py` | header checks and checksum |
@@ -65,11 +65,11 @@ same colours seen through a translucent blue figure (`pictures.TINTS`: 60% of (3
 (232, 236, 255)) and red versions are in a second block (PicTable+75) and replace them while such a figure is on
 screen.
 
-Text: 14-dot glyphs (`GLYPH_PX`: 14 rows, 32 bytes each with the advance width at byte 28), 16 full-width
-characters (224 px) per line from screen x 16 (`TX0`).  Story pages are laid out in tile rows (`page_line`,
-`RowY`, from `STORY_TOP` px below the menus' top, screen y 25): a line is `LINE_ROWS` = 3 rows (24 px apart), 7
-lines a page (`PAGE_LINES`), an empty script line and the space before the options are one row (`GAP_ROWS`), and
-the options may go down to row 24 (8 lines on an empty page, `CHOICE_ROWS`).  The options come one at a time,
+Text: 12-dot glyphs (`GLYPH_W` = 12 px advance, `GLYPH_H` = 13 rows, 32 bytes each with the advance width at
+byte 26), 19 full-width characters (228 px) per line from screen x 12 (`TX0`).  Story pages are laid out in tile
+rows (`page_line`, `RowY`, from `STORY_TOP` px below the menus' top, screen y 21): a line is `LINE_ROWS` = 3 rows
+(24 px apart, its ink inside them), 8 lines a page (`PAGE_LINES`), an empty script line and the space before the
+options are one row (`GAP_ROWS`), and the options may take the whole page too.  The options come one at a time,
 `OPT_DELAY` frames apart (B held: at once).  The menus and the name entry use `LineY` lines (two rows, 16 px apart,
 12 lines, from screen y 17).  The wait marks are `MARK_W` px wide, so one fits after a full line.  Bulk drawing
 (pages, menus) is paced at `GLYPHS_PER_FRAME` = 4 glyphs a frame.
@@ -275,7 +275,7 @@ where their line breaks differ the string has `$05` / `$06` with the pairs that 
 (hero − 1) × 4 + heroine − 1, `NameIndex`), so every line is filled for the names actually set.  When the line
 count differs too, the lines byte of `TEXT` and of a `CHOICE` option has bit 6 set and 16 counts follow it.
 
-Text flow: a paragraph that does not fit the rest of the page starts a new page; one longer than 7 lines is
+Text flow: a paragraph that does not fit the rest of the page starts a new page; one longer than 8 lines is
 split into page chunks at build time.  After each paragraph the VM waits for A with a blinking mark: ▽-like
 (paragraph) or a double mark when the next paragraph will start a new page (it looks ahead over silhouette /
 sound / flag ops, `@bg … keep` and jumps).  An empty line in the script adds a gap when the page is not empty.
@@ -383,9 +383,9 @@ the production save build ID (`2CCE7228`) also matched. The linked packed ROM's 
 ## Build checks
 
 Errors: syntax, unknown command, undefined label / duplicate label, `@end` not in endings.txt, a choice option
-over 2 lines (14 full-width characters each, after the cursor and the letter), more than 8 options or 8 lines of
+over 2 lines (16 full-width characters each, after the cursor and the letter), more than 8 options or 8 lines of
 options, more than 4 conditions on an option, characters not in the font (JIS X 0208 + ASCII), a chapter title
-over 16 characters, an ending title over 12, the program running off its end, a background / silhouette without
+over 19 characters, an ending title over 14, the program running off its end, a background / silhouette without
 a picture (unless `--allow-missing-art`), more than 32 endings / global flags, 512 local flags.
 Warnings: labels unreachable from `*start` / `*omake` / `*demo` / `*opening`, endings not reachable (global-flag branches count as both
 ways), flags tested but never set, kinsoku that could not be kept, unknown bg / sil names (not in

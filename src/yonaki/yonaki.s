@@ -132,20 +132,21 @@ DMA_BUDGET = 3072               ; bytes per V-blank (4096 in wide photo-row jobs
 JOB_MAX   = 24
 
 ; text layout (bitmap coordinates: x 0-239 = screen 8-247, y 0-191 = screen 16-207)
-GLYPH_PX  = 14                  ; rows of a glyph (tools/yonaki/font.py SIZE), its advance width at byte 2 * GLYPH_PX
-TX0       = 8                   ; screen x 16 (a story line is 224 px: tools/yonaki/script.py LINE_PX)
+GLYPH_W   = 12                  ; advance of a full-width glyph (tools/yonaki/font.py WIDTH; ASCII half)
+GLYPH_H   = 13                  ; rows of a glyph (font.py HEIGHT), its advance width at byte 2 * GLYPH_H
+TX0       = 4                   ; screen x 12 (a story line is 228 px: tools/yonaki/script.py LINE_PX)
 TY0       = 1                   ; menu line n (LineY) at TY0 + 16 n (screen 17 + 16 n): line 11 ends in the bitmap
-STORY_TOP = 8                   ; the story page's tile row r (RowY) at TY0 + STORY_TOP + 8 r (screen 25 + 8 r): the
-                                ; 8th line of options (row 21) still ends in the bitmap
+STORY_TOP = 4                   ; the story page's tile row r (RowY) at TY0 + STORY_TOP + 8 r (screen 21 + 8 r): the
+                                ; 8 lines sit 5 px under the photo's top and 6 px over its bottom, each line (with its
+                                ; outline) inside its three tile rows
 MARK_W    = 9                   ; advance of the wait marks (tools/yonaki/build.py MARK_W): one fits after a full line
 LINE_ROWS = 3                   ; a story line is three tile rows (24 px apart, as in a paper novel page)
 LINE_PX   = LINE_ROWS * 8
-PAGE_LINES = 7                  ; story lines a page (tools/yonaki/script.py PAGE_LINES): the photo shows below
+PAGE_LINES = 8                  ; story lines a page (tools/yonaki/script.py PAGE_LINES)
 PAGE_ROWS = PAGE_LINES * LINE_ROWS
-CHOICE_ROWS = 24                ; the options may go down to the last tile row (8 lines: script.py CHOICE_LINES)
 GAP_ROWS  = 1                   ; an empty script line, and the space between the text and the options
 BG_KEEP   = 4                   ; @bg mode: the picture changes under the text (tools/yonaki/build.py BGMODE)
-CHOICE_X  = TX0 + GLYPH_PX      ; option letter (cursor at TX0)
+CHOICE_X  = TX0 + GLYPH_W       ; option letter (cursor at TX0)
 OPT_TEXT_X = CHOICE_X + 16      ; option text (tools/yonaki/script.py CHOICE_PX)
 OPT_DELAY = 12                  ; frames before the next option comes (B held: at once)
 DIM_READ  = 13                  ; BG1 dim while R is held

@@ -117,7 +117,7 @@ fn graph_and_preview_follow_yonaki_control_flow() {
     preview.step(&Yonaki, &program, Action::Next).unwrap();
     let frame = preview.frame();
     assert_eq!(frame.rows[0].text, "佐藤と花は窓を見た。");
-    assert_eq!((frame.rows[0].x, frame.rows[0].y), (16, 25));
+    assert_eq!((frame.rows[0].x, frame.rows[0].y), (12, 21));
     assert_eq!(frame.tracks["bgm"], "notes");
     preview.step(&Yonaki, &program, Action::Next).unwrap();
     let frame = preview.frame();
@@ -129,7 +129,7 @@ fn graph_and_preview_follow_yonaki_control_flow() {
             .collect::<Vec<_>>(),
         ["近づく", "戻る"]
     );
-    assert_eq!((frame.rows[2].x, frame.rows[2].y), (46, 57));
+    assert_eq!((frame.rows[2].x, frame.rows[2].y), (40, 53));
     preview
         .step(&Yonaki, &program, Action::Select { index: 0 })
         .unwrap();
@@ -196,16 +196,16 @@ fn typed_answer_clears_the_story_and_draws_its_prompt_on_line_zero() {
         },
     )
     .unwrap();
-    assert_eq!(preview.frame().rows.len(), 6);
+    assert_eq!(preview.frame().rows.len(), 5);
     preview.step(&Yonaki, &program, Action::Next).unwrap();
     let frame = preview.frame();
     assert_eq!(frame.question.as_deref(), Some("佐藤の名前は？"));
     assert_eq!(frame.rows.len(), 1);
-    assert_eq!((frame.rows[0].x, frame.rows[0].y), (16, 25));
+    assert_eq!((frame.rows[0].x, frame.rows[0].y), (12, 21));
     assert_eq!(frame.rows[0].text, "佐藤の名前は？");
     let svg = render_svg(&Yonaki.layout(), frame, &project);
     assert_eq!(svg.matches("<text ").count(), 1);
-    assert!(svg.contains(r#"x="16" y="38""#));
+    assert!(svg.contains(r#"x="12" y="32""#));
     preview
         .step(&Yonaki, &program, Action::Answer { text: "花".into() })
         .unwrap();
@@ -517,7 +517,7 @@ fn readonly_entries_exit_at_questions_and_endings() {
 #[test]
 fn readonly_entries_follow_the_first_visible_choice() {
     let prior_text = "あ".repeat(90);
-    let wrapped_option = "あ".repeat(16);
+    let wrapped_option = "あ".repeat(18);
     for (entry, choice) in [("demo", "@choice"), ("opening", "@choice inline")] {
         for normal_play in [false, true] {
             let start = if normal_play {
@@ -582,7 +582,7 @@ fn readonly_entries_follow_the_first_visible_choice() {
                 } else {
                     expected.extend(["Ａ", "いいえ", "Ｂ"]);
                 }
-                let first_line = "あ".repeat(14);
+                let first_line = "あ".repeat(16);
                 expected.extend([first_line.as_str(), "ああ"]);
                 assert_eq!(rows, expected, "{entry}: {target}");
                 assert_eq!(
@@ -685,7 +685,7 @@ fn final_choice_with_a_known_visible_option_validates() {
 
 #[test]
 fn layout_and_reachability_diagnostics() {
-    let repeated = "あ".repeat(7 * 16 + 14);
+    let repeated = "あ".repeat(8 * 19 + 14);
     let source = format!("*start\n{repeated}\n@title\n\n*lost\n@end E01\n");
     let (program, _) = analyze(&Yonaki, &project(&source));
     assert!(
@@ -702,7 +702,7 @@ fn layout_and_reachability_diagnostics() {
             .any(|d| d.code == "unreachable_scene" && d.at.line == 5)
     );
     let mut preview = Preview::new(&Yonaki, &program, Default::default()).unwrap();
-    assert_eq!(preview.frame().rows.len(), 7);
+    assert_eq!(preview.frame().rows.len(), 8);
     preview.step(&Yonaki, &program, Action::Next).unwrap();
     assert_eq!(preview.frame().rows.len(), 1);
     assert_eq!(preview.frame().rows[0].text.chars().count(), 14);
@@ -856,11 +856,10 @@ fn scenario_only_demo_draws_all_choices_but_accepts_only_the_first() {
         choice_rows,
         [
             "Ａ",
-            "僕は、傘を開いてバスを降り",
-            "た。",
+            "僕は、傘を開いてバスを降りた。",
             "Ｂ",
-            "やっぱり、このまま引き返した",
-            "くなった。",
+            "やっぱり、このまま引き返したく",
+            "なった。",
         ]
     );
     let options = choice["options"].as_array().unwrap();

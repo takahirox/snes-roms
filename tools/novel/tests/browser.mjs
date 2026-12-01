@@ -155,8 +155,8 @@ async function harness(base) {
     await next();
     const prompt = page.locator("#screen text");
     assert.deepEqual(await prompt.allTextContents(), ["その名は？"]);
-    assert.equal(await prompt.getAttribute("x"), "16");
-    assert.equal(await prompt.getAttribute("y"), "38");
+    assert.equal(await prompt.getAttribute("x"), "12");
+    assert.equal(await prompt.getAttribute("y"), "32");
     await page.getByRole("textbox", {name: "Typed answer"}).fill("わたる");
     await page.getByRole("button", {name: "Submit answer"}).click();
     await page.locator("#screen text").filter({hasText: "明るい部屋。"}).waitFor();

@@ -567,7 +567,7 @@ OpChoice:
     clc
     adc #GAP_ROWS
     adc opt_sum
-    cmp #CHOICE_ROWS+1
+    cmp #PAGE_ROWS+1
     bcc @fits
     jsr ChoicePage
     lda page_line
@@ -575,7 +575,7 @@ OpChoice:
     clc
     adc #GAP_ROWS
     adc opt_sum
-    cmp #CHOICE_ROWS+1
+    cmp #PAGE_ROWS+1
     bcc @fits
     jsr ClearPage
 @fits:
@@ -721,10 +721,7 @@ ShowSel:
     asl a
     adc t0                      ; tile rows
     pha
-    lda opt_line,x
-    clc
-    clc
-    adc #STORY_TOP/8            ; (the map's tile rows)
+    lda opt_line,x              ; (a line's ink stays inside its own three tile rows: yonaki.s STORY_TOP)
     plx
     jsr HighlightRows
     lda #1
