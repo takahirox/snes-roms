@@ -15,7 +15,7 @@ def without_preview(image):
     result = {key: image[key] for key in ('tiles', 'palette', 'tints', 'mask', 'w', 'h', 'x', 'top', 'stats')
               if key in image}
     if 'anim' in image:
-        result['anim'] = {key: image['anim'][key] for key in ('data', 'base', 'count', 'frames', 'starts')}
+        result['anim'] = {key: image['anim'][key] for key in ('data', 'base', 'count', 'starts', 'parts')}
     return result
 
 
@@ -49,6 +49,7 @@ def prepare(output, backgrounds=None, silhouettes=None):
                 if name.split('/')[0] in builder.bg_files and name.split('/')[1] in builder.sil_files},
         placeholder=without_preview(pictures.placeholder_silhouette()),
         owari=[builder.owari_tiles, builder.owari_h, width],
+        glimpse=builder.glimpse_lines(),
     )
     encoded = json.dumps(package, default=encode_bytes, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
     # An explicit member and epoch timestamp keep repeated exports byte-identical.

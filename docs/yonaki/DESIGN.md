@@ -230,9 +230,11 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 - Chapter markers label bookmarks and let the story continue.
 - A: advance / confirm. B (held): fast-forward through text already read (stops at unread text). START: menu
   (しおりをはさむ "insert a bookmark", 文字の速さ "text speed", タイトルへ "to the title").
-- Opening (at power-on, any button skips it), about 6 s without words: one stroke of staging, then the title.
-  Rain heard on black; the title 夜鳴き鐘 is written in its stroke order; the bell strikes and the bathhouse comes up
-  behind the lettering out of the white, with the title music.  The story's pictures and figures are for the demo
+- Opening (at power-on, any button skips it), about 11 s without words: one blow of staging, then the title.
+  Rain heard on black; the title 夜鳴き鐘 is written in its stroke order; the rain stops, and after a second of
+  silence the bell strikes: the screen goes white with someone standing under a bell in it for three frames, it
+  shakes, and ink runs down from the title as it goes dark red; then the bathhouse comes up behind the lettering out
+  of the white, with the title music.  The story's pictures and figures are for the demo
   (left alone on the title, the game plays itself from the driver telling the legend of the bell on the bus).
 - Title: the menu: はじめる (start) / 結末の一覧 (list of endings) / (after unlocking) おまけ (bonus). Left alone for 20
   seconds, the title plays a demo: from the bus in the prologue (the driver telling the legend of the bell) the story
@@ -260,9 +262,11 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 @silclear               remove all
 @bgm name | @bgm stop | @bgm fade
 @se name
-@fx shake | flash | redflash | ripple on | ripple off | dark | light | wait N | out N | play N
+@fx shake | flash | redflash | ripple on | ripple off | dark | light | wait N | out N | play N | glimpse N | stain N
                        (dark: until light or the next @bg; out: fade to black, N frames a step, the next @bg
-                       fades in from it; play: the animation of the opening picture on screen, N frames a step)
+                       fades in from it; play: the next part of the animation of the opening picture on screen, N
+                       frames a step; glimpse: white but the figure under the bell for N frames, then the white
+                       fades; stain: the picture goes dark red, N frames a step, until the next @bg)
 @set flag / @clr flag
 @if flag label / @ifnot flag label / @ifg gflag label   (gflag: a global flag kept in SRAM)
 @goto label
@@ -276,7 +280,8 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 @page                  page break
 @title                 back to the title (the opening ends with @bg title white, then @title)
                        The opening's picture (tools/yonaki/opening_fx.py): title_ink (the title written on black
-                       in its stroke order where it stands on the title picture, animated by @fx play); and title.
+                       in its stroke order where it stands on the title picture, then ink running down from it:
+                       two parts, each played by @fx play); and title.
 body text              one line is one paragraph; wrapped automatically, waits for A at the end of the paragraph
 (empty line)           adds one blank line when in the middle of a page
 ```
@@ -291,7 +296,8 @@ body text              one line is one paragraph; wrapped automatically, waits f
   their translucent-figure versions when silhouettes appear on it).
 - Fade to black and the menu dim: colour math subtracting a fixed colour from BG1.
 - Effects: screen shake (BG1 scroll), flash, mosaic, an HDMA water-surface ripple; in the opening, the title
-  writing itself (palette animation).
+  writing itself and the ink running from it (palette animation), a figure left out of a white flash (a colour
+  window drawn per line by HDMA) and the title going dark red (colour math).
 - Sound: takes over the SPC700 driver of 潮鳴りの密室 (Shionari no Misshitsu) (6-voice music + sound effects) and
   remakes the songs and sound effects.
 - SRAM: 3 bookmarks, read marks, global flags (list of endings, unlocks).

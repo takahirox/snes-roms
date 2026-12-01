@@ -2,7 +2,7 @@
 .a16
 .i16
 
-; Once per frame (WaitFrame): the dim, colour addition, shake, ripple, the picture's animation,
+; Once per frame (WaitFrame): the dim, colour addition, stain, shake, ripple, the picture's animation,
 ; mosaic and brightness -> shadows.
 ; The photo keeps its own brightness; only the menu, @fx dark and R held dim it.
 Tick:
@@ -10,7 +10,14 @@ Tick:
     lda #3
     sta reg_tm
     stz reg_cgwsel
-    lda spot_on
+    stz reg_win
+    lda glimpse_on              ; @fx glimpse: the figure (window 1) out of the white
+    beq :+
+    lda #$20
+    sta reg_cgwsel
+    lda #.loword(GlimpseLines)
+    sta reg_win
+:   lda spot_on
     beq :+
     jsr SpotMove
     lda #DIM_SPOT
@@ -97,6 +104,27 @@ Tick:
 :   sta add_level
     bra @shake
 @nodd:
+    lda stain_cur               ; @fx stain: StainTable[stain_cur - 1] off the photo
+    beq @dim
+    asl a
+    adc stain_cur
+    tax
+    lda #$81                    ; subtract, BG1 only
+    sta reg_cgadsub
+    lda StainTable-3,x
+    and #$001F
+    ora #$20
+    sta reg_col_r
+    lda StainTable-2,x
+    and #$001F
+    ora #$40
+    sta reg_col_g
+    lda StainTable-1,x
+    and #$001F
+    ora #$80
+    sta reg_col_b
+    bra @shake
+@dim:
     lda dim_cur
     beq @nomath
     lda #$81                    ; subtract, BG1 only
@@ -151,6 +179,7 @@ Tick:
     sta reg_hdma_src
 @fx:
     jsr AnimTick
+    jsr StainTick
 @mosaic:
     lda mosaic
     beq :+
@@ -174,6 +203,8 @@ SPOT_LINES = 140
 SpotMove:
     lda #$20
     sta reg_cgwsel
+    lda #.loword(spot_hdma)
+    sta reg_win
     lda slot_k
     asl a
     asl a
@@ -230,7 +261,9 @@ SpotMove:
 
 ; ---------------------------------------------------------------- the opening's animations
 ; @fx play: a frame of the picture's animation every anim_rate frames (the colours go up in PumpUploads): a window
-; of its entries, from anim_cg
+; of its entries, from anim_cg.  AnimTable entry: CGRAM index (byte), bytes a frame, the long address of the
+; colours, the address of the frames' first entries (AnimStarts, bytes from the CGRAM index), the address of the
+; parts' frames (AnimParts, bytes, 0 ends)
 AnimTick:
     lda anim_left
     beq @r
@@ -248,22 +281,43 @@ AnimTick:
     clc
     adc a:1,x                   ; bytes a frame
     sta anim_ptr
-    lda a:3,x                   ; this frame's first entry: AnimStarts[frames - anim_left]
-    and #$00FF
-    sec
-    sbc anim_left
+    lda a:6,x                   ; this frame's first entry: AnimStarts[anim_frame]
     clc
-    adc a:7,x
+    adc anim_frame
     tay
     lda a:0,y
     clc
     adc a:0,x                   ; + the CGRAM index
     and #$00FF
     sta anim_cg
+    inc anim_frame
     dec anim_left
     lda #1
     sta anim_dirty
 @r: rts
+
+; @fx stain: a step of StainTable every stain_rate frames, to its end
+STAIN_STEPS = 16
+StainTick:
+    lda stain_rate
+    beq @r
+    dec stain_wait
+    bpl @r
+    dec a
+    sta stain_wait
+    lda stain_cur
+    cmp #STAIN_STEPS
+    bcs @end
+    inc stain_cur
+    rts
+@end:
+    stz stain_rate
+@r: rts
+
+; the subtracted colour (r, g, b) of each step: the pale title to a dark red
+StainTable:
+    .byte 1, 2, 2, 2, 3, 4, 2, 5, 5, 3, 6, 7, 4, 8, 9, 4, 10, 10, 5, 11, 12, 6, 13, 14
+    .byte 7, 15, 16, 8, 16, 18, 8, 18, 19, 9, 20, 21, 10, 21, 23, 10, 23, 24, 11, 24, 26, 12, 26, 28
 
 ShakeX: .word 3, $FFFD, 2, $FFFE, 3, $FFFF, 1, $FFFE
 ShakeY: .word $FFFE, 2, $FFFF, 1, 2, $FFFE, 1, 0
@@ -481,8 +535,11 @@ UploadPhotoNow:
 
 ; A = picture: WRAM <- ROM, silhouettes composited, then VRAM (forced blank: now; else by V-blank streaming)
 LoadPic:
-    stz anim_left               ; a new picture: no animation playing
+    stz anim_left               ; a new picture: no animation playing, no stain
+    stz anim_part
     stz anim_dirty
+    stz stain_cur
+    stz stain_rate
     jsr SelectPic
     lda #PHOTO_COLS << 8         ; full-width spans
     ldx #PHOTO_SPAN_BYTES-2

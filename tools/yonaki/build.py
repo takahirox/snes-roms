@@ -40,7 +40,7 @@ SHIORI_WIN = [(38, 82), (108, 150), (179, 223)]
 OP = dict(HALT=0, TEXT=1, BLANK=2, PAGE=3, BG=4, SIL=5, SILCLEAR=6, BGM=7, SE=8, FX=9, SET=10, CLR=11, SETG=12,
           CLRG=13, IF=14, GOTO=15, CHOICE=16, END=17, CHAPTER=18, AMB=19, ASK=20)
 BGMODE = dict(cut=0, fade=1, white=2, mosaic=3, keep=4)
-FXK = dict(shake=0, flash=1, redflash=2, ripple_on=3, ripple_off=4, dark=5, light=6, wait=7, out=8, play=9)
+FXK = dict(shake=0, flash=1, redflash=2, ripple_on=3, ripple_off=4, dark=5, light=6, wait=7, out=8, play=9, glimpse=10, stain=11)
 SILCOL = dict(blue=0, white=1, red=2)
 SILKEY = dict(l=0, c=1, r=2)
 GLYPH_PARA = ''           # blinking wait marks and the choice cursor (drawn in font.CUSTOM)
@@ -323,6 +323,10 @@ class Builder:
             self.preview_image(p, OUT / 'previews' / f'bg_{n.strip("@")}.png')
         self.pic_index = {n: i for i, n in enumerate(self.pic_names)}
         self.pic_index['title'] = len(self.pic_names) - 1     # @bg title (the opening ends on it)
+
+    def glimpse_lines(self):
+        import opening_fx
+        return opening_fx.glimpse_lines()
 
     def picture(self, name, tint):
         import pictures
@@ -720,16 +724,21 @@ class Builder:
             ent += struct.pack('<I', self.pic_tint[i])[:3]
             anim = f'Anim_{i}' if 'anim' in self.pics[i] else '0'
             d.append('    .byte ' + ', '.join(f'${x:02X}' for x in ent) + f'\n    .word {anim}   ; {self.pic_names[i]}')
-        # animations (opening_fx.anim_picture): CGRAM index, bytes a frame, frames, the long address of their colours,
-        # the address of the frames' first entries (from the CGRAM index)
+        # animations (opening_fx.anim_picture): CGRAM index, bytes a frame, the long address of their colours,
+        # the address of the frames' first entries (from the CGRAM index), the address of the parts' frames
         for i, p in enumerate(self.pics):
             if 'anim' in p:
                 a = p['anim']
-                d.append(f'Anim_{i}: .byte {a["base"]}\n    .word {a["count"] * 2}\n    .byte {a["frames"]}'
-                         f'\n    .faraddr ${self.anim_addr[i]:06X}\n    .addr AnimStarts_{i}')
+                d.append(f'Anim_{i}: .byte {a["base"]}\n    .word {a["count"] * 2}'
+                         f'\n    .faraddr ${self.anim_addr[i]:06X}\n    .addr AnimStarts_{i}, AnimParts_{i}')
                 st = a['starts']
                 d.append(f'AnimStarts_{i}:' + ''.join('\n    .byte ' + ', '.join(str(x) for x in st[k:k + 16])
                                                       for k in range(0, len(st), 16)))
+                d.append(f'AnimParts_{i}: .byte ' + ', '.join(str(x) for x in a['parts'] + [0]))
+        # @fx glimpse: the figure as HDMA lines of window 1 (bank 0, as channel 6 reads it)
+        gl = self.glimpse_lines()
+        d.append('GlimpseLines:' + ''.join('\n    .byte ' + ', '.join(f'${x:02X}' for x in gl[k:k + 24])
+                                           for k in range(0, len(gl), 24)))
         d.append('SilTable:   ; height, top row, packed mask address, bank, width, dictionary (0 = raw spans)')
         for i, s in enumerate(self.sils):
             a = self.sil_addr[i]

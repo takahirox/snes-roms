@@ -1,7 +1,9 @@
 # 夜鳴き鐘 — the opening: played at power-on before the title (any button goes to the title).  No words: the rain
-# heard on black, the title written in its stroke order (tools/yonaki/opening_fx.py), the bell, and the bathhouse
-# coming up behind the title out of the white with the title music.  The story's pictures and figures are for the
-# demo, which plays from *demo (00_prologue.txt) after a while on the title.
+# heard on black, the title written in its stroke order (tools/yonaki/opening_fx.py); the rain stops, and after a
+# silence the bell: a white flash with someone standing under a bell in it for a moment, the screen shaking, ink
+# running down from the title as it goes dark red; then the bathhouse comes up behind the title out of the white with
+# the title music.  The story's pictures and figures are for the demo, which plays from *demo (00_prologue.txt) after
+# a while on the title.
 
 *opening
 @bg black cut
@@ -10,9 +12,15 @@
 @bg title_ink cut
 @fx wait 20
 @fx play 1
-@fx wait 200
+@fx wait 210
 @amb off
+@fx wait 60
 @se bell
+@fx glimpse 3
+@fx shake
+@fx stain 8
+@fx play 3
+@fx wait 170
 @bgm title
 @bg title white
 @title

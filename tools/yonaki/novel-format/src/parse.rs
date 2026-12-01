@@ -705,7 +705,13 @@ impl Parser {
                 effect_op(effect, None)
             }
             ("fx", [effect @ "ripple", arg @ ("on" | "off")]) => effect_op(effect, Some(arg)),
-            ("fx", [effect @ ("wait" | "out" | "play"), arg]) => {
+            (
+                "fx",
+                [
+                    effect @ ("wait" | "out" | "play" | "glimpse" | "stain"),
+                    arg,
+                ],
+            ) => {
                 let max = match *effect {
                     "wait" => 65535,
                     _ => 15,

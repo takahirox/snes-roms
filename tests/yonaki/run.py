@@ -179,9 +179,11 @@ def test_corrupt():
 
 
 def test_opening():
-    """At power-on the opening plays by itself: the title written on black in its stroke order (its palette
-    animation) and back into black (@fx out), a picture, and the title out of the white, which stays up while the
-    menu comes; a button skips it to the title. It keeps nothing in the battery."""
+    """At power-on the opening plays by itself: the title written on black in its stroke order (the first part of
+    its palette animation); the white with the figure under the bell left black in it (@fx glimpse, window 1); ink
+    running down from the title (the second part) as it goes dark red (@fx stain); back into black (@fx out), a
+    picture, and the title out of the white, which stays up while the menu comes; a button skips it to the title.
+    It keeps nothing in the battery."""
     rec = {}
     g = new('opening', sram=bytes(8192))
     pics = g.layout['pictures']
@@ -198,6 +200,20 @@ def test_opening():
     rec['ink_written'] = ink()
     assert rec['ink_written'] > rec['ink_start'] + 500, rec
     view(g, 'title_ink')
+    g.until(lambda: g.w('glimpse_on'), 300, 'the figure in the white')
+    g.run(1)
+    s = g.screen()[16:208].astype(int)
+    rec['glimpse_white'] = round(float((s.min(2) > 200).mean()), 3)
+    rec['glimpse_figure_rows'] = int((s[:, 120].max(1) < 40).sum())      # the bell and the figure, black
+    assert rec['glimpse_white'] > 0.8 and rec['glimpse_figure_rows'] > 100, rec
+    view(g, 'glimpse')
+    g.until(lambda: g.w('anim_part') == 2 and not g.w('anim_left') and g.w('stain_cur') == 16, 300, 'the ink run')
+    g.run(2)
+    s = g.screen()[16:208].astype(int)
+    rec['red_ink'] = int(((s[..., 0] > 60) & (s[..., 0] > 3 * s[..., 1])).sum())
+    rec['drips'] = int((s[170:, 180:240].max(2) > 40).sum())           # below the lowest character
+    assert rec['red_ink'] > 500 and rec['drips'] > 20 and ink() < rec['ink_written'] // 10, rec
+    view(g, 'title_ink_run')
     g.until(lambda: g.w('blanked'), 200, 'back into black')
     g.until(lambda: g.w('pic_cur') == pics.index('valley') and not g.w('blanked'), 400, 'first shot')
     g.until(lambda: g.w('pic_cur') == title, 600, 'the title picture')

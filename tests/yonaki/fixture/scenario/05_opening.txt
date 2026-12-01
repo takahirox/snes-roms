@@ -1,11 +1,17 @@
-# test fixture: a short opening (power-on): the title written on black (its animation), out to black, a picture,
-# then the title out of the white
+# test fixture: a short opening (power-on): the title written on black (its animation's first part), the white with
+# the figure in it, the ink running down (its second part) as the title goes dark red, out to black, a picture, then
+# the title out of the white
 *opening
 @bg black cut
 @fx wait 20
 @bg title_ink cut
 @fx play 1
 @fx wait 200
+@fx glimpse 3
+@fx shake
+@fx stain 2
+@fx play 2
+@fx wait 100
 @fx out 3
 @bg valley fade
 @fx wait 30

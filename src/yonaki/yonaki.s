@@ -232,7 +232,8 @@ reg_hofs:  .res 2
 reg_vofs:  .res 2
 reg_hdma:  .res 2
 reg_hdma_src: .res 2
-reg_cgwsel: .res 2             ; $20 while the light is on a bookmark: no colour math inside window 1
+reg_cgwsel: .res 2             ; $20: no colour math inside window 1 (the light on a bookmark, @fx glimpse's figure)
+reg_win:   .res 2              ; window 1's HDMA table in bank 0 (spot_hdma, GlimpseLines), 0: none
 win_l:     .res 2              ; window 1 (the light of ShioriScreen)
 win_r:     .res 2
 spot_hdma: .res 13             ; HDMA table of WH0 / WH1: the light on the bookmarks' lines only (SpotMove)
@@ -273,12 +274,18 @@ add_level: .res 2              ; colour addition (flash / white)
 add_red:   .res 2
 add_decay: .res 2
 shake:     .res 2
+glimpse_on: .res 2             ; @fx glimpse: the white leaves out the figure of GlimpseLines
+stain_cur: .res 2              ; @fx stain: steps of StainTable taken (subtracted from the photo)
+stain_rate: .res 2             ; display frames a step, 0: not running
+stain_wait: .res 2
 ripple_on: .res 2
 ripple_phase: .res 2
 mosaic:    .res 2
 blink:     .res 2
 ; the opening (pic.inc): the palette animation of the picture (@fx play)
-anim_left: .res 2              ; frames of the picture's animation still to come
+anim_left: .res 2              ; frames of the playing part still to come
+anim_part: .res 2              ; parts played (the next @fx play plays the next one)
+anim_frame: .res 2             ; frames played
 anim_rate: .res 2              ; display frames a step
 anim_wait: .res 2
 anim_entry: .res 2             ; its AnimTable entry
@@ -709,13 +716,14 @@ Nmi:
     sta BG1VOFS
     lda reg_vofs+1
     sta BG1VOFS
-    lda reg_hdma                ; channel 7: the ripple, channel 6: the light of ShioriScreen
+    lda reg_hdma                ; channel 7: the ripple, channel 6: window 1 (reg_win)
     beq :+
     ldx reg_hdma_src
     stx A1T7L
     lda #$80
-:   ldx spot_on
+:   ldx reg_win
     beq :+
+    stx A1T6L
     ora #$40
 :   sta HDMAEN
     ; V counter at the end of the work
@@ -859,13 +867,11 @@ InitPpu:
     sta BBAD7
     lda #^RippleTable
     sta A1B7
-    ; HDMA channel 6: WH0 and WH1 (window 1: the light of ShioriScreen), the table spot_hdma in WRAM
+    ; HDMA channel 6: WH0 and WH1 (window 1), the table in bank 0 (reg_win: in WRAM or ROM)
     lda #$01
     sta DMAP6
     lda #<WH0
     sta BBAD6
-    ldx #.loword(spot_hdma)
-    stx A1T6L
     stz A1B6
     ; colours 0-15
     stz CGADD

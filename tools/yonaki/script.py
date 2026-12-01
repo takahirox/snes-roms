@@ -50,8 +50,9 @@ DEFAULT_LENS = tuple(len(n) for n in NAME_VARS)
 MAX_CONDS = 4
 SIL_KEYS = ('l', 'c', 'r')
 BG_MODES = ('cut', 'fade', 'white', 'mosaic', 'keep')
-FX = ('shake', 'flash', 'redflash', 'ripple', 'dark', 'light', 'wait', 'out', 'play')
-# the opening's picture (tools/yonaki/opening_fx.py) with a palette animation (@fx play): the title written on black
+FX = ('shake', 'flash', 'redflash', 'ripple', 'dark', 'light', 'wait', 'out', 'play', 'glimpse', 'stain')
+# the opening's picture (tools/yonaki/opening_fx.py) with a palette animation (@fx play): the title written on black,
+# then ink running down from it
 OPENING_BG = ('title_ink',)
 BUILTIN_BG = ('black', 'white', 'title') + OPENING_BG   # title: the title picture (the opening ends on it)
 COLOURS = ('blue', 'white', 'red')
@@ -430,11 +431,14 @@ def parse(scn_dir, endings, font, diag):
                             diag.err(where, 'usage: @fx out N (fade to black, frames a step, 1..15)')
                             continue
                         emit(('fx', 'out', int(args[1])), where)
-                    elif k == 'play':
+                    elif k in ('play', 'glimpse', 'stain'):
+                        usage = dict(play='the next part of the picture\'s animation, frames a step',
+                                     glimpse='white but the figure under the bell, frames',
+                                     stain='the picture to dark red, frames a step')[k]
                         if len(args) != 2 or not args[1].isdigit() or not 0 < int(args[1]) < 16:
-                            diag.err(where, 'usage: @fx play N (the picture\'s animation, frames a step, 1..15)')
+                            diag.err(where, f'usage: @fx {k} N ({usage}, 1..15)')
                             continue
-                        emit(('fx', 'play', int(args[1])), where)
+                        emit(('fx', k, int(args[1])), where)
                     else:
                         if len(args) != 1:
                             diag.err(where, f'@fx {k} takes no argument')

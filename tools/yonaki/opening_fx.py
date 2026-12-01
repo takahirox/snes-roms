@@ -3,11 +3,13 @@
 Ink pictures (anim_picture): pixels come up one after another by palette animation.  Every animated pixel has a
 time t (an animation frame) and its colours before (off) and after (on); pixels sharing a time and a colour pair
 share a palette entry, and each animation frame is the 15-bit colours of those entries.  The engine plays the
-frames when the script says (@fx play N: N display frames a step).
-  title_ink   the title 夜鳴き鐘 written on black in its stroke order where it stands on the title picture
+frames when the script says, a part at a time (@fx play N: the next part, N display frames a step).
+  title_ink   the title 夜鳴き鐘 written on black in its stroke order where it stands on the title picture (part 1),
+              then ink running down from it (part 2)
 The title follows its stroke order: tools/yonaki/title_strokes.py traces every stroke as a path, each pixel of the
 lettering goes with the first stroke whose body holds it (written_order), and a stroke comes up from its start to its
 end, the strokes one after another.
+glimpse_lines: the figure under the bell that @fx glimpse leaves out of its white, as HDMA lines of window 1.
 """
 import pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -46,12 +48,13 @@ def _kmeans(x, k, rounds=12):
     return cen, lab
 
 
-def anim_picture(base, static, t, off, on, curve, clusters):
+def anim_picture(base, static, t, off, on, curve, clusters, parts=()):
     """base (H, W, 3): the picture under everything, in `static` colours (dithered); t (H, W) int: the frame a
     pixel comes up (-1: static); off / on (H, W, 3): its colours before and after; curve: the weights of on over
-    the first frames from t (then 1); clusters: colour pairs at most per time.  -> a picture dict with
-    anim = dict(base CGRAM index, count (entries a frame sends), frames after the first, their colours (bytes),
-    starts (per frame, the first entry it sends, from base))."""
+    the first frames from t (then 1); clusters: colour pairs at most per time; parts: the frames where a later
+    part starts (each @fx play plays one).  -> a picture dict with anim = dict(base CGRAM index, count (entries a
+    frame sends), its colours (bytes, the frames after the first), starts (per frame, the first entry it sends, from
+    base), parts (frames in each))."""
     pal = pictures.make_palette(base, static)
     p = len(pal)
     idx = pictures.dither(base, pal) if p > 1 else np.zeros((H, W), int)
@@ -59,20 +62,38 @@ def anim_picture(base, static, t, off, on, curve, clusters):
     feats = np.concatenate([off[m] * OFF_WEIGHT, on[m]], 1)    # the colour before shows longest: matched closer
     times = t[m]
     budget = pictures.COLORS - p
-    tlist = sorted(set(times.tolist()))
-    for c in range(clusters, 0, -1):          # the colour pairs of each time clustered on their own
-        lab = np.zeros(len(times), int)
-        cen = []
-        for tv in tlist:
-            sel = np.flatnonzero(times == tv)
-            cc, ll = _kmeans(feats[sel], c)
-            used, ll = np.unique(ll, return_inverse=True)       # (an empty cluster gets no entry)
-            lab[sel] = ll + len(cen)
-            cen.extend(cc[used])
-        if len(cen) <= budget:
-            break
-    else:
-        raise FxError(f'{len(tlist)} times do not fit {budget} colours')
+    sels = {tv: np.flatnonzero(times == tv) for tv in sorted(set(times.tolist()))}
+
+    def split(tv, c):         # the colour pairs of a time clustered on their own (an empty cluster gets no entry)
+        cc, ll = _kmeans(feats[sels[tv]], c)
+        used, ll = np.unique(ll, return_inverse=True)
+        return cc[used], ll
+    got = {tv: split(tv, clusters) for tv in sels}
+    merged = 0
+    # over the budget: two times a frame apart come up together (the later a frame early), those that free the
+    # most colours with the fewest pixels first
+    while sum(len(g[0]) for g in got.values()) > budget:
+        pairs = []
+        for tv in sels:
+            if tv + 1 in sels:
+                both = np.concatenate([sels[tv], sels[tv + 1]])
+                free = len(got[tv][0]) + len(got[tv + 1][0]) - min(clusters, len(np.unique(feats[both], axis=0)))
+                pairs.append((-free, len(both), tv))
+        if not pairs or min(pairs)[0] == 0:
+            raise FxError(f'{len(sels)} times do not fit {budget} colours')
+        tv = min(pairs)[2]
+        sels[tv] = np.concatenate([sels[tv], sels.pop(tv + 1)])
+        times[sels[tv]] = tv
+        del got[tv + 1]
+        got[tv] = split(tv, clusters)
+        merged += 1
+    tlist = sorted(sels)
+    lab = np.zeros(len(times), int)
+    cen = []
+    for tv in tlist:
+        cc, ll = got[tv]
+        lab[sels[tv]] = ll + len(cen)
+        cen.extend(cc)
     cen = np.array(cen)
     et = np.array([times[lab == j][0] for j in range(len(cen))])
     idx[m] = p + lab
@@ -96,13 +117,18 @@ def anim_picture(base, static, t, off, on, curve, clusters):
                     for f, s0 in zip(range(1, nframes), starts))
     if not 0 < nframes - 1 < 256 or len(data) > BANK:
         raise FxError(f'animation of {nframes} frames ({len(data)} bytes) does not fit a bank')
+    cuts = [1, *parts, nframes]
+    if sorted(set(cuts)) != cuts:
+        raise FxError(f'parts {parts} are not within the {nframes} frames')
     full = np.concatenate([pal, colours(nframes - 1)])
     _, shown = pictures.to_snes(full)
     return dict(tiles=pictures.tiles8(idx), palette=words + [0] * (pictures.COLORS - len(words)),
                 preview=shown[idx].astype(np.uint8),
-                anim=dict(base=16 + p, count=size, frames=nframes - 1, data=data, starts=starts), frame_rgb=lambda f: pictures.to_snes(
+                anim=dict(base=16 + p, count=size, data=data, starts=starts,
+                          parts=[b - a for a, b in zip(cuts, cuts[1:])]), frame_rgb=lambda f: pictures.to_snes(
                     np.concatenate([pal, colours(min(f, nframes - 1))]))[1][idx].astype(np.uint8),
-                stats=dict(static_colours=p, anim_colours=len(cen), frames=nframes, clusters=c))
+                stats=dict(static_colours=p, anim_colours=len(cen), frames=nframes,
+                           times_merged=merged))
 
 
 # ------------------------------------------------------------------ strokes
@@ -235,4 +261,94 @@ def title_ink():
     full_t[y:y + lh, x:x + lw] = t
     on[y:y + lh, x:x + lw] = rgb
     ft = np.where((full_t >= 0) & (on.max(2) >= 6), full_t, -1)
-    return anim_picture(np.zeros((H, W, 3)), 1, ft, np.zeros((H, W, 3)), on, WET, 2)
+    start = int(ft.max()) + len(WET) + 1        # the writing settled: the ink runs from here (part 2)
+    _drips(ft, on, start)
+    return anim_picture(np.zeros((H, W, 3)), 1, ft, np.zeros((H, W, 3)), on, WET, 2, parts=(start,))
+
+
+# ------------------------------------------------------------------ the ink running down (title_ink, part 2)
+DRIP_STEPS = 32         # steps of the running (@fx play 3: about 1.6 s)
+# per character (top to bottom): where across it a drip leaves its lowest stroke (0 left .. 1 right), how far it
+# runs (px; None: off the bottom of the picture) and its delay (steps)
+DRIPS = [[(0.3, 18, 4), (0.75, 9, 10)],
+         [(0.2, 14, 2), (0.65, 26, 6)],
+         [(0.5, 12, 8)],
+         [(0.15, 20, 0), (0.5, None, 0), (0.85, 12, 5)]]
+
+
+def _drips(t, on, start):
+    """Ink runs down from the lettering (t / on: its times and colours, changed in place): a drip leaves the
+    lowest edge of a stroke near its place, 2 px wide with a bead at its end, fast at first and slowing; over
+    other strokes it goes on unseen."""
+    bright = on.max(2) >= 150
+    ink = np.median(on[bright], 0)
+    rows = np.flatnonzero(bright.any(1))
+    gaps = np.flatnonzero(np.diff(rows) > 1)
+    bands = np.split(rows, gaps + 1)            # the characters, top to bottom
+    if len(bands) != len(DRIPS):
+        raise FxError(f'{len(bands)} characters where the drips expect {len(DRIPS)}')
+    cols = np.flatnonzero(bright.any(0))
+    x0, x1 = cols.min(), cols.max()
+
+    def put(y, x, step):
+        if 0 <= y < H and 0 <= x < W and not bright[y, x]:
+            t[y, x] = start + step
+            on[y, x] = ink
+    for band, drips in zip(bands, DRIPS):
+        edge = bright[band[0]:band[-1] + 1] & ~bright[band[0] + 1:band[-1] + 2]
+        for frac, length, delay in drips:
+            want = x0 + frac * (x1 - x0)
+            xs = [x for x in range(x0, x1 + 1) if edge[:, x].any()]
+            x = min(xs, key=lambda x: abs(x - want))
+            y = band[0] + int(np.flatnonzero(edge[:, x]).max())      # the lowest edge in that column
+            n = H - 1 - y if length is None else length
+            for d in range(1, n + 1):
+                q = 1 - (1 - d / n) ** 0.5                            # fast at first, slowing
+                step = delay + int(round(q * (DRIP_STEPS - 1 - delay)))
+                for dx in ((-1, 0, 1, 2) if d <= 2 or d >= n - 2 and length else (0, 1)):
+                    put(y + d, x + dx, step)
+
+
+# ------------------------------------------------------------------ the figure in the white (@fx glimpse)
+PHOTO_TOP = 16          # screen line of the picture's first row
+
+
+def glimpse_mask():
+    """The figure @fx glimpse leaves black in its white: a temple bell on its rope and someone standing under it
+    with long hair, in a robe to the ground; (H, W) bool, a single run on every row."""
+    yy, xx = np.mgrid[0:H, 0:W].astype(float)
+    cx = 120.0
+    m = (abs(xx - cx) <= 1) & (yy < 20)                                       # the rope
+    m |= (abs(xx - cx) <= 5) & (yy >= 18) & (yy < 24)                         # the loop on top
+    top = np.clip((yy - 24) / 8, 0, 1) ** 0.5                                 # the bell: a round crown,
+    half = 6 + 10 * top + 1.5 * np.clip((yy - 32) / 32, 0, 1)                 # sides almost straight,
+    half += 1.5 * np.clip((yy - 66) / 3, 0, 1)                                # a little lip
+    m |= (yy >= 24) & (yy <= 70) & (abs(xx - cx) <= half)
+    m |= ((xx - cx) / 6.5) ** 2 + ((yy - 104) / 7) ** 2 <= 1                 # the head,
+    m |= (yy >= 104) & (yy <= 136) & (abs(xx - cx) <= 6.5 + 2 * np.clip((yy - 104) / 8, 0, 1))  # long hair down
+    body = 10 + 6 * np.clip((yy - 116) / 3, 0, 1) ** 0.5                      # square shoulders,
+    body -= 3 * np.clip((yy - 124) / 26, 0, 1)                                # arms hanging to the waist,
+    body += 6 * np.clip((yy - 150) / 36, 0, 1) ** 1.5                         # a robe to the ground
+    m |= (yy >= 116) & (yy <= 186) & (abs(xx - cx) <= body)
+    return m
+
+
+def glimpse_lines():
+    """glimpse_mask as an HDMA table for WH0 / WH1 (window 1), from screen line 0: runs of rows with the same
+    span (left > right: none), each a count (1..127), left, right; a 0 ends it."""
+    m = glimpse_mask()
+    spans = [(255, 0)] * PHOTO_TOP
+    for row in m:
+        xs = np.flatnonzero(row)
+        if len(xs) and len(xs) != xs[-1] - xs[0] + 1:
+            raise FxError('a row of the figure is more than one run')
+        spans.append((int(xs[0]), int(xs[-1])) if len(xs) else (255, 0))
+    out = bytearray()
+    i = 0
+    while i < len(spans):
+        n = 1
+        while i + n < len(spans) and spans[i + n] == spans[i] and n < 127:
+            n += 1
+        out += bytes([n, *spans[i]])
+        i += n
+    return bytes(out + b'\0')

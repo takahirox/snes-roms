@@ -1059,6 +1059,10 @@ ResetScreenState:
     stz dark_on
     stz ripple_on
     stz anim_left
+    stz anim_part
+    stz glimpse_on
+    stz stain_cur
+    stz stain_rate
     stz menu_dim
     stz mosaic
     stz add_level

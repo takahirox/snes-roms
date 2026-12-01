@@ -1220,7 +1220,7 @@ OpFx:
     tax
     jmp (FxTable,x)
 FxTable: .word FxShake, FxFlash, FxRedFlash, FxRippleOn, FxRippleOff, FxDark, FxLight, FxWait, FxOut
-    .word FxPlay
+    .word FxPlay, FxGlimpse, FxStain
 
 FxShake:
     lda #24
@@ -1266,25 +1266,57 @@ FxWait:
 FxOut:                          ; to black, arg frames a step (the next @bg fades in from it)
     lda t7
     jmp FadeOut
-; the animation of the picture on screen from its start, arg frames a step (it plays on by itself)
+; the next part of the picture's animation (the first after the picture came up), arg frames a step; it plays on
+; by itself
 FxPlay:
     ldx pic_entry
     lda PicTable+78,x
     beq @r
     sta anim_entry
     tax
-    lda a:3,x                   ; frames
-    and #$00FF
-    sta anim_left
-    lda a:4,x
+    lda anim_part
+    bne :+
+    lda a:3,x                   ; the first part: from the first frame
     sta anim_ptr
-    lda a:6,x
+    lda a:5,x
     and #$00FF
     sta anim_ptr+2
+    stz anim_frame
+:   lda a:8,x                   ; its frames: AnimParts[anim_part] (0: none left)
+    clc
+    adc anim_part
+    tay
+    lda a:0,y
+    and #$00FF
+    beq @r
+    clc
+    adc anim_left               ; after what is left of the part playing
+    sta anim_left
+    inc anim_part
     lda t7
     sta anim_rate
     stz anim_wait
 @r: rts
+; white, all but the figure of GlimpseLines, for arg frames; then the white fades as after a flash
+FxGlimpse:
+    stz add_red
+    stz add_decay
+    lda #31
+    sta add_level
+    lda #1
+    sta glimpse_on
+    lda t7
+    jsr WaitFrames
+    stz glimpse_on
+    lda #2
+    sta add_decay
+    rts
+; the photo goes dark red (StainTable), a step every arg frames; it goes on by itself
+FxStain:
+    lda t7
+    sta stain_rate
+    stz stain_wait
+    rts
 OpEnd:
     lda demo_on
     beq :+

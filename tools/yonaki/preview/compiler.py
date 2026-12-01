@@ -7,7 +7,7 @@ import zipfile
 
 import build
 
-PACKAGE_VERSION = 1
+PACKAGE_VERSION = 2
 MAX_PACKAGE = 96 * 1024 * 1024
 
 
@@ -55,6 +55,9 @@ class PreviewBuilder(build.Builder):
         if name in (build.REGISTER_BG, build.SHIORI_BG) or self.args.allow_missing_art:
             return self.package['builtin']['black']
         raise build.BuildError(f'Background {name} is missing from the preview package')
+
+    def glimpse_lines(self):
+        return self.package['glimpse']
 
     def silhouette(self, name):
         if name.startswith('stage:'):

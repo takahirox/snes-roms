@@ -39,7 +39,7 @@ Review tools:
 | `tools/yonaki/asset_codec.py` | silhouette span encoding, tile dictionaries and compression benchmarks |
 | `tools/yonaki/pictures.py` | photos → 240 colours (112 + their translucent-figure versions where silhouettes appear) + 8bpp tiles; silhouettes → masks (cached in `build/yonaki/cache`) |
 | `tools/yonaki/font.py`, `logo.py` | Shinonome 12-dot glyphs; the title logo |
-| `tools/yonaki/opening_fx.py` | the opening's title written in its stroke order (a palette animation) |
+| `tools/yonaki/opening_fx.py` | the opening's title written in its stroke order and the ink running from it (a palette animation); the figure of `@fx glimpse` |
 | `tools/yonaki/title_strokes.py` | the strokes of the title 夜鳴き鐘 in writing order, traced over the lettering |
 | `tools/yonaki/romfix.py` | header checks and checksum |
 | `tools/yonaki/audio.py` (+ music, songs, sfx, spc) | the sound driver and music (music agent) |
@@ -79,17 +79,23 @@ by the START menu (`DIM_MENU` 15), `@fx dark` (31, until `@fx light` or the next
 both.  The buttons apply during scene fades and bookmark resume.
 The bookmarks screen (`ShioriScreen`) dims BG1 by `DIM_SPOT` except in a light on the bookmark chosen: colour
 window 1 (`CGWSEL` $20: no colour math inside it), its edges written per line by HDMA channel 6 from `spot_hdma`
-(only the bookmarks' lines, so the text under them stays dim) and moved `SPOT_STEP` px a frame toward the
+(`reg_win`; only the bookmarks' lines, so the text under them stays dim) and moved `SPOT_STEP` px a frame toward the
 bookmark's `ShioriWin` edges (`SpotMove`).
 Flashes and the white transition add a fixed colour to every layer.  Shake moves BG1; the ripple is HDMA
 channel 7 on BG1HOFS (a 2-px sine, table in bank 0); mosaic uses MOSAIC on BG1; fades use master brightness.
 The opening's effect (`AnimTick`; made by `tools/yonaki/opening_fx.py`):
 - Palette animation (`@fx play N`): an opening picture's pixels have palette entries by the frame they come up in
-  and their colours before and after; PicTable+78 points at its `Anim_n` entry (CGRAM index, bytes a frame,
-  frames, the long address of their colours and of `AnimStarts_n`).  A frame holds only a window of the entries, the
-  ones that change in it (entries are in the order of their frames), from its `AnimStarts_n` byte (`anim_cg`).
-  `@fx play` plays it from the start, one frame of colours every N display frames, queued after the photo colours
-  in `PumpUploads`.
+  and their colours before and after; PicTable+78 points at its `Anim_n` entry (CGRAM index, bytes a frame, the
+  long address of their colours, the addresses of `AnimStarts_n` and `AnimParts_n`).  A frame holds only a window of
+  the entries, the ones that change in it (entries are in the order of their frames), from its `AnimStarts_n` byte
+  (`anim_cg`).  The frames come in parts (`AnimParts_n`: frames in each); `@fx play` plays the next part (the
+  first after `LoadPic`), one frame of colours every N display frames, queued after the photo colours in
+  `PumpUploads`.  When the entries run short, two times a frame apart share theirs (the later comes up a frame early).
+- `@fx glimpse N`: colour addition at full white on everything but window 1, whose edges HDMA channel 6 takes from
+  `GlimpseLines` (`opening_fx.glimpse_lines`: the bell and the figure under it, one run a line) for N frames; then
+  the white fades as after a flash.
+- `@fx stain N`: subtracts `StainTable` from BG1 a step every N frames (`StainTick`, 16 steps: the pale title to a
+  dark red), until the next `LoadPic`; colour addition goes before it.
 
 ## Memory
 
@@ -199,7 +205,7 @@ continue to follow the sampled pad.
 | Paragraph and page-chunk advance | Checks A, held B over read text, then START. The mark blinks while waiting. If fast-forward is active and B is held on entry, the page gets two full frames before advance. |
 | `CHOICE` | Draws the options and flushes drawing input. Checks Up then Down with repeat when there are multiple options, followed by an A edge and a START edge. Menu return resumes the wait. |
 | `PAGE`, `BG`, and silhouette batches | Page clears, forced-blank DMA, and picture compositing use paced frame boundaries. Fades and mosaic use fixed frame steps. Silhouette batches prepare the target in WRAM and dissolve changed tiles. Streaming waits for dirty flags and the DMA list to drain, with the existing 600-frame watchdog. A white transition waits for colour addition to decay after uploading. |
-| `FX` | Shake waits 24 frames, flash waits for colour addition to reach zero, dark waits for full dim, light waits 40 frames, and ripple changes state immediately. Play starts and goes on by itself. `@fx wait N` completes after N frames or on the first sampled frame with fast-forward active and B held. |
+| `FX` | Shake waits 24 frames, flash waits for colour addition to reach zero, dark waits for full dim, light waits 40 frames, and ripple changes state immediately. Play and stain start and go on by themselves; glimpse waits its N frames. `@fx wait N` completes after N frames or on the first sampled frame with fast-forward active and B held. |
 | `CHAPTER`, `END`, `HALT` | Chapter markers update the bookmark label and continue immediately. Endings keep their 40-frame dim and 90-frame display delay, then wait for A or START before fading out. HALT fades out and returns to the title. |
 
 The bytecode and compiler are shared with the previous runtime. The sound FIFO advances during every wait,
@@ -280,7 +286,8 @@ Opening: after the boot the VM plays `*opening` (`AutoPlay`; a scenario without 
 pictures, sounds and pauses, ending with `@bg title white` and `@title`.  Its pictures are made by
 `tools/yonaki/opening_fx.py`: `title_ink`, played by `@fx play` (the title lettering of `logo.logo_rgba` on black at
 `logo.title_pos`, written in its stroke order: `tools/yonaki/title_strokes.py` traces each stroke of the four
-characters by hand, and each stroke comes up from its start to its end, the next a step after).  A button skips it:
+characters by hand, and each stroke comes up from its start to its end, the next a step after; its second part
+runs ink down from the lowest edges of the strokes, `DRIPS`).  A button skips it:
 `@fx wait` and fades stop at once, and the VM leaves between ops (`DemoExit`).  `TitleScreen` keeps the title picture
 when the opening ended on it; otherwise it fades in (`TITLE_FADE` frames a step) and the menu is drawn after it.
 `DEMO_IDLE` frames (20 s) on the title without a button start the demo: `AutoPlay` from `*demo` (a scenario without
