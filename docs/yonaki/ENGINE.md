@@ -242,7 +242,7 @@ tinted colours (black, white, the title), is drawn solid in colours 8–13 as be
 
 ## Script VM
 
-Ops (byte code, `tools/yonaki/build.py`): `TEXT id16 lines8 [counts] <string>` (lines bit 7: shown at once and no wait —
+Ops (byte code, `tools/yonaki/build.py`): `TEXT id16 lines8 [counts] <string>` (lines bit 7: no wait after it —
 the echo of an inline choice; bit 6: 16 line counts by name lengths follow), `BLANK`, `PAGE`, `BG pic mode` (mode 0 cut, 1 fade, 2 white, 3 mosaic, 4 keep: the
 photo goes dark under the text and the new one comes up under it; bits 4-7: frames a brightness step of a fade, 0 = 2;
 every `BG` ends the darkness of `@fx dark`),
@@ -255,7 +255,8 @@ default24 <question>`.  `FX out N` fades to black at N frames a step and leaves 
 
 Inline choices (`@choice inline`): the parser sends each option to an echo paragraph after the program (its text,
 re-wrapped, `nowait`) that goes on to the option's target. After any choice the VM clears the page, so the chosen
-sentence of an inline choice opens the next page and the story goes on under it. When the
+sentence of an inline choice opens the next page, typed like the story (as in かまいたちの夜), and the story goes
+on under it. When the
 options do not fit under the text, `ChoicePage` starts a new page with the paragraph before the choice drawn again
 (the bookmark redraw), so the options never lose the sentence they finish.
 

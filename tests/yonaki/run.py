@@ -653,7 +653,7 @@ def test_name_layout():
 def test_choices():
     """At a choice the options come one after another, OPT_DELAY frames apart (the first in the fixture: two of
     them, the second on two lines).  Choosing an inline option begins a new page, with the option chosen as its
-    first sentence (the text above it and the options go)."""
+    first sentence typed like any paragraph, a glyph a frame (the text above it and the options go)."""
     rec = {}
     lay = json.loads((B / 'layout.json').read_text())
     src = {f: (ROOT / 'tests/yonaki/fixture/scenario' / f).read_text().splitlines()
@@ -661,13 +661,17 @@ def test_choices():
     inline = {int(cid) for cid, c in lay['choices'].items()
               if src[c['where'].split(':')[0]][int(c['where'].split(':')[1]) - 1].split() == ['@choice', 'inline']}
     top, delay = asm_const('TY0') + asm_const('STORY_TOP'), asm_const('OPT_DELAY')
-    x = asm_const('TX0') + asm_const('GLYPH_W')                      # the option letters (bitmap x)
+    gw, gh = asm_const('GLYPH_W'), asm_const('GLYPH_H')
+    x = asm_const('TX0') + gw                                          # the option letters (bitmap x)
     bmp = 0x2000                                                       # BMP ($7E2000), 480 bytes a tile row
 
-    def letter(game, row):                                             # ink of an option letter in the bitmap
+    def letter(game, row, x0=x, x1=x + gw):                            # ink in the bitmap: an option letter
         y = top + 8 * row
         return sum(any(game.wram(bmp + (r >> 3) * 480 + c * 16 + (r & 7) * 2, 2))
-                   for r in range(y, y + 14) for c in range(x >> 3, (x + 14 >> 3) + 1))
+                   for r in range(y, y + gh) for c in range(x0 >> 3, (x1 >> 3) + 1))
+
+    def line(game, row):                                               # ink across a story line
+        return letter(game, row, 0, 239)
     g = new('choices', sram=bytes(8192))
     g.new_game()
     marks = []
@@ -694,8 +698,8 @@ def test_choices():
         assert st == 'CHOICE', st
         if cid in inline:
             rec['before'] = g.w('page_line')
-            lines = []
-            g.observers.append(lambda game: lines.append(game.w('page_line')))
+            lines, inks = [], []
+            g.observers.append(lambda game: (lines.append(game.w('page_line')), inks.append(line(game, 0))))
             g.choose(index=k)
             g.until(lambda: g.state() == 'WAIT', 2000, 'the text after the choice')
             g.observers.pop()
@@ -705,6 +709,12 @@ def test_choices():
                         if ''.join(ln for page in t['pages'] for ln in page) == text)
             rec['echo_lines'] = len(echo['pages'][0])
             assert 3 * rec['echo_lines'] in lines and letter(g, 0), rec          # it opens the page
+            # typed: from the page clear (the first glyph comes in the same frame) its first line grows about a
+            # glyph a frame until it settles
+            cleared = next(i for i in range(1, len(inks)) if inks[i] < inks[i - 1]) - 1
+            full = next(i for i in range(cleared + 1, len(inks) - 3) if inks[i] and inks[i] == inks[i + 3])
+            rec['echo_typing_frames'] = full - cleared
+            assert rec['echo_typing_frames'] >= len(echo['pages'][0][0]) - 1, rec
             shot(g, 'inline_chosen')
             break
         g.choose(index=k)

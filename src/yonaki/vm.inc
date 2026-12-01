@@ -161,8 +161,6 @@ OpText:
     stz ff
     lda redraw
     bne @inst
-    lda text_nowait
-    bne @inst
     lda speed
     cmp #3
     beq @inst
