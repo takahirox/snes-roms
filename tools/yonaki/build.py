@@ -89,7 +89,7 @@ UI = dict(
     unknown='？？？？？？', list_hint='←→　ページ　　Ｂ　もどる',
     slot1='藍のしおり', slot2='朱のしおり', slot3='萌黄のしおり', notitle='（章なし）',
     empty='', kind0='真の結末', kind1='結末', kind2='悪い結末',
-    name_hero='主人公', name_heroine='ヒロイン', name_note='（名前）',
+    name_hero='主人公', name_heroine='ヒロイン',
     name_hero_family='結城', name_heroine_family='早瀬', name_hint='Ｂ　けす　　ＳＴＡＲＴ　決定',
     register_head='霧見沢温泉　水明館　御宿帳', register_hero='結城　\x03　様', register_heroine='早瀬　\x04　様',
     register_ask='このお名前で、よろしいですか。', register_go='このまま始める', register_change='名前を書きなおす',

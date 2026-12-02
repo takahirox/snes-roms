@@ -310,8 +310,7 @@ Guest register (`NameConfirm`, state `ST_WELCOME`): a new game first shows the n
 (`REGISTER_BG` in build.py; このまま始める / 名前を書きなおす; B back to the bookmarks).
 
 Name entry (`NameEntry`, ui.inc, state `ST_NAME`): 名前を書きなおす asks for the given names of 主人公 and ヒロイン (1-4 glyphs each,
-shown with ＿ for the free places, the fixed family names 結城 / 早瀬 grey before them and （名前） ("given name")
-after them) over the register dimmed by `DIM_MENU`: 8 rows of 10 characters a page (かな, カナ, 3 pages of name
+shown with ＿ for the free places, the fixed family names 結城 / 早瀬 grey before them) over the register dimmed by `DIM_MENU`: 8 rows of 10 characters a page (かな, カナ, 3 pages of name
 kanji, `NameGrid` from build.py `NAME_PAGES` / `NAME_KANJI`) and the commands かな カナ 漢字 けす 決定 (hiragana, katakana, kanji, erase, confirm).  Arrows move
 (wrapping), A types / runs the command, B deletes the last character (on an empty name: the first name again, or
 back to the register with the names as they were, `names_old`), L / R change the page, START decides.  The names are checked at power-on and at a bookmark load

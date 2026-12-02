@@ -359,7 +359,6 @@ NameConfirm:
 ; to the title), L / R change the page, START decides.  Carry set: back to the title.
 NE_FAMILY_X = TX0 + GLYPH_W + 4 * GLYPH_W + 10       ; the fixed family names (結城, 早瀬), after the cursor and ヒロイン
 NE_NAME_X  = NE_FAMILY_X + 2 * GLYPH_W + 6     ; the names (aligned)
-NE_NOTE_X  = NE_NAME_X + NAME_MAX * GLYPH_W + 4 ; （名前）: it ends 2 px inside the bitmap
 NE_GRID    = 3                          ; first page line of the characters
 NE_CMDS    = NE_GRID + NAME_ROWS        ; the command line
 NE_CELL    = 21                         ; px per character cell (cursor, then the character at +9)
@@ -821,7 +820,7 @@ NeDrawAll:
     sta g_x
     lda #.loword(Str_name_heroine)
     jsr PrintRom
-    lda #3                      ; grey: the fixed family names, （名前）
+    lda #3                      ; grey: the fixed family names
     sta g_col
     lda #0
     jsr LineY
@@ -834,18 +833,6 @@ NeDrawAll:
     lda #NE_FAMILY_X
     sta g_x
     lda #.loword(Str_name_heroine_family)
-    jsr PrintRom
-    lda #0
-    jsr LineY
-    lda #NE_NOTE_X
-    sta g_x
-    lda #.loword(Str_name_note)
-    jsr PrintRom
-    lda #1
-    jsr LineY
-    lda #NE_NOTE_X
-    sta g_x
-    lda #.loword(Str_name_note)
     jsr PrintRom
     lda #1
     sta g_col
