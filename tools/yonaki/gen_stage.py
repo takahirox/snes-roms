@@ -2,7 +2,8 @@
 
 For every entry of assets/yonaki/stage.json (bg/character/position) that has no picture yet, runs `codex exec`
 in a read-only sandbox with the background photo attached; the model edits the photo to hold the person in a
-fitting pose, painted flat magenta.  The newest PNG it reports is copied to
+fitting pose, painted flat magenta.  An entry with "two": true adds two people (the narrator beside someone, or
+two who belong together) from the _common_two text; it is one silhouette.  The newest PNG it reports is copied to
 assets/yonaki/src/stage/<bg>__<character>__<position>.png and the prompt is recorded in assets/yonaki/ART.json.
 tools/yonaki/pictures.py (staged_silhouette) cuts the magenta out as the mask.
 
@@ -26,8 +27,8 @@ def prompts():
     s = json.loads(STAGE.read_text())
     for key, e in s['stage'].items():
         bg, who, pos = key.split('/')
-        text = s['_common'].format(who=e.get('who', s['_who'][who]), pose=e['pose'],
-                                   where=e.get('where', s['_where'][pos]))
+        text = s['_common_two' if e.get('two') else '_common'].format(
+            who=e.get('who', s['_who'].get(who)), pose=e['pose'], where=e.get('where', s['_where'][pos]))
         yield key, bg, text
 
 

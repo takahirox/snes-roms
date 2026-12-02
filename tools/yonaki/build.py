@@ -263,6 +263,10 @@ class Builder:
         self.stage_files = {p.stem.replace('__', '/') for p in (ROOT / 'assets/yonaki/src/stage').glob('*.png')}
         return prompts
 
+    def staged_names(self):
+        """Characters with a staged picture; a pair or a variant for one moment has no standing figure."""
+        return {f.split('/')[1] for f in self.stage_files}
+
     def run(self):
         d = self.diag
         OUT.mkdir(parents=True, exist_ok=True)
@@ -279,9 +283,10 @@ class Builder:
                 d.err(f'endings.txt:{e["line"]}', f'ending title too wide (max {168 // sc.GLYPH} full-width characters)')
         self.prog = sc.parse(self.scn, self.endings, self.font, d)
         prompts = self.load_assets()
-        self.assets = dict(bg=set(prompts['bg']), sil=set(prompts['sil']), bgm=set(self.audio['songs']),
+        staged = self.staged_names()
+        self.assets = dict(bg=set(prompts['bg']), sil=set(prompts['sil']) | staged, bgm=set(self.audio['songs']),
                            se=set(self.audio['sfx']), amb=set(self.audio['amb']),
-                           bg_files=self.bg_files, sil_files=self.sil_files,
+                           bg_files=self.bg_files, sil_files=self.sil_files | staged,
                            allow_missing_art=self.args.allow_missing_art,
                            unknown_sound_error=self.args.unknown_sound_error)
         self.reached = sc.check(self.prog, self.endings, d, self.assets)
@@ -385,6 +390,8 @@ class Builder:
             elif bgs:
                 self.diag.note(where, f'silhouette {op[2]} over more than one background {sorted(bgs)} '
                                       f'(standing figure)')
+            if not n.startswith('stage:') and n not in self.sil_files and n in self.staged_names():
+                self.diag.err(where, f'{n} is only staged and has no staged picture on this background')
             self.op_sil[i] = n
             if n not in names:
                 names.append(n)

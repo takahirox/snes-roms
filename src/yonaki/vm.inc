@@ -104,7 +104,7 @@ EnsureVisible:
 
 ; ---------------------------------------------------------------- text
 ; TEXT id16 lines8 [16 counts] <string>: page break if it does not fit, typewriter, wait mark, read mark.
-; lines8: the lines of the first page, | $80 shown at once, | $40 the count depends on the names' lengths
+; lines8: the lines of the first page, | $40 the count depends on the names' lengths
 ; (16 counts follow, one per NameIndex).
 
 ; vp at the 16 counts -> A = the count of the names' lengths; vp after them

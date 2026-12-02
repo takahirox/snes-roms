@@ -29,24 +29,18 @@
   "sumiko10": "a small Japanese girl of about 10 with a short bob haircut, a pinafore dress and a school randoseru backpack on her back",
   "keichan": "a small Japanese boy of about 7 with a close-cropped haircut, in shorts, a sweater and knee socks",
   "haha": "a Japanese woman of about 38 in a 1960s kappogi apron over a plain kimono, her hair tied back",
-  "oodanna": "an old Japanese innkeeper of about 65, thin and stern, in a kimono with a haori jacket"
+  "oodanna": "an old Japanese innkeeper of about 65, thin and stern, in a kimono with a haori jacket",
+  "boku": "a young Japanese man of about 24 with short hair, in a casual jacket and trousers"
  },
  "stage": {
   "annex/chihiro/c": {
    "pose": "standing in the covered walkway in the middle ground, holding a flashlight, facing the detached room"
   },
   "annex/shiga/c": {
-   "pose": "standing at the sliding door of the detached room, leaning on his cane, turning back toward the viewer"
-  },
-  "annex_room/chihiro/c": {
-   "pose": "kneeling upright (seiza) on the tatami on the near side of the low desk, her whole body visible as one connected shape, head bowed, looking down at the papers on the desk"
+   "pose": "standing at the sliding door of the detached room, leaning on his cane, his whole body and face turned back toward the viewer (a front view, not a profile)"
   },
   "bridge_walk/chihiro/c": {
    "pose": "standing safely on the wet road surface of the bridge deck a few steps ahead of the viewer, on the near (road) side of the left railing and never beyond it: her feet are clearly on the deck in front of the railing, the railing is beside and behind her, and nothing hides her legs. She is turned toward the valley, holding a camera up to her face and photographing the river over the top of the railing. The whole figure about half the image height"
-  },
-  "bus/chihiro/c": {
-   "pose": "sitting in the nearest seat across the aisle, close to the camera, seen from the side, a camera bag on her lap; only her head, shoulders and upper body show above the seat backs in front of her",
-   "where": "in the right half of the image, the whole person between 55% and 95% of the image width"
   },
   "bus/driver/c": {
    "pose": "sitting in the driver's seat seen from behind, small in the distance: only his head with the cap and his shoulders show above the driver's seat back. Japanese buses are right-hand drive: the driver's seat and the steering wheel are at the front RIGHT corner of the bus, in front of the right-hand row of seats, under the right half of the windshield, not in the middle and not on the left",
@@ -56,7 +50,7 @@
    "pose": "standing in the aisle near the open front door, close to the viewer and facing the viewer, a camera bag on her shoulder, seen from the waist up; the seat backs in the foreground hide her lower body"
   },
   "cellar/gondo2/c": {
-   "pose": "standing at the foot of the stone steps close to the viewer, looming large and filling most of the image height"
+   "pose": "standing very close in front of the viewer, seen from slightly below, looming and filling most of the image height, a kerosene lamp in one hand and a thick log of firewood raised in the other"
   },
   "corridor/chihiro/l": {
    "pose": "standing in the corridor in the middle ground, looking along the corridor"
@@ -64,38 +58,24 @@
   "corridor/chihiro2/c": {
    "pose": "standing in the middle of the corridor in the middle ground, photographing down the corridor"
   },
-  "corridor/emi/r": {
-   "pose": "standing in the corridor in the middle ground, shrinking back with her arms wrapped around herself"
-  },
-  "corridor/ryo/l": {
-   "pose": "standing in the corridor in the middle ground, one hand reaching to his right as if supporting someone's arm"
-  },
   "corridor/sayo/c": {
-   "pose": "walking ahead along the corridor away from the viewer, seen from behind, in the middle ground"
+   "pose": "walking ahead along the corridor away from the viewer, a few steps ahead, seen from behind (her back toward the viewer), in the middle ground"
   },
   "corridor/sayo/r": {
    "pose": "standing in the corridor in the middle ground, turned toward the viewer, hands folded in front"
   },
   "corridor_dark/chihiro/c": {
-   "pose": "standing in the dark corridor in the middle ground, leaning with her back against the wall"
+   "pose": "standing in the dark corridor in the middle ground, leaning with her back against the wall, her face turned toward the viewer"
   },
   "corridor_dark/chizuru/c": {
    "pose": "standing in the dark corridor in the middle ground, facing the viewer, holding a small candle stand in front of her"
   },
-  "corridor_dark/shiga/c": {
-   "pose": "standing in the dark corridor in the middle ground, stopped and turned toward the viewer, leaning on his cane"
-  },
   "corridor_dark/sumiko2/c": {
    "pose": "standing far down the dark corridor, small in the distance, facing the viewer, holding a candle in front of her with both hands, ghostly and still"
   },
-  "dawn/chihiro/c": {
-   "pose": "standing in the near foreground at the bottom of the image, seen from behind from the waist up, looking out over the valley"
-  },
   "dining/chihiro/c": {
-   "pose": "sitting formally behind a dinner tray in the middle ground, loading film into a camera"
-  },
-  "dining/emi/r": {
-   "pose": "sitting formally behind a dinner tray in the middle ground, head lowered, shoulders hunched"
+   "pose": "sitting at a dinner tray two places to the left of the viewer, beyond the neighbouring seat, seen from the side, loading film into a camera",
+   "where": "in the left part of the image, the whole person between 12% and 40% of the image width"
   },
   "dining/keisuke/c": {
    "pose": "standing at the far end of the hall in the middle ground, facing the guests, making an announcement"
@@ -103,23 +83,16 @@
   "dining/kugayama/c": {
    "pose": "sitting cross-legged behind a dinner tray at the head of the hall, holding a sake cup, chin raised arrogantly"
   },
-  "dining/kugayama/r": {
-   "pose": "sitting cross-legged behind a dinner tray, holding a sake cup, chin raised arrogantly"
-  },
-  "dining/ryo/l": {
-   "pose": "sitting formally behind a dinner tray in the middle ground, glancing to his right"
-  },
-  "dining/sayo/l": {
-   "pose": "kneeling beside a dinner tray, offering a sake flask with both hands toward the right"
-  },
   "dining/shiga/c": {
-   "pose": "sitting behind a dinner tray in the middle ground, his cane beside him, talking"
+   "pose": "sitting right beside the viewer at the neighbouring dinner tray, very close, seen in profile, his face turned toward the viewer as he talks, his cane leaning beside him; only his upper body shows above the trays",
+   "where": "at the left edge of the image, the whole person between 0% and 35% of the image width"
   },
   "dining/shino/c": {
    "pose": "kneeling formally at the far end of the hall in the middle ground, bowing slightly with her hands on the tatami"
   },
   "dining/sumiko/c": {
-   "pose": "sitting formally behind a dinner tray in the middle ground, holding a small plate and gazing at it"
+   "pose": "sitting alone behind her own dinner tray near the windows on the left side of the hall, in the middle distance, seen from the side, holding a small plate and gazing at it; do not make her large",
+   "where": "in the left part of the image, the whole person between 15% and 40% of the image width"
   },
   "edo_bath/chizuru/c": {
    "pose": "standing beside the wooden tub in the middle ground, facing the viewer"
@@ -149,16 +122,16 @@
    "pose": "standing on the wooden floor in the middle ground, holding a round tray against her chest"
   },
   "genkan/sayo/r": {
-   "pose": "kneeling on the raised wooden floor at the edge of the step, setting out slippers, facing the viewer"
+   "pose": "kneeling on the raised wooden floor at the edge of the step close to the viewer, facing the viewer, setting out a pair of slippers, smiling"
   },
   "genkan/shino/c": {
-   "pose": "standing on the raised wooden floor in the near middle ground in front of the reception counter, very upright, hands folded in front, the whole figure visible"
+   "pose": "standing on the raised wooden floor right beside the reception counter, close to the viewer, very upright, hands folded in front, facing the viewer"
   },
   "genkan/shino/l": {
    "pose": "kneeling formally on the raised wooden floor at the edge of the step, bowing in welcome"
   },
   "genkan/shino/r": {
-   "pose": "sitting formally (seiza) on the raised wooden floor in the near middle ground, very upright, hands on her lap"
+   "pose": "sitting formally (seiza) on the raised wooden floor in the near middle ground, very upright, hands on her lap, her body and face turned to the left toward a camera on a tripod"
   },
   "inn_dawn/chihiro/c": {
    "pose": "running toward the viewer along the path in the middle ground"
@@ -168,9 +141,6 @@
   },
   "inn_dawn/sumiko/c": {
    "pose": "standing still in the middle ground, facing the viewer, arms at her sides"
-  },
-  "inn_dusk/gondo/c": {
-   "pose": "standing on the stone path in front of the entrance, arms crossed"
   },
   "inn_dusk/shino/c": {
    "pose": "standing on the stone path at the entrance holding an open Japanese umbrella, bowing slightly in welcome"
@@ -182,7 +152,7 @@
    "pose": "standing behind the counter in the middle ground, working at a cutting board, head down; the counter hides his lower body"
   },
   "kitchen/sayo/c": {
-   "pose": "standing in the foreground, holding a tray, leaning back in surprise"
+   "pose": "standing very close in front of the viewer, almost bumping into the viewer, facing the viewer, holding a round tray with both hands, leaning back in surprise; her upper body fills much of the image height"
   },
   "lobby/emi/r": {
    "pose": "sitting on the floor in the middle ground near the hearth, wrapped in a blanket"
@@ -203,21 +173,13 @@
    "pose": "sitting by the hearth in the middle ground, his cane beside him, looking into the fire"
   },
   "lobby/sumiko/c": {
-   "pose": "sitting on the floor in the far corner of the room, hugging her knees"
+   "pose": "sitting on the floor in the far corner of the room, far from the hearth, small in the distance, hugging her knees"
   },
   "lobby_dark/chihiro/c": {
    "pose": "sitting on the floor near the hearth in the middle ground, facing the viewer, a camera on her lap"
   },
-  "lobby_dark/chihiro/l": {
-   "pose": "sitting on the floor at the left side of the room, facing right",
-   "where": "entirely inside the left third of the image: no part of the person, arms and held objects included, may reach further right than 33% of the image width"
-  },
   "lobby_dark/chizuru/c": {
-   "pose": "standing near the viewer in the foreground, facing the viewer, hands folded in front"
-  },
-  "lobby_dark/emi/r": {
-   "pose": "sitting on the floor with a blanket over her shoulders, hugging her knees, facing left",
-   "where": "entirely inside the right third of the image: no part of the person, arms and held objects included, may reach further left than 66% of the image width"
+   "pose": "standing very close to the viewer, facing the viewer, her upper body filling most of the image height, hands folded in front"
   },
   "lobby_dark/gondo/c": {
    "pose": "sitting cross-legged on the far side of the hearth, arms folded"
@@ -226,7 +188,7 @@
    "pose": "standing in the middle ground holding a kerosene lamp at his side"
   },
   "lobby_dark/keisuke/c": {
-   "pose": "kneeling on the floor near the hearth, leaning forward, speaking"
+   "pose": "kneeling on the floor near the hearth, leaning forward, facing the viewer, speaking to the viewer"
   },
   "lobby_dark/keisuke/l": {
    "pose": "standing in the middle ground holding a flashlight"
@@ -238,11 +200,8 @@
   "lobby_dark/ryo/c": {
    "pose": "standing up in the middle ground, fists clenched"
   },
-  "lobby_dark/ryo/l": {
-   "pose": "sitting on the floor wrapped in a blanket, leaning to the right"
-  },
   "lobby_dark/sayo/c": {
-   "pose": "sitting on the floor in the middle ground, both hands covering her face"
+   "pose": "sitting on the floor in the middle ground, hands clasped in her lap, shoulders hunched, frightened, her face turned toward the viewer"
   },
   "lobby_dark/sayo/r": {
    "pose": "sitting formally on the floor, leaning forward a little, one hand raised timidly"
@@ -258,17 +217,14 @@
    "where": "entirely inside the left third of the image: no part of the person, arms and held objects included, may reach further right than 33% of the image width"
   },
   "lobby_dark/sumiko/c": {
-   "pose": "sitting on the floor in the corner of the room, hugging her knees"
-  },
-  "office_tokyo/chihiro/c": {
-   "pose": "standing beside a desk in the middle ground, holding two cans of coffee"
+   "pose": "sitting on the floor in the far corner of the room, away from the hearth, hugging her knees, head lowered"
   },
   "office_tokyo/chihiro/r": {
    "pose": "sitting on the edge of a desk, facing left"
   },
   "office_tokyo/keisuke/c": {
-   "who": "a stocky middle-aged Japanese magazine editor in shirt sleeves",
-   "pose": "standing behind a desk at the back, hands on his hips, shouting"
+   "pose": "standing behind a desk at the back, hands on his hips, facing the viewer, shouting at the viewer",
+   "who": "a stocky middle-aged Japanese magazine editor in shirt sleeves"
   },
   "office_tokyo/shino/l": {
    "pose": "standing in the middle ground, facing right, holding a letter"
@@ -280,13 +236,14 @@
    "pose": "standing in the middle ground, facing right"
   },
   "oldbath_ext/sumiko/r": {
-   "pose": "standing still in the middle ground, facing the viewer, arms at her sides"
+   "pose": "standing still some distance away at the far end of the path on the left, her face turned up toward the bell under the eaves",
+   "where": "in the left part of the image, the whole person between 5% and 35% of the image width"
   },
   "oldbath_ext/sumiko2/c": {
    "pose": "standing on a stone base under the bell at the eaves, stretching up on tiptoe, one hand raised high holding the end of a broken bell rope"
   },
   "oldbath_night/gondo/c": {
-   "pose": "standing in the steam beside the tub in the middle ground, looking down at the water, holding a lamp at his side, half turned away from the viewer"
+   "pose": "standing waist-deep in the middle of the steaming tub, seen from behind, wading away from the viewer; the water and the tub hide his lower body"
   },
   "oldbath_night/kugayama/c": {
    "who": "a tall young Japanese man of about 22 in a yukata",
@@ -299,20 +256,8 @@
   "room/chihiro/c": {
    "pose": "standing in the middle ground in a yukata, holding two cans of beer"
   },
-  "stairs/kugayama/c": {
-   "pose": "standing unsteadily halfway down the steps, drunk, his yukata loose"
-  },
-  "storeroom/chihiro/c": {
-   "pose": "standing in the foreground, leaning in as if looking over someone's shoulder"
-  },
   "storeroom/chihiro2/c": {
    "pose": "standing in the middle ground, photographing the shelves"
-  },
-  "storeroom/sayo/c": {
-   "pose": "standing in the middle ground near the shelves, leaning forward, whispering"
-  },
-  "watari/chizuru/c": {
-   "pose": "standing in the covered walkway in the middle ground, facing the viewer, hands folded in front"
   },
   "inn_dusk/gondo_y/c": {
    "pose": "standing on the stone path in front of the entrance, half turned toward the viewer, a cloth bundle hanging from one hand"
@@ -327,7 +272,7 @@
    "pose": "standing behind the reception counter in the middle ground, smiling, hands folded; the counter hides her lower body"
   },
   "lobby/shino_y/c": {
-   "pose": "standing beside the sunken hearth in the middle ground, looking down kindly toward the viewer"
+   "pose": "standing right next to the viewer, who sits on the floor, so close that she fills most of the image height with her head near the top edge, facing the viewer and looking down kindly, holding two teacups in front of her"
   },
   "office/oodanna/c": {
    "pose": "sitting on the chair at the desk, bent over an open notebook, writing with a pen, seen from the side; the desk hides his legs"
@@ -336,32 +281,205 @@
    "pose": "standing in the entrance hall bowing deeply toward the left, hands on his knees"
   },
   "garden/keichan/c": {
-   "pose": "standing on the wet stone path in the middle ground, looking up at the viewer with a mischievous grin, hands behind his back"
+   "pose": "standing right in front of the viewer, so close that his head and shoulders are large in the lower half of the image, tilting his head back to look up at the viewer with a mischievous grin, one hand reaching up toward the viewer"
   },
   "dining/keichan/l": {
    "pose": "running across the tatami room, small, arms swinging, in the middle ground"
-  },
-  "dining/tatsuya/c": {
-   "pose": "sitting cross-legged at the low table, leaning back on one arm, holding a sake cup, the yukata loose; the table hides his legs"
-  },
-  "oldbath_ext/sumiko10/r": {
-   "pose": "standing on tiptoe on a stone step under the eaves, both hands reaching up to pull a rope, seen from the side"
   },
   "corridor/sumiko10/c": {
    "pose": "sitting on the wooden floor of the corridor with her knees drawn up, a notebook on her knees, the randoseru beside her"
   },
   "inn_dawn/sumiko10/c": {
-   "pose": "running along the wet stone path toward the viewer mid-stride, both legs clearly visible, a randoseru on her back, one arm raised high waving"
+   "pose": "running along the wet stone path toward the viewer mid-stride, her face and the front of her body toward the viewer, one arm raised high waving, the shoulder straps of a randoseru on her shoulders"
   },
   "cz_home/haha/c": {
    "pose": "standing behind the low round table in the middle ground, setting down a rice bowl with both hands, face turned toward the viewer"
   },
   "lobby_dark/shino/r": {
-   "pose": "standing very upright in the near middle ground, facing the viewer, hands folded in front of her, having just risen from the floor",
-   "where": "in the near middle ground, slightly right of the center of the image"
+   "pose": "standing right in front of the viewer, very close, facing the viewer, looking straight into the viewer's eyes, hands folded in front; her upper body fills much of the image height",
+   "where": "slightly right of the centre of the image"
   },
-  "room/chihiro/l": {
-   "pose": "standing by the window, leaning one shoulder against the window frame, arms folded, head lowered, tired"
+  "lobby_dark/sayo_cry/c": {
+   "pose": "sitting on the floor in the middle ground, both hands covering her face",
+   "who": "a young Japanese woman of about 19 in a ryokan maid's kimono with an apron and a high ponytail"
+  },
+  "bus/chihiro_boku/c": {
+   "two": true,
+   "who": "a young Japanese man of about 24 with short hair, in a casual jacket and trousers (sitting by the window), and a Japanese woman of about 30 with short bob hair, a loose jacket and slim trousers, a camera hanging from a shoulder strap (sitting on the aisle side next to him)",
+   "pose": "the two sit side by side in the double seat directly in front of the viewer on the right-hand side of the bus, the very next row, so close that their heads and shoulders are large; seen from behind and a little from the side; the woman has turned her head toward the man so her face shows in profile; only their heads, shoulders and upper bodies show above the seat back",
+   "where": "in the right half of the image, both people together between 45% and 95% of the image width, the tops of their heads at about 35% of the image height"
+  },
+  "office_tokyo/chihiro_boku/c": {
+   "two": true,
+   "who": "a young Japanese man of about 24 with short hair, in a casual jacket and trousers, and a Japanese woman of about 30 with short bob hair, a loose jacket and slim trousers, a camera hanging from a shoulder strap",
+   "pose": "the man sits in the office chair at the desk in the near foreground, seen from behind, facing the computer monitor; the woman stands right beside his desk, just to the left of the monitor, facing him, holding two cans of coffee",
+   "where": "the man in the lower left foreground on the chair, the woman just beyond him beside the desk; both together between 8% and 60% of the image width"
+  },
+  "storeroom/chihiro_boku/c": {
+   "two": true,
+   "who": "a young Japanese man of about 24 with short hair, in a casual jacket and trousers, and a Japanese woman of about 30 with short bob hair, a loose jacket and slim trousers, a camera hanging from a shoulder strap",
+   "pose": "the man stands in the near middle ground facing the shelves, seen from behind at a three-quarter angle, holding an open old ledger in both hands; the woman stands just behind his left shoulder, leaning in and looking down over his shoulder at the ledger"
+  },
+  "storeroom/sayo_boku/c": {
+   "two": true,
+   "who": "a young Japanese woman of about 19 in a ryokan maid's kimono with an apron and a high ponytail, and a young Japanese man of about 24 with short hair, in a casual jacket and trousers",
+   "pose": "the maid stands close to the man near the shelves, leaning toward him with one hand cupped beside her mouth, whispering; the man stands facing her in profile, bending his head down to listen"
+  },
+  "annex_room/chihiro_boku/c": {
+   "two": true,
+   "who": "a young Japanese man of about 24 with short hair, in a casual jacket and trousers, and a Japanese woman of about 30 with short bob hair, a loose jacket and slim trousers, a camera hanging from a shoulder strap",
+   "pose": "both kneel upright (seiza) side by side on the tatami on the near side of the low desk, seen from behind at a slight angle, their heads bent together over the same open notebook on the desk; the man holds a flashlight pointed at the page"
+  },
+  "corridor_dark/shiga_boku/c": {
+   "two": true,
+   "who": "a young Japanese man of about 24 with short hair, in a casual jacket and trousers, and a thin old Japanese man in his seventies with round glasses, a cardigan and a walking cane",
+   "pose": "the two walk side by side along the dark corridor a few steps ahead of the viewer, seen from behind and a little from the side; the young man holds a flashlight lighting the floor ahead; the old man leans on his cane and turns his face toward the young man, talking"
+  },
+  "lobby_dark/chihiro_boku/l": {
+   "two": true,
+   "who": "a Japanese woman of about 30 with short bob hair, a loose jacket and slim trousers, a camera hanging from a shoulder strap, and a young Japanese man of about 24 with short hair, in a casual jacket and trousers",
+   "pose": "the two sit side by side on the floor at the left side of the room, facing right toward the hearth, close together, shoulders almost touching, seen from the side",
+   "where": "in the left part of the image, both people together between 3% and 45% of the image width"
+  },
+  "dawn/chihiro_boku/c": {
+   "two": true,
+   "who": "a Japanese woman of about 30 with short bob hair, a loose jacket and slim trousers, a camera hanging from a shoulder strap, and a young Japanese man of about 24 with short hair, in a casual jacket and trousers",
+   "pose": "the two stand side by side in the near foreground at the bottom of the image, seen from behind from the waist up, looking out over the valley; the man stands to the right of the woman"
+  },
+  "dining/tatsuya_chizuru/c": {
+   "two": true,
+   "who": "a tall slim young Japanese man of about 22 with longish 1960s hair, in a loose yukata robe, and a Japanese girl of about 17 in a 1960s ryokan maid's kimono with an apron, her hair tied back",
+   "pose": "the young man sits cross-legged at a dinner tray in the middle ground, leaning back on one arm, a sake cup in that hand; with his other hand he holds the sleeve of the girl, who kneels beside his tray holding a serving tray and leans away from him"
+  },
+  "oldbath_ext_old/sumiko10_chizuru/r": {
+   "two": true,
+   "who": "a small Japanese girl of about 10 with a short bob haircut, a pinafore dress and a school randoseru backpack on her back, and a Japanese girl of about 17 in a 1960s ryokan maid's kimono with an apron, her hair tied back",
+   "pose": "the small girl stands on tiptoe on the stone step under the eaves, both hands reaching up to pull the bell rope, seen from the side; the teenage girl in the maid's kimono has just come out of the bathhouse door and stands on the step at the right, facing the small girl, scolding her",
+   "where": "in the right part of the image, both people together between 45% and 95% of the image width"
+  },
+  "inn_dusk/gondo_y_chizuru/c": {
+   "two": true,
+   "who": "a sturdy Japanese man of about 36 with short cropped hair, in a cook's white coat with a tied headband, and a Japanese girl of about 17 in a 1960s ryokan maid's kimono with an apron, her hair tied back",
+   "pose": "the man and the teenage girl stand side by side on the stone path in front of the entrance, seen from behind and a little from the side, looking out toward the mountains; the man holds a cigarette in one hand; the girl stands at his left"
+  },
+  "dining/kugayama_sayo/c": {
+   "two": true,
+   "who": "a heavy-set Japanese man in his late forties in a loose yukata robe, and a young Japanese woman of about 19 in a ryokan maid's kimono with an apron and a high ponytail",
+   "pose": "at the head seat at the far end of the hall, small in the distance: the heavy-set man sits cross-legged behind his own dinner tray, chin raised; the young maid kneels beside his tray, setting a sake flask down on it with both hands",
+   "where": "far down the hall near the horizontal centre, both people together between 35% and 65% of the image width"
+  },
+  "dining/kugayama_keisuke/c": {
+   "two": true,
+   "who": "a heavy-set Japanese man in his late forties in a loose yukata robe, and a Japanese man in his early thirties wearing a happi coat over a sweater and trousers",
+   "pose": "the heavy-set man, very drunk, has one arm over the shoulders of the man in the happi coat, who holds him up; the two walk unsteadily between the trays toward the right side of the hall, in the middle ground"
+  },
+  "dining/ryo_emi/r": {
+   "two": true,
+   "who": "a slim young Japanese man of about 28 with tidy hair, in a sweater and slacks, and a young Japanese woman of about 26 with long hair, a cardigan and a long skirt",
+   "pose": "the young couple sit close together side by side behind their own dinner trays across the aisle on the right side of the hall, in the middle distance, shoulders touching, seen from the side; the woman keeps her head lowered; the man's hand reaches toward hers below the trays",
+   "where": "in the right part of the image, both people together between 55% and 95% of the image width"
+  },
+  "lobby_dark/ryo_emi/l": {
+   "two": true,
+   "who": "a slim young Japanese man of about 28 with tidy hair, in a sweater and slacks, and a young Japanese woman of about 26 with long hair, a cardigan and a long skirt",
+   "pose": "the young couple sit close together on the floor at the left side of the room, wrapped in one blanket, facing right, the woman leaning against the man's shoulder, his arm around her",
+   "where": "in the left part of the image, both people together between 3% and 40% of the image width"
+  },
+  "lobby_dark/ryo_emi_close/l": {
+   "two": true,
+   "who": "a slim young Japanese man of about 28 with tidy hair, in a sweater and slacks, and a young Japanese woman of about 26 with long hair, a cardigan and a long skirt",
+   "pose": "the young man is right in front of the viewer, his upper body and angry face filling most of the image height, both fists gripping at the viewer's collar near the bottom edge of the image (gripping, not clawing); the young woman, smaller, at his side, clings to his arm with both hands, pulling him back",
+   "where": "left of the centre, both people together between 10% and 75% of the image width"
+  },
+  "stairs/ryo_emi/c": {
+   "two": true,
+   "who": "a slim young Japanese man of about 28 with tidy hair, in a sweater and slacks, and a young Japanese woman of about 26 with long hair, a cardigan and a long skirt",
+   "pose": "the young couple are coming down the stairs toward the viewer, a few steps above the viewer: the man on the left supports the woman's arm with one hand; the woman beside him keeps her head bowed, her long hair hiding her face"
+  },
+  "watari_moon/chizuru/c": {
+   "pose": "standing in the walkway a few steps ahead of the viewer, half turned away, holding a small candle stand, gazing toward the far end of the walkway"
+  },
+  "corridor/chihiro/r": {
+   "pose": "leaning one shoulder against the window frame on the right side of the corridor, arms folded, head lowered, tired"
+  },
+  "corridor/kugayama/c": {
+   "pose": "standing very close in front of the viewer, having just stepped out of a sliding door in the left wall, drunk, his yukata hanging open, looming over the viewer and looking down"
+  },
+  "corridor/sayo_close/c": {
+   "who": "a young Japanese woman of about 19 in a ryokan maid's kimono with an apron and a high ponytail",
+   "pose": "standing close in front of the viewer, leaning in, one hand beside her mouth, whispering, facing the viewer"
+  },
+  "cz_home/haha_side/c": {
+   "who": "a Japanese woman of about 38 in a 1960s kappogi apron over a plain kimono, her hair tied back",
+   "pose": "sitting right beside the viewer, very close, turned toward the viewer, one hand reaching out toward the viewer's head",
+   "where": "at the left edge of the image, the whole person between 0% and 35% of the image width"
+  },
+  "genkan/shino_y_near/c": {
+   "who": "a slender Japanese woman of about 33 in a kimono, her hair in a neat bun, standing very upright",
+   "pose": "standing behind the reception counter, leaning a little over it toward the viewer, who stands right at the counter, so close that her upper body is large; facing the viewer, looking straight into the viewer's eyes; the counter hides her lower body",
+   "where": "in the right part of the image behind the counter, the whole person between 45% and 90% of the image width"
+  },
+  "lobby_dark/chihiro_side/c": {
+   "who": "a Japanese woman of about 30 with short bob hair, a loose jacket and slim trousers, a camera hanging from a shoulder strap",
+   "pose": "sitting on the floor right beside the viewer, very close, in profile, leaning toward the viewer and looking down at the viewer's notebook; her upper body fills much of the image height",
+   "where": "at the right edge of the image, the whole person between 60% and 100% of the image width"
+  },
+  "edo_bath/oyura_near/c": {
+   "who": "a Japanese girl of about 16 in an Edo-period kimono with long loose hair falling forward over her face",
+   "pose": "standing waist-deep in the tub very close in front of the viewer, one pale hand reaching out toward the viewer, her long hair parting from her face; the water and the tub hide her lower body"
+  },
+  "edo_bath/oyura_face/l": {
+   "who": "a Japanese girl of about 16 in an Edo-period kimono with long loose hair falling forward over her face",
+   "pose": "standing waist-deep at the left side of the tub, head raised, her long hair parted so that her face shows, looking toward the right; the water and the tub hide her lower body"
+  },
+  "edo_bath/kugayama_up/c": {
+   "who": "a heavy-set Japanese man in his late forties in a loose yukata robe",
+   "pose": "sitting hunched on the rim of the tub with his legs in the water, head raised, his face turned straight toward the viewer, staring"
+  },
+  "kamaba/keisuke_door/c": {
+   "who": "a Japanese man in his early thirties wearing a happi coat over a sweater and trousers",
+   "pose": "standing in the near middle ground at the left side of the room as if he has just come in through a doorway, facing the viewer, one hand raised a little as he speaks",
+   "where": "in the left part of the image, the whole person between 5% and 40% of the image width"
+  },
+  "oldbath_night/gondo_door/c": {
+   "who": "a stocky Japanese man in his sixties in a cook's white coat with a tied headband",
+   "pose": "standing still at the far left beside the wooden pillar, as if in the doorway, holding a lamp at his side, looking down toward the tub, his face in shadow",
+   "where": "in the left part of the image, the whole person between 5% and 35% of the image width"
+  },
+  "bus_door/chihiro_out/c": {
+   "who": "a Japanese woman of about 30 with short bob hair, a loose jacket and slim trousers, a camera hanging from a shoulder strap",
+   "pose": "standing outside the bus on the road, seen through the open doorway, below the bus step, looking up at the viewer, a camera bag on her shoulder; the door frame is in front of her and she is clearly outside the bus",
+   "where": "framed by the open doorway on the left of the image, the whole person between 20% and 42% of the image width"
+  },
+  "oldbath_ext/sumiko2_turn/c": {
+   "who": "a Japanese woman with very long straight hair in a long loose yukata",
+   "pose": "standing on the stone base under the bell at the eaves, turned around to face the viewer, one hand just letting go of the end of a broken bell rope"
+  },
+  "corridor_dark/chihiro_run/c": {
+   "who": "a Japanese woman of about 30 with short bob hair, a loose jacket and slim trousers, a camera hanging from a shoulder strap",
+   "pose": "running toward the viewer along the dark corridor, close, her face toward the viewer"
+  },
+  "lobby/shiga_stand/c": {
+   "who": "a thin old Japanese man in his seventies with round glasses, a cardigan and a walking cane",
+   "pose": "standing close to the viewer, facing the viewer, leaning on his cane, pointing with the tip of the cane toward the wall"
+  },
+  "lobby_dark/shiga_stand/c": {
+   "who": "a thin old Japanese man in his seventies with round glasses, a cardigan and a walking cane",
+   "pose": "standing up in the middle ground near the hearth, leaning on his cane"
+  },
+  "lobby_dark/sumiko_up/c": {
+   "who": "a Japanese woman of about 35 with long straight hair down her back, in a long plain dress",
+   "pose": "sitting on the floor in the far corner of the room hugging her knees, head raised, eyes wide, staring straight at the viewer"
+  },
+  "lobby_dark/sumiko_stand/c": {
+   "who": "a Japanese woman of about 35 with long straight hair down her back, in a long plain dress",
+   "pose": "rising slowly to her feet in the middle ground, facing toward the right of the image"
+  },
+  "dining/tatsuya_keichan/c": {
+   "who": "a tall slim young Japanese man of about 22 with longish 1960s hair, in a loose yukata robe, and a small Japanese boy of about 7 with a close-cropped haircut, in shorts, a sweater and knee socks",
+   "pose": "the young man has jumped to his feet in the middle ground, his yukata wet and loose, lifting a small boy off the floor by the collar of his sweater with one hand; the boy's feet dangle",
+   "two": true
   }
- }
+ },
+ "_common_two": "Edit the attached photograph. Keep every part of the photo exactly as it is: the same framing, perspective, lighting, colours and objects; do not redraw, crop, shift or restyle anything. Add exactly two people: {who}. Pose: {pose}. Place them {where}. They are main characters seen up close: put them in the near foreground or the near middle ground, at a natural human size in correct perspective with the floor and furniture. Do not make them small or far away unless the pose says so. Anything in front of them (furniture, seat backs, counters, tub rims, water, railings) must stay in front and hide those parts of them. Paint both people ONLY as completely flat, uniform, pure magenta (#FF00FF) silhouettes (where they overlap they merge into one shape): no shading, texture, outline, glow or soft edge, no shadow or reflection, and no other magenta anywhere in the image. Keep the same image size."
 }
