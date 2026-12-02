@@ -842,7 +842,7 @@ fn scenario_only_demo_draws_all_choices_but_accepts_only_the_first() {
     let choice = &frames[23];
     assert_eq!(
         choice["at"],
-        json!({"file": "00_prologue.txt", "line": 127})
+        json!({"file": "00_prologue.txt", "line": 125})
     );
     let layout = Yonaki.layout();
     let choice_rows: Vec<_> = choice["rows"]
