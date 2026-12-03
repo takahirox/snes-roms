@@ -132,19 +132,23 @@ DMA_BUDGET = 3072               ; bytes per V-blank (4096 in wide photo-row jobs
 JOB_MAX   = 24
 
 ; text layout (bitmap coordinates: x 0-239 = screen 8-247, y 0-191 = screen 16-207)
-GLYPH_W   = 12                  ; advance of a full-width glyph (tools/yonaki/font.py WIDTH; ASCII half)
-GLYPH_H   = 13                  ; rows of a glyph (font.py HEIGHT), its advance width at byte 2 * GLYPH_H
-TX0       = 4                   ; screen x 12 (a story line is 228 px: tools/yonaki/script.py LINE_PX)
+GLYPH_W   = 14                  ; advance of a full-width glyph (tools/yonaki/font.py WIDTH; ASCII half)
+GLYPH_H   = 14                  ; rows of a glyph (font.py HEIGHT), its advance width at byte 2 * GLYPH_H
+TX0       = 8                   ; screen x 16 (a story line is 224 px: tools/yonaki/script.py LINE_PX)
 TY0       = 1                   ; menu line n (LineY) at TY0 + 16 n (screen 17 + 16 n): line 11 ends in the bitmap
-STORY_TOP = 4                   ; the story page's tile row r (RowY) at TY0 + STORY_TOP + 8 r (screen 21 + 8 r): the
-                                ; 8 lines sit 5 px under the photo's top and 6 px over its bottom, each line (with its
-                                ; outline) inside its three tile rows
+STORY_TOP = 11                  ; the story page's y (RowY) is TY0 + STORY_TOP + page px (screen 28 + px): 8 lines
+                                ; with their outline span bitmap rows 11-180, 11 px inside the photo at either end
 MARK_W    = 9                   ; advance of the wait marks (tools/yonaki/build.py MARK_W): one fits after a full line
-LINE_ROWS = 3                   ; a story line is three tile rows (24 px apart, as in a paper novel page)
-LINE_PX   = LINE_ROWS * 8
+LINE_PX   = 22                  ; story lines this far apart (tools/yonaki/script.py PAGE_LINES)
 PAGE_LINES = 8                  ; story lines a page (tools/yonaki/script.py PAGE_LINES)
-PAGE_ROWS = PAGE_LINES * LINE_ROWS
-GAP_ROWS  = 1                   ; an empty script line, and the space between the text and the options
+PAGE_PX   = PAGE_LINES * LINE_PX
+GAP_PX    = 8                   ; an empty script line, and the space between the text and the options
+; An option line is three tile rows, its outlined ink in the first two: the highlight (the map's palette, a tile
+; row at a time) then takes one option and nothing of the text or option next to it.
+OPT_PX    = 24
+OPT_PHASE = (33 - TY0 - STORY_TOP) & 7  ; page px of an option line, mod 8 (its outline starts a tile row)
+OPT_END   = 192 - GLYPH_H - 1 - TY0 - STORY_TOP + OPT_PX  ; options end (page px, OPT_PX after the last line) by this
+                                ; (8 lines from OptStart on an empty page)
 BG_KEEP   = 4                   ; @bg mode: the picture changes under the text (tools/yonaki/build.py BGMODE)
 CHOICE_X  = TX0 + GLYPH_W       ; option letter (cursor at TX0)
 OPT_TEXT_X = CHOICE_X + 16      ; option text (tools/yonaki/script.py CHOICE_PX)
@@ -300,8 +304,8 @@ anim_src:  .res 4              ; the frame to upload
 anim_dirty: .res 2
 anim_cg:   .res 2              ; CGRAM index of the frame's first colour
 ; text page
-page_line: .res 2              ; tile rows used on the story page
-cur_line:  .res 2              ; tile row of the line being typed
+page_line: .res 2              ; px used on the story page (RowY)
+cur_line:  .res 2              ; px down the page of the line being typed
 str_x0:    .res 2
 str_lh:    .res 2              ; PrintStrLH: px between lines
 hl_line:   .res 2              ; highlighted line (palette 1) or $FFFF
@@ -337,7 +341,7 @@ opt_bank:  .res 16
 opt_text:  .res 16             ; text pointer low words (bank = opt_tbank)
 opt_tbank: .res 16
 opt_lines: .res 16
-opt_line:  .res 16             ; first tile row of each option
+opt_line:  .res 16             ; page px of each option
 choice_id: .res 2
 ; pictures and silhouettes
 pic_cur:   .res 2

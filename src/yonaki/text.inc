@@ -54,14 +54,40 @@ LineY:
     sta g_y
     rts
 
-; A = tile row of the story page -> g_y
+; A = px down the story page -> g_y
 RowY:
+    clc
+    adc #TY0+STORY_TOP
+    sta g_y
+    rts
+
+; A = story lines (< 128) -> A = their height, LINE_PX each.  X and Y are kept.
+LinesPx:
+    asl a
+    pha                         ; 2 n
     asl a
     asl a
     asl a
     clc
-    adc #TY0+STORY_TOP
-    sta g_y
+    adc 1,s
+    adc 1,s
+    adc 1,s                     ; 22 n
+    sta 1,s
+    pla
+    rts
+
+; A = px used on the story page -> A = px of the first option line, on the options' tile-row grid (OPT_PHASE):
+; GAP_PX or more under the text, or on an empty page the grid line nearest the top (-3: above the first story
+; line, so that 8 option lines fit)
+OptStart:
+    cmp #0
+    bne :+
+    lda #(OPT_PHASE-8) & $FFFF
+    rts
+:   clc
+    adc #GAP_PX+7-OPT_PHASE
+    and #$FFF8
+    ora #OPT_PHASE
     rts
 
 ; ---------------------------------------------------------------- highlight (BG2 map palette 1)

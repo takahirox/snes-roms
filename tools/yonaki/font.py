@@ -1,20 +1,20 @@
-"""Glyphs of 夜鳴き鐘: M+ BITMAP FONTS 12-dot Gothic (free, assets/mplus), 12 x 13 px full width, 6 px ASCII."""
+"""Glyphs of 夜鳴き鐘: Shinonome 14-dot Gothic (public domain, assets/shinonome), 14 x 14 px full width, 7 px ASCII."""
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-FONT_K = ROOT / 'assets/mplus/mplus_j12r.bdf'
-FONT_A = ROOT / 'assets/mplus/mplus_f12r.bdf'
-WIDTH = 12              # px: the advance of a full-width glyph (ASCII: half)
-HEIGHT = 13             # rows of a glyph
+FONT_K = ROOT / 'assets/shinonome/shnmk14.bdf'
+FONT_A = ROOT / 'assets/shinonome/shnm7x14r.bdf'
+WIDTH = 14              # px: the advance of a full-width glyph (ASCII: half)
+HEIGHT = 14             # rows of a glyph
 
 # characters that the scenario may use but JIS X 0208 spells differently
 MAP = {'—': '―', '–': '―', '～': '〜', '－': '−', '〰': '〜', '･': '・', '･': '・', '　': '　'}
 
 # glyphs drawn here (not in JIS X 0208), WIDTH x HEIGHT, '#' = ink
 CUSTOM = {
-    '▸': ['............', '...#........', '...##.......', '...###......', '...####.....', '...#####....',
-          '...######...', '...#####....', '...####.....', '...###......', '...##.......', '...#........',
-          '............'],
+    '▸': ['..............', '..............', '....#.........', '....##........', '....###.......', '....####......',
+          '....#####.....', '....######....', '....#####.....', '....####......', '....###.......', '....##........',
+          '....#.........', '..............'],
 }
 
 

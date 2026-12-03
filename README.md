@@ -47,6 +47,6 @@ External tools are pinned by version and SHA-256 in `tools/dependencies.json`; n
 | Tests | `tests/adv/` | `tests/yonaki/` |
 | Docs | `docs/adv/` | `docs/yonaki/` |
 
-Text fonts: `assets/shinonome/` (ADV), `assets/mplus/` (Yonaki). Shared: `tools/png_codec.py`, `tools/host_libretro_replay.py` (bsnes replay), `tests/harness.py` (Snes9x driver).
+Shared: `assets/shinonome/` (text font), `tools/png_codec.py`, `tools/host_libretro_replay.py` (bsnes replay), `tests/harness.py` (Snes9x driver).
 
 Sources and licenses of third-party material are listed in [THIRD_PARTY.md](THIRD_PARTY.md).

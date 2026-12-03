@@ -130,16 +130,14 @@ OpText:
     bit #$40
     beq :+
     jsr NameLines
-:   sta t0
-    asl a
-    adc t0                      ; tile rows (lines < 128: the shift leaves C clear)
+:   jsr LinesPx
     sta t0
     inc paragraphs
     lda page_line
     beq :+
     clc
     adc t0
-    cmp #PAGE_ROWS+1
+    cmp #PAGE_PX+1
     bcc :+
     jsr ClearPage
 :   lda redraw
@@ -218,7 +216,7 @@ OpText:
     bne @chunk
     lda cur_line
     clc
-    adc #LINE_ROWS
+    adc #LINE_PX
     sta cur_line
     jsr RowY
     lda #TX0
@@ -249,7 +247,7 @@ OpText:
     sta vp+2
     lda cur_line
     clc
-    adc #LINE_ROWS
+    adc #LINE_PX
     sta page_line
     lda cur_text
     sta last_text
@@ -325,12 +323,10 @@ NextMark:
     cmp #OP_TEXT
     bne @other
     jsr NextLines
-    sta t0
-    asl a
-    adc t0                      ; tile rows
+    jsr LinesPx
     clc
     adc t3
-    cmp #PAGE_ROWS+1
+    cmp #PAGE_PX+1
     bcs @page
     bra @para
 @other:
@@ -339,7 +335,7 @@ NextMark:
     lda t3
     beq @skip1
     clc
-    adc #GAP_ROWS
+    adc #GAP_PX
     sta t3
     bra @skip1
 :   cmp #OP_PAGE
@@ -453,10 +449,10 @@ DrawMark:
 OpBlank:
     lda page_line
     beq :+
-    cmp #PAGE_ROWS
+    cmp #PAGE_PX
     bcs :+
     clc
-    adc #GAP_ROWS
+    adc #GAP_PX
     sta page_line
 :   rts
 
@@ -537,7 +533,7 @@ OpChoice:
     bne :+
     rts                         ; nothing to choose: go on after the op
 :   jsr EnsureVisible
-    ; tile rows needed: every option + the gap after text
+    ; px needed: every option line (the gap after the text: OptStart)
     lda opt_count
     asl a
     sta t1
@@ -551,31 +547,32 @@ OpChoice:
     bne :-
     sta opt_sum
     asl a
-    adc opt_sum                 ; lines * LINE_ROWS
+    adc opt_sum
+    asl a
+    asl a
+    asl a                       ; lines * OPT_PX
     sta opt_sum
     lda page_line
     beq @fits                   ; (the build checks that the options fit an empty page)
+    jsr OptStart
     clc
-    adc #GAP_ROWS
     adc opt_sum
-    cmp #PAGE_ROWS+1
+    cmp #OPT_END+1
     bcc @fits
     jsr ChoicePage
     lda page_line
     beq @fits
+    jsr OptStart
     clc
-    adc #GAP_ROWS
     adc opt_sum
-    cmp #PAGE_ROWS+1
+    cmp #OPT_END+1
     bcc @fits
     jsr ClearPage
 @fits:
     lda page_line
-    beq :+
-    clc
-    adc #GAP_ROWS
+    jsr OptStart
     sta page_line
-:   ; draw the options
+    ; draw the options
     ldx #0
 @draw:
     phx
@@ -601,14 +598,17 @@ OpChoice:
     lda opt_tbank,x
     sta p0+2
     stz g_space
-    lda #LINE_PX
+    lda #OPT_PX
     sta str_lh
     jsr PrintStrLH
     plx
     lda opt_lines,x
     sta t0
     asl a
-    adc t0                      ; tile rows
+    adc t0
+    asl a
+    asl a
+    asl a                       ; lines * OPT_PX
     clc
     adc page_line
     sta page_line
@@ -710,9 +710,15 @@ ShowSel:
     lda opt_lines,x
     sta t0
     asl a
-    adc t0                      ; tile rows
+    adc t0
+    dec a                       ; tile rows: the last line's ink (its gap row stays as it is)
     pha
-    lda opt_line,x              ; (a line's ink stays inside its own three tile rows: yonaki.s STORY_TOP)
+    lda opt_line,x
+    clc
+    adc #TY0+STORY_TOP-1        ; the outline's first row (yonaki.s OPT_PHASE: a tile row's first)
+    lsr a
+    lsr a
+    lsr a
     plx
     jsr HighlightRows
     lda #1

@@ -219,9 +219,8 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
   the reading does not stop. The darkness of `@fx dark` (the bell in the dark) lasts until the next `@bg`.
 - Characters: translucent blue silhouettes without an outline (composited onto the background by the CPU). Ghosts are white; horror scenes can also
   use red.
-- Text: tall 12×13-dot characters across the whole screen, 19 characters a line, 24 dots apart (a novel's page,
-  not a form; the size and density of かまいたちの夜's), at most 8 lines filling the photo with a few dots above and
-  below. The photo keeps one brightness from its fade-in on;
+- Text: 14-dot characters across the whole screen, 16 characters a line, 22 dots apart (a novel's page, not a
+  form), at most 8 lines, 11 dots inside the photo at the top and the bottom. The photo keeps one brightness from its fade-in on;
   the white glyphs read over it by their one-pixel dark outline. Waits for A after each paragraph. When the page is full,
   goes to the next page; `@page` breaks it by hand before a beat (a body, a date, the bell, a cry), so the page turn
   is the reveal.

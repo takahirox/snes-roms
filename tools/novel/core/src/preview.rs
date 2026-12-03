@@ -255,6 +255,15 @@ impl Preview {
         });
     }
 
+    fn option_row(&mut self, format: &dyn Format, x: u16, y: u16, text: &str) {
+        self.frame.rows.push(Row {
+            x,
+            y,
+            width: format.width(text, &self.names),
+            text: format.substitute(text, &self.names),
+        });
+    }
+
     fn draw(&mut self, format: &dyn Format, layout: &Layout, lines: Vec<String>) {
         self.frame.blanked = false;
         if self.height + (lines.len() as u16) * layout.line_height
@@ -282,34 +291,30 @@ impl Preview {
             .map(|option| self.lines(format, &option.text, layout.choice_width))
             .collect();
         let total =
-            (lines.iter().map(Vec::len).sum::<usize>() as u16).saturating_mul(layout.line_height);
-        let needed = total.saturating_add(layout.gap_height);
-        if self.height > 0 && self.height.saturating_add(needed) > layout.choice_height {
+            lines.iter().map(Vec::len).sum::<usize>() as i32 * i32::from(layout.choice_line_height);
+        let end = i32::from(layout.choice_height);
+        if self.height > 0 && option_start(layout, self.height) + total > end {
             let last = std::mem::take(&mut self.last_text);
             self.clear();
-            if inline
-                && (last.len() as u16 * layout.line_height).saturating_add(needed)
-                    <= layout.choice_height
-            {
+            let height = last.len() as u16 * layout.line_height;
+            if inline && option_start(layout, height) + total <= end {
                 self.draw(format, layout, last);
             }
         }
-        let previous = self.height;
-        if previous > 0 {
-            self.height += layout.gap_height;
-        }
+        let mut y = option_start(layout, self.height);
         for (index, lines) in lines.into_iter().enumerate() {
+            let top = (i32::from(layout.text_y) + y) as u16;
             if let Some(letter) = char::from_u32('Ａ' as u32 + index as u32) {
-                self.row(format, layout, layout.choice_letter_x, &letter.to_string());
+                self.option_row(format, layout.choice_letter_x, top, &letter.to_string());
             }
             for line in lines {
-                if self.height < layout.choice_height {
-                    self.row(format, layout, layout.choice_x, &line);
-                    self.height += layout.line_height;
+                if y < end {
+                    let top = (i32::from(layout.text_y) + y) as u16;
+                    self.option_row(format, layout.choice_x, top, &line);
+                    y += i32::from(layout.choice_line_height);
                 }
             }
         }
-        self.height = previous;
 
         // Opening and demo playback confirm the first visible option.
         if self.readonly {
@@ -549,6 +554,16 @@ fn xml(value: &str) -> String {
         .replace('<', "&lt;")
         .replace('>', "&gt;")
         .replace('"', "&quot;")
+}
+
+/// px under `text_y` of the first option line after `height` px of text (yonaki.s OptStart).
+fn option_start(layout: &Layout, height: u16) -> i32 {
+    let phase = i32::from(layout.choice_phase);
+    if height == 0 {
+        return phase - 8;
+    }
+    let below = i32::from(height + layout.gap_height);
+    (below + 7 - phase) / 8 * 8 + phase
 }
 
 pub fn image_type(path: &str) -> Option<&'static str> {

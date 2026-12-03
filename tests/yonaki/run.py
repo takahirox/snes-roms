@@ -613,18 +613,18 @@ def test_names():
 
 
 def test_name_layout():
-    """A line with a name is laid out for the name's length: 千尋さんは、黙って窓の外を見ていた。 is one line with
+    """A line with a name is laid out for the name's length: 千尋さんは、窓の外を見ていた。 is one line with
     the default heroine's name (2 characters) and two with one of 4 (the ROM keeps the breaks of every length)."""
     rec = {}
 
     def lines(g):
         tid = next(int(k) for k, t in g.layout['texts'].items()
-                   if ''.join(ln for page in t['pages'] for ln in page) == '\x04さんは、黙って窓の外を見ていた。')
+                   if ''.join(ln for page in t['pages'] for ln in page) == '\x04さんは、窓の外を見ていた。')
         before = 0
         for _ in range(20):
             g.until(lambda: g.state() == 'WAIT', 3000, 'paragraph')
             if g.w('cur_text') == tid:
-                return (g.w('page_line') - before) // 3
+                return (g.w('page_line') - before) // asm_const('LINE_PX')
             before = g.w('page_line')
             g.tap('A', 1, 3)
         raise AssertionError('the paragraph with the name was not shown')
@@ -666,20 +666,21 @@ def test_choices():
     x = asm_const('TX0') + gw                                          # the option letters (bitmap x)
     bmp = 0x2000                                                       # BMP ($7E2000), 480 bytes a tile row
 
-    def letter(game, row, x0=x, x1=x + gw):                            # ink in the bitmap: an option letter
-        y = top + 8 * row
+    def letter(game, px, x0=x, x1=x + gw):                             # ink in the bitmap: an option letter
+        y = top + px
         return sum(any(game.wram(bmp + (r >> 3) * 480 + c * 16 + (r & 7) * 2, 2))
                    for r in range(y, y + gh) for c in range(x0 >> 3, (x1 >> 3) + 1))
 
-    def line(game, row):                                               # ink across a story line
-        return letter(game, row, 0, 239)
+    def line(game, px):                                                # ink across a story line
+        return letter(game, px, 0, 239)
     g = new('choices', sram=bytes(8192))
     g.new_game()
     marks = []
-    g.observers.append(lambda game: marks.append((game.frame, [letter(game, r) for r in range(22)])))
+    grid = range(((33 - top) & 7) - 8, 192 - gh - top, 8)              # where an option line may start (OPT_PHASE)
+    g.observers.append(lambda game: marks.append((game.frame, {r: letter(game, r) for r in grid})))
     assert g.advance() == 'CHOICE'
     g.observers.pop()
-    rows = [g.w('opt_line', 2 * i) for i in range(g.w('opt_count'))]
+    rows = [(g.w('opt_line', 2 * i) ^ 0x8000) - 0x8000 for i in range(g.w('opt_count'))]       # (signed)
     # the frame each option's letter is drawn: after the last frame its place on the page was empty
     seen = [next(f for f, ink in reversed(marks) if not ink[r]) + 1 for r in rows]
     rec['option_frames'] = [b - a for a, b in zip(seen, seen[1:])]
@@ -710,7 +711,7 @@ def test_choices():
                              if ''.join(ln for page in t['pages'] for ln in page) == text)
             rec['echo_lines'] = len(echo['pages'][0])
             # it opens the page and the game waits on it
-            assert g.w('cur_text') == tid and g.w('page_line') == 3 * rec['echo_lines'] and letter(g, 0), rec
+            assert g.w('cur_text') == tid and g.w('page_line') == asm_const('LINE_PX') * rec['echo_lines'] and letter(g, 0), rec
             # typed: from the page clear (the first glyph comes in the same frame) its first line grows about a
             # glyph a frame until it is whole
             cleared = next(i for i in range(1, len(inks)) if inks[i] < inks[i - 1]) - 1

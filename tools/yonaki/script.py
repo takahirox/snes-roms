@@ -35,10 +35,11 @@ NO_START = set('、。，．・：；？！ー…‥」』）］｝〕〉》】�
                ',.:;?!)]}')
 NO_END = set('「『（［｛〔〈《【([{')
 NO_SPLIT = set('…‥―')          # never break between two of these
-GLYPH = 12                       # px of a full-width character (tools/yonaki/font.py WIDTH; ASCII half)
-LINE_PX = 228                    # 19 full-width characters (from src/yonaki/yonaki.s TX0)
-PAGE_LINES = 8                   # src/yonaki/yonaki.s PAGE_LINES (lines 24 px apart); the options of a choice too
-CHOICE_PX = 192                  # 16 characters after the cursor and the option letter (yonaki.s OPT_TEXT_X)
+GLYPH = 14                       # px of a full-width character (tools/yonaki/font.py WIDTH; ASCII half)
+LINE_PX = 224                    # 16 full-width characters (from src/yonaki/yonaki.s TX0)
+PAGE_LINES = 8                   # src/yonaki/yonaki.s PAGE_LINES (lines 22 px apart)
+OPT_LINES = 8                    # option lines on an empty page (24 px apart: yonaki.s OptStart .. OPT_END)
+CHOICE_PX = 196                  # 14 characters after the cursor and the option letter (yonaki.s OPT_TEXT_X)
 MAX_CHOICES = 8
 # the names the player sets (はじめから): in the script they are written as the default names, which become
 # the control codes $03 / $04; the engine draws the name in their place.  A text with a name is laid out for
@@ -582,8 +583,8 @@ def check(prog, endings, diag, assets):
             targets = [t for _, _, t in op[2]]
             if len(op[2]) > MAX_CHOICES:
                 diag.err(where, f'{len(op[2])} choices (at most {MAX_CHOICES})')
-            if sum(max(map(len, layouts(''.join(t), CHOICE_PX))) for _, t, _ in op[2]) > PAGE_LINES:
-                diag.err(where, f'the options of this choice take more than {PAGE_LINES} lines (longest names)')
+            if sum(max(map(len, layouts(''.join(t), CHOICE_PX))) for _, t, _ in op[2]) > OPT_LINES:
+                diag.err(where, f'the options of this choice take more than {OPT_LINES} lines (longest names)')
             if all(any(c[2] for c in cs) for cs, _, _ in op[2]):
                 diag.warn(where, 'every option of this choice is gated by a global flag')
         for t in targets:
