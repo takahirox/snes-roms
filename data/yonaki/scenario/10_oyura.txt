@@ -89,7 +89,7 @@
 
 *oy_follow
 @bgm oyura
-@bg watari_moon fade
+@bg watari fade
 千鶴さんの手燭の明かりについて、渡り廊下を歩いた。
 雨は降っていなかった。風もなかった。庭は、しんと静まりかえり、空には月さえ出ていた。
 けれど、渡り廊下の向こうの旧湯殿は、夕方に見たものとは、ちがって見えた。
@@ -127,7 +127,7 @@
 
 *oy_kuga
 「久我山さん」
-@sil kugayama_up c white
+@sil kugayama c white
 久我山さんが、ゆっくりと顔を上げた。
 その顔は、湯にふやけて、白くふくれていた。目だけが、ぎょろりと、僕を見た。
 「お前……取材の小僧か。お前も、呼ばれたのか」
@@ -296,7 +296,7 @@
 *oy_return
 @bg edo_bath fade
 @bgm sorrow
-@sil oyura_near c white
+@sil oyura c white
 湯殿に戻ると、お由良は、湯船の真ん中で待っていた。
 僕は、湯船のふちにひざをついて、櫛を、両手で差しだした。
 「……これですか」
@@ -309,7 +309,7 @@
 十六の娘の、顔だった。泣いたあとのように、目が赤かった。けれど、笑っていた。
 ……見つけて、くれた。
 @silclear
-@sil oyura_face l
+@sil oyura l
 @sil chizuru r white
 「ありがとう」
 千鶴さんが、言った。

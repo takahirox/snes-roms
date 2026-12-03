@@ -28,10 +28,8 @@ def prepare(output, backgrounds=None, silhouettes=None):
     if backgrounds is not None:
         keep = {build.REGISTER_BG, build.SHIORI_BG, builder.title_bg, *backgrounds}
         builder.bg_files.intersection_update(keep)
-    staged = builder.staged_names()
     if silhouettes is not None:
         builder.sil_files.intersection_update(silhouettes)
-        staged &= set(silhouettes)
     import pictures
 
     def picture(name, tint=False):
@@ -48,8 +46,7 @@ def prepare(output, backgrounds=None, silhouettes=None):
         silhouettes={name: without_preview(builder.silhouette(name)) for name in sorted(builder.sil_files)},
         stages={name: without_preview(builder.silhouette('stage:' + name))
                 for name in sorted(builder.stage_files)
-                if name.split('/')[0] in builder.bg_files
-                and name.split('/')[1] in builder.sil_files | staged},
+                if name.split('/')[0] in builder.bg_files and name.split('/')[1] in builder.sil_files},
         placeholder=without_preview(pictures.placeholder_silhouette()),
         owari=[builder.owari_tiles, builder.owari_h, width],
         glimpse=builder.glimpse_lines(),

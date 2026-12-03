@@ -2,8 +2,7 @@
 
 For every entry of assets/yonaki/prompts.json that has no picture yet, runs `codex exec` in a read-only sandbox
 (the model only calls its image tool), takes the newest PNG it reports, copies it to assets/yonaki/src/<kind>/<id>.png
-and records the prompt and the generated path in assets/yonaki/ART.json.  A background given as
-{"edit": <background id>, "prompt": ...} is that background's photo edited (attached with codex exec --image).
+and records the prompt and the generated path in assets/yonaki/ART.json.
 
 usage: python3 -I tools/yonaki/gen_art.py [--jobs N] [ids...]
 """
@@ -21,27 +20,18 @@ def items():
     p = json.loads(PROMPTS.read_text())
     for kind, common in (('bg', p['_common_bg']), ('sil', p['_common_sil'])):
         for k, v in p[kind].items():
-            if isinstance(v, dict):
-                yield kind, k, v['prompt'], SRC / kind / f'{v["edit"]}.png'
-            else:
-                yield kind, k, f'{v} {common}', None
+            yield kind, k, f'{v} {common}'
 
 
-def generate(kind, key, prompt, source):
+def generate(kind, key, prompt):
     out = SRC / kind / f'{key}.png'
     if out.exists():
         return key, 'exists'
-    if source:
-        ask = ('Use your built-in image generation tool to edit the attached image and create exactly one image. '
-               f'Do not run any shell commands. {prompt} Reply with the generated image file path only.')
-        image = [f'--image={source}']
-    else:
-        ask = ('Use your built-in image generation tool to create exactly one image. Do not run any shell commands. '
-               f'Image description: {prompt} Reply with the generated image file path only.')
-        image = []
+    ask = ('Use your built-in image generation tool to create exactly one image. Do not run any shell commands. '
+           f'Image description: {prompt} Reply with the generated image file path only.')
     for attempt in range(3):
         try:
-            r = subprocess.run(['codex', 'exec', '--skip-git-repo-check', '--sandbox', 'read-only', *image, ask],
+            r = subprocess.run(['codex', 'exec', '--skip-git-repo-check', '--sandbox', 'read-only', ask],
                                capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=1800, cwd=str(SRC))
         except subprocess.TimeoutExpired:
             r = subprocess.CompletedProcess([], 1, '', 'timed out after 1800 s')
@@ -56,10 +46,6 @@ def generate(kind, key, prompt, source):
                 art[f'{kind}/{key}'] = dict(prompt=prompt, generated_path=str(paths[-1]).replace(str(pathlib.Path.home()), '~', 1),
                                             method='Codex CLI built-in image generation (codex exec)',
                                             target=str(out.relative_to(ROOT)), date=time.strftime('%Y-%m-%d'))
-                if source:
-                    art[f'{kind}/{key}'].update(source=str(source.relative_to(ROOT)),
-                                                method='Codex CLI built-in image generation, editing the source '
-                                                       '(codex exec --image)')
                 ART.write_text(json.dumps(art, ensure_ascii=False, indent=1) + '\n')
             return key, 'ok'
         time.sleep(5)

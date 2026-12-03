@@ -235,12 +235,6 @@ following the script's flow (`script.bg_flow`), cuts the magenta out as the mask
 holds the top row and the op the column.  Without a staged picture a `@sil` falls back to the standing figure
 (`assets/yonaki/src/sil/`) on the bottom edge at its l / c / r column.
 
-Each picture is meant as what the narrator sees.  Where a shot works better from outside (the two of them side by
-side, someone looking over his shoulder), the narrator is in the picture: an entry with `"two": true` paints him (or
-千鶴 in her own arc) and the other person as one silhouette, named after both (`chihiro_boku`, `tatsuya_chizuru`).
-A name with a suffix (`chihiro_side`, `shiga_stand`) is the same person staged for one moment.  Such names exist
-only as staged pictures, so they have no standing figure; the build refuses one on a background it was not staged for.
-
 Figures are translucent: compositing keeps the photo's pixel under the figure and sets its bit 7 (colour + 128,
 the tinted version), rim included, so it has no outline.  Only one tint is in CGRAM at a time: white
 before red before blue among the slots (`PickTint`); a figure of another colour, or any figure on a picture without

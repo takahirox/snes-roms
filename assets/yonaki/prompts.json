@@ -47,15 +47,7 @@
   "bridge_walk": "Standing on an old narrow concrete road bridge in a misty Japanese mountain valley at dusk in the rain, eye-level view along the bridge deck from one end, rusty red-brown railings on both sides, wet road surface reflecting a single small street lamp, a swollen brown river visible below the railing on one side, forested slopes and fog beyond, the far end of the bridge leading to a wooded slope.",
   "cz_home": "The small living room of a modest rented wooden house in a Japanese mountain village, kept exactly as in the late 1960s, before dawn: worn tatami, a low round chabudai table with rice bowls and a teapot, a bare light bulb hanging from the ceiling, sliding shoji and fusuma doors, a small old valve radio on a chest of drawers, a calendar on the wall, a narrow earthen-floored kitchen visible through an open door with a wood-fired stove, blue pre-dawn light at the window.",
   "shiori": "Three traditional Japanese washi paper bookmarks (shiori) lying parallel and vertical on an old dark wooden writing desk at night, evenly spaced across the frame: one at the left third, one in the centre, one at the right third, each tall and narrow with a short silk tassel at the top; the left one deep indigo, the centre one faded vermilion, the right one pale moss green, faint pressed leaves in the paper, plain with no writing; seen straight from above, warm light of a single paper lamp, the lower quarter of the frame is plain dark wood, deep shadows at the edges.",
-  "register": "An old Japanese hot-spring inn guest register (yadocho) lying open on a dark wooden reception counter at night, thick yellowed paper with ruled vertical columns, a few faded illegible brush-ink entries, an inkstone and a brush beside it, a small brass bell for calling the staff, warm light of a paper lantern, rain-streaked window glass behind, shallow depth of field, close-up from slightly above.",
-  "oldbath_ext_old": {
-   "edit": "oldbath_ext",
-   "prompt": "Edit the attached photograph: remove the bunch of white chrysanthemums lying on the stone step, leaving only the bare mossy stone there. Keep every other part of the photo exactly as it is: the same framing, perspective, lighting, colours and objects; do not redraw, crop, shift or restyle anything. No people. Keep the same image size."
-  },
-  "watari_moon": {
-   "edit": "watari",
-   "prompt": "Edit the attached photograph: the storm is over. Remove all rain, the blowing rain streaks and the wet glare: the night is still and dry, and soft pale moonlight falls into the walkway through the open sides, with a moonlit garden outside; the bare bulb is off. Keep the walkway, its posts, roof, railings and planks exactly where they are and how they look; do not redraw, crop, shift or restyle the structure. No people. Keep the same image size."
-  }
+  "register": "An old Japanese hot-spring inn guest register (yadocho) lying open on a dark wooden reception counter at night, thick yellowed paper with ruled vertical columns, a few faded illegible brush-ink entries, an inkstone and a brush beside it, a small brass bell for calling the staff, warm light of a paper lantern, rain-streaked window glass behind, shallow depth of field, close-up from slightly above."
  },
  "sil": {
   "chihiro": "A woman of about 30 with short bob hair, a loose jacket and slim trousers, a camera hanging from a strap on her shoulder, standing relaxed with weight on one leg.",
@@ -74,6 +66,7 @@
   "chizuru": "A girl of about 17 in a 1960s ryokan maid's kimono with an apron, her hair tied back, smiling and standing.",
   "oyura": "A girl of about 16 in a late Edo-period kimono with long loose hair falling forward over her face, standing with her head bowed, arms hanging.",
   "driver": "An old man bus driver wearing a uniform cap and jacket, standing.",
+  "boku": "A young man of about 24 in a casual jacket with a shoulder bag and a notebook in hand, standing.",
   "gondo_y": "A sturdy man of about 36 with short cropped hair, wearing a Japanese cook's white coat and a tied headband, arms crossed, standing.",
   "shino_y": "A slender woman of about 33 in a traditional Japanese kimono with her hair in a neat bun, standing very upright with hands folded in front.",
   "tatsuya": "A tall slim young man of about 22 with longish 1960s hair, wearing a loose yukata robe, holding a sake bottle, slouching arrogantly, standing.",
