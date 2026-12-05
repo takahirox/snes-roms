@@ -8,7 +8,7 @@ An original sound novel for the Super Famicom. On the last night of 水明館 (S
 - [Performance baseline and Kamaitachi no Yoru research](PERFORMANCE_BASELINE.md)
 
 ## How to play
-- A: advance text / select. Up/down: choices (each is prefixed with a letter A, B, C…; most of them finish the sentence above them). Hold B: fast-forward through text already read (stops at unread text). Hold L: hide the text and see the photo; hold R: darken the photo for reading (both: both). START: menu (しおりをはさむ "insert a bookmark", 文字の速さ "text speed", タイトルへ "to the title").
+- A: advance text / select. Up/down: choices (each is prefixed with a letter A, B, C…; most of them finish the sentence above them). Hold B: fast-forward through text already read (stops at unread text). Hold L: hide the text and see the photo at its own brightness. START: menu (しおりをはさむ "insert a bookmark", 文字の速さ "text speed", タイトルへ "to the title").
 - At power-on an opening plays (any button skips it to the title).
 - Title: はじめる (start) / 結末の一覧 (list of endings) / おまけ (bonus; after it is unlocked). A or START chooses. Left alone for 20 seconds, the title plays a demo; any button returns to the title.
 - はじめる: choose one of three bookmarks (藍, 朱, 萌黄) with left / right and A (B: back). A play belongs to its bookmark: an empty one starts a new game; one in use offers つづきから (continue) / はじめから (start again). しおりをはさむ in the START menu writes the bookmark of the play.
@@ -38,7 +38,7 @@ python3 -I tests/yonaki/music_review.py            # recordings of the songs and
 ## Assets and licenses
 - Backgrounds and silhouettes: newly made with Codex CLI's built-in image generation. For the silhouettes, a person was painted into the background photo and that shape was cut out (`tools/yonaki/gen_stage.py`). No real photographs or artwork from existing works are used.
 - The title lettering 夜鳴き鐘: images rendered from Yuji Syuku (SIL Open Font License 1.1); 終 ("The End"): from Noto Serif CJK JP (SIL Open Font License 1.1) ([assets/yonaki/logo/](../../assets/yonaki/logo/)).
-- Body text glyphs: Shinonome bitmap font, 14 dots (public domain).
+- Body text glyphs: M+ BITMAP FONTS, 12 dots (free license, [assets/mplus/](../../assets/mplus/)).
 - Songs, sound effects, story and characters: all newly made in this repository. No story, characters, lines or music from existing works are used.
 
 ## Limitations

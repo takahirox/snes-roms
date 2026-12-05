@@ -132,28 +132,28 @@ DMA_BUDGET = 3072               ; bytes per V-blank (4096 in wide photo-row jobs
 JOB_MAX   = 24
 
 ; text layout (bitmap coordinates: x 0-239 = screen 8-247, y 0-191 = screen 16-207)
-GLYPH_W   = 14                  ; advance of a full-width glyph (tools/yonaki/font.py WIDTH; ASCII half)
-GLYPH_H   = 14                  ; rows of a glyph (font.py HEIGHT), its advance width at byte 2 * GLYPH_H
-TX0       = 8                   ; screen x 16 (a story line is 224 px: tools/yonaki/script.py LINE_PX)
+GLYPH_W   = 12                  ; advance of a full-width glyph (tools/yonaki/font.py WIDTH; ASCII half)
+GLYPH_H   = 13                  ; rows of a glyph (font.py HEIGHT), its advance width at byte 2 * GLYPH_H
+TX0       = 4                   ; screen x 12 (a story line is 228 px: tools/yonaki/script.py LINE_PX)
 TY0       = 1                   ; menu line n (LineY) at TY0 + 16 n (screen 17 + 16 n): line 11 ends in the bitmap
-STORY_TOP = 11                  ; the story page's y (RowY) is TY0 + STORY_TOP + page px (screen 28 + px): 8 lines
-                                ; with their outline span bitmap rows 11-180, 11 px inside the photo at either end
+STORY_TOP = 7                   ; the story page's y (RowY) is TY0 + STORY_TOP + page px (screen 24 + px): 8 lines
+                                ; with their shadow span bitmap rows 8-182, 8 px under the photo's top, 9 over its bottom
 MARK_W    = 9                   ; advance of the wait marks (tools/yonaki/build.py MARK_W): one fits after a full line
-LINE_PX   = 22                  ; story lines this far apart (tools/yonaki/script.py PAGE_LINES)
+LINE_PX   = 23                  ; story lines this far apart (tools/yonaki/script.py PAGE_LINES)
 PAGE_LINES = 8                  ; story lines a page (tools/yonaki/script.py PAGE_LINES)
 PAGE_PX   = PAGE_LINES * LINE_PX
 GAP_PX    = 8                   ; an empty script line, and the space between the text and the options
-; An option line is three tile rows, its outlined ink in the first two: the highlight (the map's palette, a tile
+; An option line is three tile rows, its ink and shadow in the first two: the highlight (the map's palette, a tile
 ; row at a time) then takes one option and nothing of the text or option next to it.
 OPT_PX    = 24
-OPT_PHASE = (33 - TY0 - STORY_TOP) & 7  ; page px of an option line, mod 8 (its outline starts a tile row)
+OPT_PHASE = (32 - TY0 - STORY_TOP) & 7  ; page px of an option line, mod 8 (its ink starts a tile row)
 OPT_END   = 192 - GLYPH_H - 1 - TY0 - STORY_TOP + OPT_PX  ; options end (page px, OPT_PX after the last line) by this
                                 ; (8 lines from OptStart on an empty page)
 BG_KEEP   = 4                   ; @bg mode: the picture changes under the text (tools/yonaki/build.py BGMODE)
 CHOICE_X  = TX0 + GLYPH_W       ; option letter (cursor at TX0)
 OPT_TEXT_X = CHOICE_X + 16      ; option text (tools/yonaki/script.py CHOICE_PX)
 OPT_DELAY = 12                  ; frames before the next option comes (B held: at once)
-DIM_READ  = 13                  ; BG1 dim while R is held
+DIM_STORY = 13                  ; BG1 dim under the story's text (L held: none)
 DIM_MENU  = 15
 DIM_SPOT  = 12                  ; the bookmarks out of the light (ShioriScreen)
 SPOT_STEP = 6                   ; px a frame the light moves to another bookmark
@@ -278,6 +278,7 @@ bright:    .res 2              ; master brightness 0-15
 blanked:   .res 2              ; 1: forced blank
 dim_cur:   .res 2
 story_active: .res 2           ; reading controls apply in the story, including bookmark resume
+story_dim: .res 2              ; the photo's dim in the story (StoryOn): DIM_STORY, 0 in the opening
 dark_on:   .res 2              ; @fx dark
 menu_dim:  .res 2
 add_level: .res 2              ; colour addition (flash / white)
@@ -598,6 +599,7 @@ Reset:
     sta vp
     lda #^OPENING_ADDR
     sta vp+2
+    lda #0                      ; the opening's pictures at their own brightness
     jsr AutoPlay
 .endif
 Main:
@@ -1356,7 +1358,7 @@ FFWord: .word $FFFF
 ; text, 6 shadow, 7 grey as in palette 0), 8/9 white silhouette body/rim, 10/11 red, 12/13 blue (the bodies
 ; are drawn with these only where the photo has no translucent-figure colours)
 SysPalette:
-    .word $0000, $7BDE, $0C42, $4A52
+    .word $0000, $6B7B, $0C42, $4A52
     .word $0000, $3F7F, $0842, $4A52
     .word $6B18, $6F7B, $0C54, $211F
     .word $5505, $558B, $0000, $0000

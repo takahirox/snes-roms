@@ -560,7 +560,7 @@ fn xml(value: &str) -> String {
 fn option_start(layout: &Layout, height: u16) -> i32 {
     let phase = i32::from(layout.choice_phase);
     if height == 0 {
-        return phase - 8;
+        return phase;
     }
     let below = i32::from(height + layout.gap_height);
     (below + 7 - phase) / 8 * 8 + phase

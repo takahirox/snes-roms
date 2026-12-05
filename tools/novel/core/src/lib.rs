@@ -173,7 +173,7 @@ pub struct Layout {
     pub gap_height: u16,
     pub page_lines: usize,
     /// Option lines are this far apart, on a grid of `choice_phase` mod 8 px under `text_y` (on an empty page
-    /// its line nearest the top, which may be above `text_y`), and end by `choice_height`.
+    /// from `choice_phase`), and end by `choice_height`.
     pub choice_line_height: u16,
     pub choice_phase: u16,
     pub choice_height: u16,

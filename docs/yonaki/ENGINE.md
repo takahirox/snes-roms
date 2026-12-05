@@ -38,7 +38,7 @@ Review tools:
 | `tools/yonaki/build.py` | encoding, bank layout, `const.inc`, `data.inc`, `yonaki.cfg`, `layout.json` |
 | `tools/yonaki/asset_codec.py` | silhouette span encoding, tile dictionaries and compression benchmarks |
 | `tools/yonaki/pictures.py` | photos → 240 colours (112 + their translucent-figure versions where silhouettes appear) + 8bpp tiles; silhouettes → masks (cached in `build/yonaki/cache`) |
-| `tools/yonaki/font.py`, `logo.py` | Shinonome 14-dot glyphs; the title logo |
+| `tools/yonaki/font.py`, `logo.py` | M+ 12-dot glyphs (12 × 13); the title logo |
 | `tools/yonaki/opening_fx.py` | the opening's title written in its stroke order and the ink running from it (a palette animation); the figure of `@fx glimpse` |
 | `tools/yonaki/title_strokes.py` | the strokes of the title 夜鳴き鐘 in writing order, traced over the lettering |
 | `tools/yonaki/romfix.py` | header checks and checksum |
@@ -58,31 +58,33 @@ Mode 4.  BG1: 8bpp photo, 256×192 at screen y 16–207 (map rows 2–25 → til
 which is blank).  BG2: 2bpp text bitmap 240×192 (30×24 tiles) at screen x 8, y 16, tiles with the priority
 bit (above BG1).  The BG3 map pointer (offset-per-tile in mode 4) points at zero words.  No OBJ.
 
-CGRAM 0–15: 0 black (backdrop), BG2 palette 0 = 1 text white, 2 shadow, 3 grey; palette 1 (highlighted line) =
+CGRAM 0–15: 0 black (backdrop), BG2 palette 0 = 1 text (a light grey, (27, 27, 26)), 2 shadow, 3 grey; palette 1 (highlighted line) =
 5 yellow-white, 6 shadow, 7; silhouettes 8/9 white (ghost) body/rim, 10/11 red, 12/13 blue.  CGRAM 16–255: the
 photo's 240 colours.  A photo that silhouettes appear on has 112 colours (CGRAM 16–127) and, at CGRAM 144–255, the
 same colours seen through a translucent blue figure (`pictures.TINTS`: 60% of (36, 52, 176)); the white (45% of
 (232, 236, 255)) and red versions are in a second block (PicTable+75) and replace them while such a figure is on
 screen.
 
-Text: 14-dot glyphs (`GLYPH_W` = `GLYPH_H` = 14, 32 bytes each with the advance width at byte 28), 16 full-width
-characters (224 px) per line from screen x 16 (`TX0`).  Story pages are laid out in px (`page_line`, `RowY`, from
-`STORY_TOP` px below the menus' top, screen y 28): lines are `LINE_PX` = 22 px apart, 8 lines a page
-(`PAGE_LINES`, 11 px inside the photo at either end), and an empty script line and the space before the options
-are `GAP_PX` = 8.  Option lines are `OPT_PX` = 24 px apart on a grid of tile rows (`OPT_PHASE`, `OptStart`), so
-that the highlight, a tile row at a time, holds one option; on an empty page they start just above the first
-story line, and 8 option lines fit (`OPT_END`).  The options come one at a time,
+Text: 12-dot glyphs (`GLYPH_W` = 12, `GLYPH_H` = 13, 32 bytes each with the advance width at byte 26), 19
+full-width characters (228 px) per line from screen x 12 (`TX0`).  Story pages are laid out in px (`page_line`,
+`RowY`, from `STORY_TOP` px below the menus' top, screen y 24): lines are `LINE_PX` = 23 px apart, 8 lines a page
+(`PAGE_LINES`; with their shadow 8 px under the photo's top and 9 over its bottom), and an empty script line and
+the space before the options are `GAP_PX` = 8.  Option lines are `OPT_PX` = 24 px apart on a grid of tile rows
+(`OPT_PHASE`, `OptStart`), so that the highlight, a tile row at a time, holds one option; on an empty page they
+start where the first story line does, and 8 option lines fit (`OPT_END`).  The options come one at a time,
 `OPT_DELAY` frames apart (B held: at once).  The menus and the name entry use `LineY` lines (two rows, 16 px apart,
 12 lines, from screen y 17).  The wait marks are `MARK_W` px wide, so one fits after a full line.  Bulk drawing
 (pages, menus) is paced at `GLYPHS_PER_FRAME` = 4 glyphs a frame.
 A choice is highlighted by switching the map rows of its lines to palette 1 (`HighlightRows`).
-Story text and choices use a one-pixel dark outline around the glyphs; menus use the existing drop shadow.
+Story text, choices and menus use a drop shadow one pixel right, down and diagonal; the guest register and
+the bookmark names over their pictures use a one-pixel dark outline.
 
-Colour math: the photo keeps its own brightness (every photo is lifted by the same gamma at build time,
-`pictures.GAMMA`); text does not dim it.  BG1 is dimmed (a fixed-colour subtract, ramping one level a frame) only
-by the START menu (`DIM_MENU` 15), `@fx dark` (31, until `@fx light` or the next `@bg`) and R held (`DIM_READ`
-13).  Holding L masks BG2 in the main-screen register shadow (the photo and figures alone); L and R together do
-both.  The buttons apply during scene fades and bookmark resume.
+Colour math: every photo is lifted by the same gamma at build time (`pictures.GAMMA`).  BG1 is dimmed by a
+fixed-colour subtract, ramping one level a frame.  In the story it is `DIM_STORY` (13) from the start (`StoryOn`:
+new game, bookmark resume, the demo), so a scene fades in already dimmed and the text never changes it; the
+opening's pictures keep their own brightness (0).  The START menu (`DIM_MENU` 15) and `@fx dark` (31, until
+`@fx light` or the next `@bg`) dim it further.  Holding L masks BG2 in the main-screen register shadow and lifts
+the dim (the photo and figures alone, at their own brightness).  L applies during scene fades and bookmark resume.
 The bookmarks screen (`ShioriScreen`) dims BG1 by `DIM_SPOT` except in a light on the bookmark chosen: colour
 window 1 (`CGWSEL` $20: no colour math inside it), its edges written per line by HDMA channel 6 from `spot_hdma`
 (`reg_win`; only the bookmarks' lines, so the text under them stays dim) and moved `SPOT_STEP` px a frame toward the
@@ -384,7 +386,7 @@ the production save build ID (`2CCE7228`) also matched. The linked packed ROM's 
 ## Build checks
 
 Errors: syntax, unknown command, undefined label / duplicate label, `@end` not in endings.txt, a choice option
-over 2 lines (14 full-width characters each, after the cursor and the letter), more than 8 options or 8 lines of
+over 2 lines (16 full-width characters each, after the cursor and the letter), more than 8 options or 8 lines of
 options, more than 4 conditions on an option, characters not in the font (JIS X 0208 + ASCII), a chapter title
 over 16 characters, an ending title over 12, the program running off its end, a background / silhouette without
 a picture (unless `--allow-missing-art`), more than 32 endings / global flags, 512 local flags.

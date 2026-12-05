@@ -1,8 +1,8 @@
 ; ---------------------------------------------------------------- text bitmap (BG2, 2bpp)
 ; Bitmap coordinates x 0-239 (screen 8-247), y 0-191 (screen 16-207).  Byte of (x, y):
 ; (y >> 3) * 480 + (x >> 3) * 16 + (y & 7) * 2 (+1 for plane 1).  Colours: 1 white (plane 0), 2 shadow
-; (plane 1), 3 grey (both).  Story text uses a one-pixel outline; other glyphs use a shadow one pixel
-; right, down and diagonal.  The shadow never covers existing ink, and ink always covers shadow.
+; (plane 1), 3 grey (both).  Glyphs over a bright picture (the register, ...) use a one-pixel outline; the
+; others (the story) a shadow one pixel right, down and diagonal.  The shadow never covers existing ink, and ink always covers shadow.
 ; Encoded strings (tools/yonaki/build.py Encoder): $00 end, $01 new line, $02 page chunk, $03 / $04 the names
 ; (主人公, ヒロイン), $05 / $06 + word: a new line / page chunk when the mask has the bit of the names' lengths
 ; (NameMask), $10-$EF glyph 0-223, $F0-$FF + byte: glyph 224 + 12-bit value.
@@ -62,27 +62,29 @@ RowY:
     rts
 
 ; A = story lines (< 128) -> A = their height, LINE_PX each.  X and Y are kept.
+.assert LINE_PX = 23, error, "LinesPx multiplies by 23"
 LinesPx:
+    pha                         ; n
     asl a
-    pha                         ; 2 n
     asl a
     asl a
+    pha                         ; 8 n
     asl a
     clc
-    adc 1,s
-    adc 1,s
-    adc 1,s                     ; 22 n
-    sta 1,s
+    adc 1,s                     ; 24 n
+    sec
+    sbc 3,s                     ; 23 n
+    sta 3,s
+    pla
     pla
     rts
 
 ; A = px used on the story page -> A = px of the first option line, on the options' tile-row grid (OPT_PHASE):
-; GAP_PX or more under the text, or on an empty page the grid line nearest the top (-3: above the first story
-; line, so that 8 option lines fit)
+; GAP_PX or more under the text, or on an empty page where the first story line starts (8 option lines fit)
+.assert OPT_PHASE = 0, error, "OptStart puts the options of an empty page at page px 0"
 OptStart:
     cmp #0
     bne :+
-    lda #(OPT_PHASE-8) & $FFFF
     rts
 :   clc
     adc #GAP_PX+7-OPT_PHASE
@@ -151,7 +153,7 @@ SetLinePal:
     rts
 
 ; ---------------------------------------------------------------- glyphs
-TEXT_OUTLINE = 2                ; white ink with a dark outline, using the story text margins
+TEXT_OUTLINE = 2                ; white ink with a dark outline
 
 ; Draw g_glyph at g_x, g_y.  g_col: 0 erase, 1 white, TEXT_OUTLINE outlined white, 3 grey.
 ; Outlined text starts at least one pixel inside the top/left of the bitmap.  Sets g_w (advance).

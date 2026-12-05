@@ -35,11 +35,11 @@ NO_START = set('、。，．・：；？！ー…‥」』）］｝〕〉》】�
                ',.:;?!)]}')
 NO_END = set('「『（［｛〔〈《【([{')
 NO_SPLIT = set('…‥―')          # never break between two of these
-GLYPH = 14                       # px of a full-width character (tools/yonaki/font.py WIDTH; ASCII half)
-LINE_PX = 224                    # 16 full-width characters (from src/yonaki/yonaki.s TX0)
-PAGE_LINES = 8                   # src/yonaki/yonaki.s PAGE_LINES (lines 22 px apart)
+GLYPH = 12                       # px of a full-width character (tools/yonaki/font.py WIDTH; ASCII half)
+LINE_PX = 228                    # 19 full-width characters (from src/yonaki/yonaki.s TX0)
+PAGE_LINES = 8                   # src/yonaki/yonaki.s PAGE_LINES (lines 23 px apart)
 OPT_LINES = 8                    # option lines on an empty page (24 px apart: yonaki.s OptStart .. OPT_END)
-CHOICE_PX = 196                  # 14 characters after the cursor and the option letter (yonaki.s OPT_TEXT_X)
+CHOICE_PX = 192                  # 16 characters after the cursor and the option letter (yonaki.s OPT_TEXT_X)
 MAX_CHOICES = 8
 # the names the player sets (はじめから): in the script they are written as the default names, which become
 # the control codes $03 / $04; the engine draws the name in their place.  A text with a name is laid out for

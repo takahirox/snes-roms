@@ -4,10 +4,10 @@ use std::{collections::BTreeSet, sync::LazyLock};
 
 pub const NAME_MAX: usize = 4;
 /// px of a full-width glyph (tools/yonaki/font.py WIDTH); ASCII is half.
-const GLYPH: u16 = 14;
+const GLYPH: u16 = 12;
 /// A story line and an option line (tools/yonaki/script.py LINE_PX, CHOICE_PX).
-pub const TEXT_WIDTH: u16 = 224;
-pub const CHOICE_WIDTH: u16 = 196;
+pub const TEXT_WIDTH: u16 = 228;
+pub const CHOICE_WIDTH: u16 = 192;
 const NAMES: [(&str, char); 2] = [("航", '\u{3}'), ("千尋", '\u{4}')];
 pub const NO_START: &str = "、。，．・：；？！ー…‥」』）］｝〕〉》】ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ々〜゛゜ヽヾゝゞ,.:;?!)]}";
 pub const NO_END: &str = "「『（［｛〔〈《【([{";
@@ -42,20 +42,20 @@ pub fn layout() -> Layout {
         screen_height: 224,
         picture_y: 16,
         picture_height: 192,
-        text_x: 16,
-        text_y: 28,
-        choice_x: 46,
-        choice_letter_x: 30,
+        text_x: 12,
+        text_y: 24,
+        choice_x: 40,
+        choice_letter_x: 24,
         text_width: TEXT_WIDTH,
         choice_width: CHOICE_WIDTH,
         glyph_size: GLYPH,
-        line_height: 22,
+        line_height: 23,
         gap_height: 8,
         page_lines: 8,
         // src/yonaki/yonaki.s OPT_PX, OPT_PHASE, OPT_END
         choice_line_height: 24,
-        choice_phase: 5,
-        choice_height: 189,
+        choice_phase: 0,
+        choice_height: 194,
         name_max: NAME_MAX,
         figure_height: 160,
         figure_width: 56,

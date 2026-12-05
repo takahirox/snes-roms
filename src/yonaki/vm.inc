@@ -35,11 +35,10 @@ JumpT0:
     sta vp+2
     rts
 
+; StoryOn (StartGame, LoadGame) runs first
 RunVM:
     tsx
     stx vm_sp
-    lda #1
-    sta story_active
 @loop:
     lda demo_quit               ; (the opening / demo: a button)
     beq :+
@@ -170,7 +169,7 @@ OpText:
     jsr RowY
     lda #TX0
     sta g_x
-    lda #TEXT_OUTLINE
+    lda #1                      ; ink with its shadow
     sta g_col
     stz g_space
     lda vp
@@ -237,7 +236,7 @@ OpText:
     jsr RowY
     lda #TX0
     sta g_x
-    lda #TEXT_OUTLINE
+    lda #1                      ; ink with its shadow
     sta g_col
     jmp @glyph
 @end:
@@ -581,7 +580,7 @@ OpChoice:
     jsr RowY
     lda #CHOICE_X               ; the letter: A, B, ... in the order shown
     sta g_x
-    lda #TEXT_OUTLINE
+    lda #1                      ; ink with its shadow
     sta g_col
     txa
     lsr a
@@ -715,7 +714,7 @@ ShowSel:
     pha
     lda opt_line,x
     clc
-    adc #TY0+STORY_TOP-1        ; the outline's first row (yonaki.s OPT_PHASE: a tile row's first)
+    adc #TY0+STORY_TOP          ; the ink's first row (yonaki.s OPT_PHASE: a tile row's first)
     lsr a
     lsr a
     lsr a

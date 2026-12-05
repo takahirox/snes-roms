@@ -254,6 +254,7 @@ TitleScreen:
     sta vp
     lda #^DEMO_ADDR
     sta vp+2
+    lda #DIM_STORY
     jsr AutoPlay
     lda #SND_FADE
     jsr SndQueue
@@ -261,9 +262,13 @@ TitleScreen:
     sta music_cur
     jmp TitleScreen
 
-; vp = the opening or the demo: it plays itself until a button (DemoExit) or the script stops
+; vp = the opening or the demo, A = its photo's dim (StoryOn): it plays itself until a button (DemoExit) or the
+; script stops
 AutoPlay:
+    pha
     jsr StartGame
+    pla
+    jsr StoryOn
     lda #1
     sta demo_on
     stz demo_quit
@@ -1038,6 +1043,13 @@ StartGame:
     sta chapter_cur
     lda #0
     jsr SelectPic
+    lda #DIM_STORY
+; A = the photo's dim in the story (0 in the opening): the story starts at it, with no step down after a fade-in
+StoryOn:
+    sta story_dim
+    sta dim_cur
+    lda #1
+    sta story_active
     rts
 
 ResetScreenState:

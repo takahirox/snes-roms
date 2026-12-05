@@ -613,13 +613,13 @@ def test_names():
 
 
 def test_name_layout():
-    """A line with a name is laid out for the name's length: 千尋さんは、窓の外を見ていた。 is one line with
+    """A line with a name is laid out for the name's length: 千尋さんは、黙って窓の外を見ていた。 is one line with
     the default heroine's name (2 characters) and two with one of 4 (the ROM keeps the breaks of every length)."""
     rec = {}
 
     def lines(g):
         tid = next(int(k) for k, t in g.layout['texts'].items()
-                   if ''.join(ln for page in t['pages'] for ln in page) == '\x04さんは、窓の外を見ていた。')
+                   if ''.join(ln for page in t['pages'] for ln in page) == '\x04さんは、黙って窓の外を見ていた。')
         before = 0
         for _ in range(20):
             g.until(lambda: g.state() == 'WAIT', 3000, 'paragraph')
@@ -676,11 +676,11 @@ def test_choices():
     g = new('choices', sram=bytes(8192))
     g.new_game()
     marks = []
-    grid = range(((33 - top) & 7) - 8, 192 - gh - top, 8)              # where an option line may start (OPT_PHASE)
+    grid = range((32 - top) & 7, 192 - gh - top, 8)                    # where an option line may start (OPT_PHASE)
     g.observers.append(lambda game: marks.append((game.frame, {r: letter(game, r) for r in grid})))
     assert g.advance() == 'CHOICE'
     g.observers.pop()
-    rows = [(g.w('opt_line', 2 * i) ^ 0x8000) - 0x8000 for i in range(g.w('opt_count'))]       # (signed)
+    rows = [g.w('opt_line', 2 * i) for i in range(g.w('opt_count'))]
     # the frame each option's letter is drawn: after the last frame its place on the page was empty
     seen = [next(f for f, ink in reversed(marks) if not ink[r]) + 1 for r in rows]
     rec['option_frames'] = [b - a for a, b in zip(seen, seen[1:])]
@@ -979,12 +979,13 @@ def test_scheduler():
     return rec
 
 
-DIM_READ = asm_const('DIM_READ')
+DIM_STORY = asm_const('DIM_STORY')
 
 
 def test_reading_controls():
-    """The photo keeps one brightness from its fade-in through the text, and held shoulder buttons only change
-    the view: L the photo alone, R darker for reading, both together both."""
+    """The photo fades in already dimmed for the text and keeps that brightness through it (no step down when
+    the text comes); the text is ink with a shadow one pixel right, down and diagonal.  L held shows the photo
+    alone at its own brightness; R changes nothing; the menu dims as before."""
     import numpy as np
     from vramview import text_indices
 
@@ -995,7 +996,7 @@ def test_reading_controls():
     def observe(game):
         if game.w('pic_cur') == bus and not game.w('blanked'):
             fade_levels.append(game.w('bright'))
-            assert game.w('dim_cur') == 0, 'the brightness of the picture changed'
+            assert game.w('dim_cur') == DIM_STORY, 'the brightness of the picture changed'
 
     g.observers.append(observe)
     g.new_game()
@@ -1003,18 +1004,17 @@ def test_reading_controls():
     g.run(12)
     g.observers.remove(observe)
     assert min(fade_levels) < 15 and max(fade_levels) == 15, fade_levels
-    assert g.w('dim_cur') == 0 and g.w('reg_cgadsub') == 0, 'the photo is dimmed under the text'
+    assert g.w('dim_cur') == DIM_STORY and g.w('reg_cgadsub') == 0x81, 'the photo is not dimmed under the text'
     assert g.w('chapter_cur') == 0, 'the prologue must still label bookmarks'
     g.until(lambda: g.w('blink') & 32 and not g.w('mark_on'), 80, 'blank wait mark')
     g.run(4)
     text = text_indices(g.e.vram)
     ink = text == 1
-    surrounded = np.zeros_like(ink)
-    border = np.pad(ink, 1)
-    for y in range(3):
-        for x in range(3):
-            surrounded |= border[y:y+192, x:x+240]
-    assert np.any(ink) and np.array_equal(text == 2, surrounded & ~ink), 'text outline is missing'
+    shadow = np.zeros_like(ink)
+    shadow[:, 1:] |= ink[:, :-1]
+    shadow[1:, :] |= ink[:-1, :]
+    shadow[1:, 1:] |= ink[:-1, :-1]
+    assert np.any(ink) and np.array_equal(text == 2, shadow & ~ink), 'the text shadow is missing'
 
     # Continue to the settled scene with the first figure.
     for _ in range(2000):
@@ -1033,26 +1033,19 @@ def test_reading_controls():
     sample = lambda: g.screen()[16:32].copy()
     normal = sample()
     shot(g, 'normal', settle=False)
-    assert g.w('dim_cur') == 0
+    assert g.w('dim_cur') == DIM_STORY
     g.run(20, ('R',))
-    reading = sample()
-    assert g.w('dim_cur') == DIM_READ
-    assert reading[:, :8].mean() < normal[:, :8].mean(), 'R did not dim the photo'
-    shot(g, 'hold_r', settle=False)
-    g.run(12)
-    assert g.w('dim_cur') == 0 and np.array_equal(sample(), normal)
+    assert g.w('dim_cur') == DIM_STORY and np.array_equal(sample(), normal), 'R changed the view'
 
-    g.run(12, ('L',))
+    g.run(20, ('L',))
     scenic = g.screen().copy()
     assert g.w('reg_tm') == 1 and g.w('dim_cur') == 0
     assert not np.array_equal(scenic[16:32], normal), 'L did not remove the text'
-    assert np.array_equal(scenic[16:32, :8], normal[:, :8]), 'L changed the brightness of the photo'
+    assert scenic[16:32, :8].mean() > normal[:, :8].mean(), 'L did not show the photo at its own brightness'
     shot(g, 'hold_l', settle=False)
     g.run(20, ('L', 'R'))
-    assert g.w('reg_tm') == 1 and g.w('dim_cur') == DIM_READ, 'L and R together: no text and the reading dim'
-    assert g.screen()[16:32, :8].mean() < scenic[16:32, :8].mean()
-    shot(g, 'hold_both', settle=False)
-    g.run(12)
+    assert g.w('reg_tm') == 1 and g.w('dim_cur') == 0, 'L and R together: as L'
+    g.run(20)
     assert np.array_equal(sample(), normal) and g.w('cur_text') == text_id and g.state() == 'WAIT'
     shot(g, 'released', settle=False)
 
@@ -1069,7 +1062,7 @@ def test_reading_controls():
     g.run(20, ('L', 'R'))
     assert g.w('reg_tm') == 3 and g.w('dim_cur') == 15, 'shoulder buttons affected the menu'
     shot(g, 'menu_with_shoulders_held', settle=False)
-    rec = dict(default_dim=0, held_r_dim=DIM_READ, held_l_layers=1)
+    rec = dict(story_dim=DIM_STORY, held_l_dim=0, held_l_layers=1)
     finish(g, rec)
     return rec
 
@@ -1115,7 +1108,7 @@ def test_silhouette_updates():
                 game.shot(game.shots / f'update_{updates}_prepare.png')
             busy_frames += 1
             assert np.array_equal(current, previous), 'background changed during a silhouette update'
-            assert game.w('bright') == 15 and game.w('dim_cur') == 0, 'silhouette update dimmed the photo'
+            assert game.w('bright') == 15 and game.w('dim_cur') == DIM_STORY, 'silhouette update changed the dim'
             phase = game.w('sil_phase')
             if 1 <= phase <= 8:
                 phase_frames[phase] = phase_frames.get(phase, 0) + 1

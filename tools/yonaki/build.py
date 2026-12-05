@@ -75,10 +75,10 @@ _DOWN = ['.#######', '..#####', '...###', '....#']     # the wait marks: MARK_W 
 MARK_W = 9
 _LEFT = ['........#', '.......##', '......###', '.....####', '......###', '.......##', '........#']
 fontmod.CUSTOM.update({
-    GLYPH_PARA: _glyph(7, _DOWN),
-    GLYPH_PAGE: _glyph(5, _DOWN + _DOWN),
-    GLYPH_LEFT: _glyph(3, _LEFT),
-    GLYPH_RIGHT: _glyph(3, [r.ljust(fontmod.WIDTH, '.')[::-1].rstrip('.') for r in _LEFT]),
+    GLYPH_PARA: _glyph(8, _DOWN),
+    GLYPH_PAGE: _glyph(4, _DOWN + _DOWN),
+    GLYPH_LEFT: _glyph(2, _LEFT),
+    GLYPH_RIGHT: _glyph(2, [r.ljust(fontmod.WIDTH, '.')[::-1].rstrip('.') for r in _LEFT]),
 })
 # user interface strings (the ROM refers to them as Str_<key>)
 UI = dict(
@@ -197,8 +197,8 @@ class Encoder:
         return bytes(out), firsts * (len(sc.NAME_LENS) // len(firsts))
 
     def font_blob(self):
-        """32 bytes per glyph: fontmod.HEIGHT (14) rows as little-endian words (bit 15 = leftmost pixel), then the
-        advance width (byte 28)."""
+        """32 bytes per glyph: fontmod.HEIGHT (13) rows as little-endian words (bit 15 = leftmost pixel), then the
+        advance width (byte 26)."""
         out = bytearray()
         for ch in self.glyphs:
             rows = self.font.rows(ch)

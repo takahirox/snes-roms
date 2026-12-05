@@ -4,7 +4,8 @@
 
 ; Once per frame (WaitFrame): the dim, colour addition, stain, shake, ripple, the picture's animation,
 ; mosaic and brightness -> shadows.
-; The photo keeps its own brightness; only the menu, @fx dark and R held dim it.
+; In the story the photo stays at story_dim from its fade-in on (L held: its own brightness, without the text);
+; the menu and @fx dark dim it further.
 Tick:
     inc blink
     lda #3
@@ -29,18 +30,15 @@ Tick:
 @story:
     lda story_active
     beq @dark
-    ; story: L held hides the text (the photo and figures alone), R held dims the photo for reading
+    ; story: L held hides the text and shows the photo and figures at their own brightness
     lda pad
     bit #PAD_L
     beq :+
     ldx #1
     stx reg_tm
-:   bit #PAD_R
-    beq @plain
-    lda #DIM_READ
-    bra @dark
-@plain:
     lda #0
+    bra @dark
+:   lda story_dim
 @dark:
     ldx dark_on
     beq :+
