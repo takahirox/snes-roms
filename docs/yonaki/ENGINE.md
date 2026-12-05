@@ -82,7 +82,7 @@ Story text, choices and menus use a drop shadow one pixel right, down and diagon
 the bookmark names over their pictures use a one-pixel dark outline.
 
 Colour math: every photo is lifted by the same gamma at build time (`pictures.GAMMA`).  BG1 is dimmed by a
-fixed-colour subtract, ramping one level a frame.  In the story it is `DIM_STORY` (8) from the start (`StoryOn`:
+fixed-colour subtract, ramping one level a frame.  In the story it is `DIM_STORY` (1) from the start (`StoryOn`:
 new game, bookmark resume, the demo), so a scene fades in already dimmed and the text never changes it; the
 opening's pictures keep their own brightness (0).  The START menu (`DIM_MENU` 15) and `@fx dark` (31, until
 `@fx light` or the next `@bg`) dim it further.  Holding L masks BG2 in the main-screen register shadow and lifts
