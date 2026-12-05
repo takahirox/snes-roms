@@ -37,6 +37,15 @@ TITLE_BGS = ['oldbath_ext', 'bell']
 REGISTER_BG = 'register'        # behind the guest register and the name entry before a new game
 SHIORI_BG = 'shiori'            # the three bookmarks (はじめる): the picture and the light on each (x from, to)
 SHIORI_WIN = [(38, 82), (108, 150), (179, 223)]
+SCREEN_H, PHOTO_H = 224, 192
+
+
+def photo_row(y, dy=0):
+    """The picture's row on screen line y: the 192 rows stretched over the 224 lines (BG1VOFS by HDMA,
+    StretchTables), moved by dy rows (the shake) and kept on the picture."""
+    return min(max(y * PHOTO_H // SCREEN_H + dy, 0), PHOTO_H - 1)
+
+
 OP = dict(HALT=0, TEXT=1, BLANK=2, PAGE=3, BG=4, SIL=5, SILCLEAR=6, BGM=7, SE=8, FX=9, SET=10, CLR=11, SETG=12,
           CLRG=13, IF=14, GOTO=15, CHOICE=16, END=17, CHAPTER=18, AMB=19, ASK=20)
 BGMODE = dict(cut=0, fade=1, white=2, mosaic=3, keep=4)
@@ -333,7 +342,7 @@ class Builder:
 
     def glimpse_lines(self):
         import opening_fx
-        return opening_fx.glimpse_lines()
+        return opening_fx.glimpse_lines([photo_row(y) for y in range(SCREEN_H)])
 
     def picture(self, name, tint):
         import pictures
@@ -807,6 +816,21 @@ class Builder:
             rip += bytes([1, v & 0xFF, v >> 8])
         rip.append(0)
         d.append('RippleTable: .byte ' + ', '.join(f'${x:02X}' for x in rip))
+        # BG1VOFS by HDMA: the picture stretched over the whole screen, one table per shake offset (-2..2)
+        names = []
+        for dy in range(-2, 3):
+            vals = [(16 + photo_row(y, dy) - y - 1) & 0x3FF for y in range(SCREEN_H)]   # row 0 at BG line 16
+            runs = bytearray()
+            i = 0
+            while i < len(vals):
+                n = 1
+                while i + n < len(vals) and vals[i + n] == vals[i] and n < 127:
+                    n += 1
+                runs += bytes([n, vals[i] & 0xFF, vals[i] >> 8])
+                i += n
+            names.append(f'Stretch{dy + 2}')
+            d.append(f'{names[-1]}: .byte ' + ', '.join(f'${x:02X}' for x in runs + b'\0'))
+        d.append('StretchTables: .addr ' + ', '.join(names) + '   ; by ShakeY + 2')
         d.append('OwariTiles: .byte ' + ', '.join(f'${x:02X}' for x in self.owari_tiles))
         d += seg
         (OUT / 'data.inc').write_text('\n'.join(d) + '\n')

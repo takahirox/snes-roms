@@ -150,15 +150,17 @@ Tick:
     and #$03FF
     sta reg_hofs
     lda ShakeY,x
-    clc
-    adc #$03FF
-    and #$03FF
-    sta reg_vofs
+    inc a
+    inc a
+    asl a
+    tax
+    lda StretchTables,x
+    sta reg_stretch
     bra @ripple
 @noshake:
     stz reg_hofs
-    lda #$03FF
-    sta reg_vofs
+    lda StretchTables+4
+    sta reg_stretch
 @ripple:
     lda ripple_on
     sta reg_hdma
@@ -196,8 +198,11 @@ Tick:
 
 ; ShioriScreen: the light (window 1, no colour math inside it) slides to the bookmark slot_k.  The window is
 ; set by HDMA (channel 6, spot_hdma) on the lines of the bookmarks only, so the text under them stays dim.
-SPOT_TOP = 18                   ; screen lines above the light (photo line 2), then SPOT_LINES lit
-SPOT_LINES = 140
+SPOT_ROW0 = 2                   ; the photo rows lit: SPOT_ROW0 to SPOT_ROW1 - 1 (the bookmarks)
+SPOT_ROW1 = 142
+SPOT_TOP = (SPOT_ROW0*224+191)/192              ; their screen lines (the photo stretched: build.py photo_row)
+SPOT_LINES = (SPOT_ROW1*224+191)/192 - SPOT_TOP
+.assert SPOT_LINES > 127 && SPOT_LINES < 255, error, "SpotMove writes the light in two runs"
 SpotMove:
     lda #$20
     sta reg_cgwsel
@@ -318,7 +323,7 @@ StainTable:
     .byte 7, 15, 16, 8, 16, 18, 8, 18, 19, 9, 20, 21, 10, 21, 23, 10, 23, 24, 11, 24, 26, 12, 26, 28
 
 ShakeX: .word 3, $FFFD, 2, $FFFE, 3, $FFFF, 1, $FFFE
-ShakeY: .word $FFFE, 2, $FFFF, 1, 2, $FFFE, 1, 0
+ShakeY: .word $FFFE, 2, $FFFF, 1, 2, $FFFE, 1, 0   ; rows, -2..2 (StretchTables)
 
 ; ---------------------------------------------------------------- fades (master brightness)
 ; A = frames per step (the opening / demo skipped: at once)

@@ -605,7 +605,7 @@ pub fn render_svg(layout: &Layout, frame: &Frame, project: &Project) -> String {
     if let Some(url) = frame.background_path.as_deref().and_then(asset_url) {
         let _ = writeln!(
             svg,
-            r#"<image x="0" y="{picture_y}" width="{w}" height="{picture_height}" preserveAspectRatio="xMidYMid slice" href="{url}"/>"#
+            r#"<image x="0" y="{picture_y}" width="{w}" height="{picture_height}" preserveAspectRatio="none" href="{url}"/>"#
         );
     }
     for (index, figure) in frame.figures.iter().enumerate() {

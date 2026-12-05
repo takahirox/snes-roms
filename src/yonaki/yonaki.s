@@ -1,7 +1,7 @@
 ; 夜鳴き鐘 -- SFC sound novel (65816, ca65).  docs/yonaki/ENGINE.md describes the whole engine.
 ;
-; Mode 4: BG1 = 8bpp photo 256x192 (768 tiles, screen y 16-207; the bands above and below are the blank
-; tile 768), BG2 = 2bpp text bitmap 240x192 (30 x 24 tiles from screen x 8, y 16) drawn by the CPU in WRAM.
+; Mode 4: BG1 = 8bpp photo 256x192 (768 tiles, map rows 2-25; BG1VOFS by HDMA stretches it over the whole
+; screen, a row twice in every 7 lines), BG2 = 2bpp text bitmap 240x192 (30 x 24 tiles from screen x 8, y 16) drawn by the CPU in WRAM.
 ; The photo tiles live in WRAM ($7F:0000-$BFFF) too: silhouettes are composited there and the changed
 ; tiles are uploaded again.  Colour math subtracts a fixed colour from BG1 (the dim under the text, dark)
 ; or adds one to everything (white / red flash, white transitions).
@@ -75,6 +75,10 @@ BBAD1   = $4311
 A1T1L   = $4312
 A1B1    = $4314
 DAS1L   = $4315
+DMAP5   = $4350
+BBAD5   = $4351
+A1T5L   = $4352
+A1B5    = $4354
 DMAP6   = $4360
 BBAD6   = $4361
 A1T6L   = $4362
@@ -153,7 +157,7 @@ BG_KEEP   = 4                   ; @bg mode: the picture changes under the text (
 CHOICE_X  = TX0 + GLYPH_W       ; option letter (cursor at TX0)
 OPT_TEXT_X = CHOICE_X + 16      ; option text (tools/yonaki/script.py CHOICE_PX)
 OPT_DELAY = 12                  ; frames before the next option comes (B held: at once)
-DIM_STORY = 13                  ; BG1 dim under the story's text (L held: none)
+DIM_STORY = 8                   ; BG1 dim under the story's text (L held: none)
 DIM_MENU  = 15
 DIM_SPOT  = 12                  ; the bookmarks out of the light (ShioriScreen)
 SPOT_STEP = 6                   ; px a frame the light moves to another bookmark
@@ -239,7 +243,7 @@ reg_col_r: .res 2
 reg_col_g: .res 2
 reg_col_b: .res 2
 reg_hofs:  .res 2
-reg_vofs:  .res 2
+reg_stretch: .res 2            ; BG1VOFS's HDMA table (StretchTables: the picture over the whole screen, shaken), 0: off
 reg_hdma:  .res 2
 reg_hdma_src: .res 2
 reg_cgwsel: .res 2             ; $20: no colour math inside window 1 (the light on a bookmark, @fx glimpse's figure)
@@ -723,11 +727,7 @@ Nmi:
     sta BG1HOFS
     lda reg_hofs+1
     sta BG1HOFS
-    lda reg_vofs
-    sta BG1VOFS
-    lda reg_vofs+1
-    sta BG1VOFS
-    lda reg_hdma                ; channel 7: the ripple, channel 6: window 1 (reg_win)
+    lda reg_hdma                ; channel 7: the ripple, channel 6: window 1 (reg_win), channel 5: BG1VOFS
     beq :+
     ldx reg_hdma_src
     stx A1T7L
@@ -736,6 +736,10 @@ Nmi:
     beq :+
     stx A1T6L
     ora #$40
+:   ldx reg_stretch             ; 0 until InitPpu has set channel 5 up
+    beq :+
+    stx A1T5L
+    ora #$20
 :   sta HDMAEN
     ; V counter at the end of the work
     lda SLHV
@@ -852,10 +856,6 @@ InitPpu:
     stz BG2HOFS
     stz BG2HOFS
     lda #$FF                    ; V scroll -1: map row 0 on the first line
-    sta BG1VOFS
-    lda #$03
-    sta BG1VOFS
-    lda #$FF
     sta BG2VOFS
     lda #$03
     sta BG2VOFS
@@ -878,6 +878,15 @@ InitPpu:
     sta BBAD7
     lda #^RippleTable
     sta A1B7
+    ; HDMA channel 5: BG1VOFS, write twice, the table in bank 0 (reg_stretch)
+    lda #$02
+    sta DMAP5
+    lda #<BG1VOFS
+    sta BBAD5
+    lda #^StretchTables
+    sta A1B5
+    ldx StretchTables+4
+    stx reg_stretch
     ; HDMA channel 6: WH0 and WH1 (window 1), the table in bank 0 (reg_win: in WRAM or ROM)
     lda #$01
     sta DMAP6

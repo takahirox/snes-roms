@@ -310,9 +310,6 @@ def _drips(t, on, start):
 
 
 # ------------------------------------------------------------------ the figure in the white (@fx glimpse)
-PHOTO_TOP = 16          # screen line of the picture's first row
-
-
 def glimpse_mask():
     """The figure @fx glimpse leaves black in its white: a temple bell on its rope and someone standing under it
     with long hair, in a robe to the ground; (H, W) bool, a single run on every row."""
@@ -333,12 +330,13 @@ def glimpse_mask():
     return m
 
 
-def glimpse_lines():
-    """glimpse_mask as an HDMA table for WH0 / WH1 (window 1), from screen line 0: runs of rows with the same
-    span (left > right: none), each a count (1..127), left, right; a 0 ends it."""
+def glimpse_lines(rows):
+    """glimpse_mask as an HDMA table for WH0 / WH1 (window 1), from screen line 0, each line showing the
+    picture's row rows[line] (build.photo_row): runs of lines with the same span (left > right: none), each a
+    count (1..127), left, right; a 0 ends it."""
     m = glimpse_mask()
-    spans = [(255, 0)] * PHOTO_TOP
-    for row in m:
+    spans = []
+    for row in (m[r] for r in rows):
         xs = np.flatnonzero(row)
         if len(xs) and len(xs) != xs[-1] - xs[0] + 1:
             raise FxError('a row of the figure is more than one run')

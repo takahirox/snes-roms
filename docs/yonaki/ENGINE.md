@@ -54,9 +54,11 @@ Review tools:
 
 ## Screen
 
-Mode 4.  BG1: 8bpp photo, 256×192 at screen y 16–207 (map rows 2–25 → tiles 0–767; rows outside → tile 768,
-which is blank).  BG2: 2bpp text bitmap 240×192 (30×24 tiles) at screen x 8, y 16, tiles with the priority
-bit (above BG1).  The BG3 map pointer (offset-per-tile in mode 4) points at zero words.  No OBJ.
+Mode 4.  BG1: 8bpp photo, 256×192 (map rows 2–25 → tiles 0–767; rows outside → tile 768, which is blank),
+stretched over the whole screen: HDMA channel 5 writes BG1VOFS so that screen line y shows photo row y × 192 / 224
+(one row twice in every 7 lines; `StretchTables`, one table per shake offset, from `tools/yonaki/build.py`).  The
+full 224 rows would not fit in VRAM next to the text.  BG2: 2bpp text bitmap 240×192 (30×24 tiles) at screen x 8,
+y 16, tiles with the priority bit (above BG1).  The BG3 map pointer (offset-per-tile in mode 4) points at zero words.  No OBJ.
 
 CGRAM 0–15: 0 black (backdrop), BG2 palette 0 = 1 text (a light grey, (27, 27, 26)), 2 shadow, 3 grey; palette 1 (highlighted line) =
 5 yellow-white, 6 shadow, 7; silhouettes 8/9 white (ghost) body/rim, 10/11 red, 12/13 blue.  CGRAM 16–255: the
@@ -80,7 +82,7 @@ Story text, choices and menus use a drop shadow one pixel right, down and diagon
 the bookmark names over their pictures use a one-pixel dark outline.
 
 Colour math: every photo is lifted by the same gamma at build time (`pictures.GAMMA`).  BG1 is dimmed by a
-fixed-colour subtract, ramping one level a frame.  In the story it is `DIM_STORY` (13) from the start (`StoryOn`:
+fixed-colour subtract, ramping one level a frame.  In the story it is `DIM_STORY` (8) from the start (`StoryOn`:
 new game, bookmark resume, the demo), so a scene fades in already dimmed and the text never changes it; the
 opening's pictures keep their own brightness (0).  The START menu (`DIM_MENU` 15) and `@fx dark` (31, until
 `@fx light` or the next `@bg`) dim it further.  Holding L masks BG2 in the main-screen register shadow and lifts

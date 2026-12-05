@@ -40,8 +40,9 @@ pub fn layout() -> Layout {
     Layout {
         screen_width: 256,
         screen_height: 224,
-        picture_y: 16,
-        picture_height: 192,
+        // the 192-row photo stretched over the screen (src/yonaki/pic.inc StretchTables)
+        picture_y: 0,
+        picture_height: 224,
         text_x: 12,
         text_y: 24,
         choice_x: 40,
@@ -57,7 +58,7 @@ pub fn layout() -> Layout {
         choice_phase: 0,
         choice_height: 194,
         name_max: NAME_MAX,
-        figure_height: 160,
+        figure_height: 187,
         figure_width: 56,
         default_names: NAMES.iter().map(|(name, _)| (*name).to_owned()).collect(),
         initial_background: "black",

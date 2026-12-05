@@ -214,8 +214,8 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 
 ## 6. Screen and controls
 
-- Background: a 256×192 photo (16-dot black bands above and below). Fades on every scene change; a cut inside a
-  scene (a close-up of a photo, a diary, looking up at the bell) changes the picture under the text (`@bg … keep`), so
+- Background: a 256×192 photo, stretched to fill the 224-line screen (no black bands). Fades on every scene change;
+  a cut inside a scene (a close-up of a photo, a diary, looking up at the bell) changes the picture under the text (`@bg … keep`), so
   the reading does not stop. The darkness of `@fx dark` (the bell in the dark) lasts until the next `@bg`.
 - Characters: translucent blue silhouettes without an outline (composited onto the background by the CPU). Ghosts are white; horror scenes can also
   use red.
