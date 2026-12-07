@@ -44,9 +44,9 @@
   "bridge_walk/chihiro/c": {
    "pose": "standing safely on the wet road surface of the bridge deck a few steps ahead of the viewer, on the near (road) side of the left railing and never beyond it: her feet are clearly on the deck in front of the railing, the railing is beside and behind her, and nothing hides her legs. She is turned toward the valley, holding a camera up to her face and photographing the river over the top of the railing. The whole figure about half the image height"
   },
-  "bus/chihiro/c": {
-   "pose": "sitting in the nearest seat across the aisle, close to the camera, seen from the side, a camera bag on her lap; only her head, shoulders and upper body show above the seat backs in front of her",
-   "where": "in the right half of the image, the whole person between 55% and 95% of the image width"
+  "bus/chihiro/l": {
+   "pose": "sitting in the left-hand window seat directly in front of the camera, the seat whose tall patterned seat back fills the bottom-left corner of the photo; she is close to the camera, turned halfway toward the aisle on her right, her face in profile as she glances back over her shoulder, a camera strap on her shoulder; only her head, shoulders and upper chest show above that seat back, so her head is large in the frame",
+   "where": "in the left part of the image, just above the seat back in the bottom-left corner, the whole person between 5% and 45% of the image width"
   },
   "bus/driver/c": {
    "pose": "sitting in the driver's seat seen from behind, small in the distance: only his head with the cap and his shoulders show above the driver's seat back. Japanese buses are right-hand drive: the driver's seat and the steering wheel are at the front RIGHT corner of the bus, in front of the right-hand row of seats, under the right half of the windshield, not in the middle and not on the left",

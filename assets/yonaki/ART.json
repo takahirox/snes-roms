@@ -421,14 +421,6 @@
   "target": "assets/yonaki/src/stage/annex__chihiro__c.png",
   "date": "2026-10-31"
  },
- "stage/bus/chihiro/c": {
-  "prompt": "Edit the attached photograph. Keep every part of the photo exactly as it is: the same framing, perspective, lighting, colours and objects; do not redraw, crop, shift or restyle anything. Add exactly one person: a Japanese woman of about 30 with short bob hair, a loose jacket and slim trousers, a camera hanging from a shoulder strap, sitting in the nearest seat across the aisle, close to the camera, seen from the side, a camera bag on her lap; only her head, shoulders and upper body show above the seat backs in front of her. Place the person in the right half of the image, the whole person between 55% and 95% of the image width. Give the person a realistic size for where they are in the scene, in correct perspective with the floor and furniture; they are a main character of the scene, so make them clearly visible. Anything in front of the person (furniture, seat backs, counters, tub rims, water, railings) must stay in front and hide those parts of the person. Paint the person ONLY as one completely flat, uniform, pure magenta (#FF00FF) silhouette: no shading, texture, outline, glow or soft edge, no shadow or reflection, and no other magenta anywhere in the image. Keep the same image size.",
-  "source": "assets/yonaki/src/bg/bus.png",
-  "generated_path": "~/.codex/generated_images/01a19069-7f66-73d0-822c-ef6a20efafce/exec-636b3c5d-339b-42e6-b5be-3130fcf3eb9e.png",
-  "method": "Codex CLI built-in image generation, editing the background (codex exec --image)",
-  "target": "assets/yonaki/src/stage/bus__chihiro__c.png",
-  "date": "2026-10-31"
- },
  "stage/annex_room/chihiro/c": {
   "prompt": "Edit the attached photograph. Keep every part of the photo exactly as it is: the same framing, perspective, lighting, colours and objects; do not redraw, crop, shift or restyle anything. Add exactly one person: a Japanese woman of about 30 with short bob hair, a loose jacket and slim trousers, a camera hanging from a shoulder strap, kneeling upright (seiza) on the tatami on the near side of the low desk, her whole body visible as one connected shape, head bowed, looking down at the papers on the desk. Place the person near the horizontal centre of the image, the whole person between 32% and 68% of the image width. The person is a main character seen up close: put them in the near foreground or the near middle ground, so that a standing person is at least half the image height (a sitting person or one partly hidden by furniture proportionally), in correct perspective with the floor and furniture. Do not make the person small or far away unless the pose below says so. Anything in front of the person (furniture, seat backs, counters, tub rims, water, railings) must stay in front and hide those parts of the person. Paint the person ONLY as one completely flat, uniform, pure magenta (#FF00FF) silhouette: no shading, texture, outline, glow or soft edge, no shadow or reflection, and no other magenta anywhere in the image. Keep the same image size.",
   "source": "assets/yonaki/src/bg/annex_room.png",
@@ -1344,5 +1336,13 @@
   "method": "Codex CLI built-in image generation (codex exec)",
   "target": "assets/yonaki/src/bg/register.png",
   "date": "2026-11-27"
+ },
+ "stage/bus/chihiro/l": {
+  "prompt": "Edit the attached photograph. Keep every part of the photo exactly as it is: the same framing, perspective, lighting, colours and objects; do not redraw, crop, shift or restyle anything. Add exactly one person: a Japanese woman of about 30 with short bob hair, a loose jacket and slim trousers, a camera hanging from a shoulder strap, sitting in the left-hand window seat directly in front of the camera, the seat whose tall patterned seat back fills the bottom-left corner of the photo; she is close to the camera, turned halfway toward the aisle on her right, her face in profile as she glances back over her shoulder, a camera strap on her shoulder; only her head, shoulders and upper chest show above that seat back, so her head is large in the frame. Place the person in the left part of the image, just above the seat back in the bottom-left corner, the whole person between 5% and 45% of the image width. The person is a main character seen up close: put them in the near foreground or the near middle ground, so that a standing person is at least half the image height (a sitting person or one partly hidden by furniture proportionally), in correct perspective with the floor and furniture. Do not make the person small or far away unless the pose below says so. Anything in front of the person (furniture, seat backs, counters, tub rims, water, railings) must stay in front and hide those parts of the person. Paint the person ONLY as one completely flat, uniform, pure magenta (#FF00FF) silhouette: no shading, texture, outline, glow or soft edge, no shadow or reflection, and no other magenta anywhere in the image. Keep the same image size.",
+  "source": "assets/yonaki/src/bg/bus.png",
+  "generated_path": "~/.codex/generated_images/01a24eda-6104-71a1-81a9-d63dc853011b/exec-1faa60bc-5a55-428d-99d4-0c731d11f5b3.png",
+  "method": "Codex CLI built-in image generation, editing the background (codex exec --image)",
+  "target": "assets/yonaki/src/stage/bus__chihiro__l.png",
+  "date": "2026-12-07"
  }
 }
