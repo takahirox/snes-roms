@@ -33,7 +33,9 @@ W, H = 256, 192
 COLORS = 240
 TINT_COLORS = 112                                   # photos under translucent silhouettes
 # figure colour, opacity: the colours under a blue / white (ghost) / red figure
-TINTS = dict(blue=((36, 52, 176), 0.6), white=((232, 236, 255), 0.45), red=((190, 24, 24), 0.6))
+# blue: a light blue, so figures stand out from the dark photos (a darker figure, as SFC Kamaitachi no Yoru
+# subtracts (7, 7, 1) from the photo, sank into them)
+TINTS = dict(blue=((110, 130, 240), 0.55), white=((232, 236, 255), 0.45), red=((190, 24, 24), 0.6))
 SIL_HEIGHT = 160
 GAMMA = 0.8                                         # every photo lifted the same way (the night ones read)
 CACHE = ROOT / 'build/yonaki/cache'

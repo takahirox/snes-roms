@@ -658,7 +658,7 @@ impl Parser {
             ("sil", [name, slot] | [name, slot, _]) => {
                 let color = parts.get(2).copied().unwrap_or("blue");
                 let (tint, opacity) = match color {
-                    "blue" => ([36, 52, 176], 60),
+                    "blue" => ([110, 130, 240], 55),
                     "white" => ([232, 236, 255], 45),
                     "red" => ([190, 24, 24], 60),
                     _ => return Err("Silhouette color must be blue, white or red".into()),

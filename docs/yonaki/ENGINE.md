@@ -63,7 +63,8 @@ y 16, tiles with the priority bit (above BG1).  The BG3 map pointer (offset-per-
 CGRAM 0–15: 0 black (backdrop), BG2 palette 0 = 1 text (a light grey, (27, 27, 26)), 2 shadow, 3 grey; palette 1 (highlighted line) =
 5 yellow-white, 6 shadow, 7; silhouettes 8/9 white (ghost) body/rim, 10/11 red, 12/13 blue.  CGRAM 16–255: the
 photo's 240 colours.  A photo that silhouettes appear on has 112 colours (CGRAM 16–127) and, at CGRAM 144–255, the
-same colours seen through a translucent blue figure (`pictures.TINTS`: 60% of (36, 52, 176)); the white (45% of
+same colours seen through a translucent light-blue figure (`pictures.TINTS`: 55% of (110, 130, 240); a darker
+figure, as SFC Kamaitachi no Yoru subtracts (7, 7, 1) in 5-bit R, G, B, sank into the dark photos); the white (45% of
 (232, 236, 255)) and red versions are in a second block (PicTable+75) and replace them while such a figure is on
 screen.
 
