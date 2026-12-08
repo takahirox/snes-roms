@@ -235,11 +235,14 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
   Rain heard on black; the title 夜鳴き鐘 is written in its stroke order; the rain stops, and after a second of
   silence the bell strikes: the screen goes white with someone standing under a bell in it for three frames, it
   shakes, and ink runs down from the title as it goes dark red; then the bathhouse comes up behind the lettering out
-  of the white, with the title music.  The story's pictures and figures are for the demo
-  (left alone on the title, the game plays itself from the driver telling the legend of the bell on the bus).
+  of the white, with the title music.  The story's pictures and figures are for the demos
+  (left alone on the title, the game plays itself from one of five places of the story).
 - Title: the menu: はじめる (start) / 結末の一覧 (list of endings) / (after unlocking) おまけ (bonus). Left alone for 20
-  seconds, the title plays a demo: from the bus in the prologue (the driver telling the legend of the bell) the story
-  reads and chooses by itself until a button is pressed.
+  seconds, the title plays a demo, a different one each time (five in turn, as SFC Kamaitachi no Yoru has): the story
+  reads and chooses by itself for a minute, or until a button is pressed, from a place that shows a newcomer what the
+  game is: the driver telling the legend of the bell on the bus, the bell under the old bathhouse's eaves, the storm
+  putting the lights out, the bathhouse full at night, the second bell and a white figure in the passage.  A demo
+  shows the story's own screens (`data/yonaki/scenario/40_demo.txt`).
 - はじめる: three washi bookmarks on a desk (藍 indigo, 朱 vermilion, 萌黄 moss green); a light falls on the one
   chosen, with its name and the chapter it holds under it.  A play belongs to one bookmark: an empty one starts a
   new game, one in use offers つづきから (continue) / はじめから (start again; the bookmark keeps its page until
@@ -254,7 +257,7 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 ```
 # comment
 *label                 label (unique across the whole script; *start begins the game, *opening plays at power-on,
-                       *demo is the title's demo)
+                       *demo, *demo2 .. *demo9 are the title's demos, played in turn)
 @chapter 第一章　最後の客
 @bg lobby [cut|fade [N]|white|mosaic|keep]   background (default fade, N frames a brightness step (2);
                        keep: under the text, the page goes on)

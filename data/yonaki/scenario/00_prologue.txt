@@ -267,10 +267,3 @@
 僕は手帳を上着のポケットに押しこんで、立ち上がった。
 時計は、四時五十分をさしていた。
 @goto ch1_start
-
-# the title's demo (after a while on the title) plays from here: on the bus, the driver tells the legend of the bell
-*demo
-@bgm journey
-@bg bus fade
-@sil driver c
-@goto pro_driver_tell

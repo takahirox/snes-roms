@@ -443,6 +443,7 @@ fn cli_rejects_an_option_edit_that_exposes_eof_behind_a_global_flag() {
 #[test]
 fn readonly_entries_exit_at_questions_and_endings() {
     let source = "*start\n@title\n*opening\n@goto question\n*demo\n@end E02\n\
+                  *demo2\n@goto question\n\
                   *question\n@ask その名は？\n> 航 -> finish\n> * -> finish\n";
     let mut project = project(source);
     project
@@ -459,6 +460,7 @@ fn readonly_entries_exit_at_questions_and_endings() {
     };
     assert_eq!(reached("question"), Some(true));
     assert_eq!(reached("demo"), Some(true));
+    assert_eq!(reached("demo2"), Some(true));
     assert_eq!(reached("finish"), Some(false));
     let endings: Vec<_> = program
         .diagnostics
@@ -469,7 +471,7 @@ fn readonly_entries_exit_at_questions_and_endings() {
     assert_eq!(endings.len(), 2);
     assert!(endings.iter().any(|message| message.contains("E01")));
     assert!(endings.iter().any(|message| message.contains("E02")));
-    for entry in ["opening", "demo"] {
+    for entry in ["opening", "demo", "demo2"] {
         let preview = Preview::new(
             &Yonaki,
             &program,

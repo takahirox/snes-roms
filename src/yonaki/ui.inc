@@ -174,7 +174,7 @@ TitleScreen:
     sta menu_cx
     lda #1
     sta menu_hlc
-.if DEMO_ADDR
+.if DEMO_COUNT
     sta menu_idle               ; the demo after a while without a button
 .endif
     stz menu_cancel
@@ -249,11 +249,22 @@ TitleScreen:
     jsr ClearPage
     jsr TitleMenuDraw
     jmp @menu
-@demo:
-    lda #.loword(DEMO_ADDR)
+@demo:                          ; the demos in turn (DemoTable: *demo, *demo2 ..)
+    lda demo_next
+    asl a
+    adc demo_next
+    tax
+    lda DemoTable,x
     sta vp
-    lda #^DEMO_ADDR
+    lda DemoTable+2,x
+    and #$00FF
     sta vp+2
+    lda demo_next
+    inc a
+    cmp #DEMO_COUNT
+    bcc :+
+    lda #0
+:   sta demo_next
     lda #DIM_STORY
     jsr AutoPlay
     lda #SND_FADE

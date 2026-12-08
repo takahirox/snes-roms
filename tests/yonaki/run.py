@@ -235,8 +235,9 @@ def test_opening():
 
 
 def test_demo():
-    """Left on the title, the story plays itself from *demo: it reads and chooses with no button pressed, keeps no
-    read mark, flag or ending, and a button (or the end of its time) brings the title back."""
+    """Left on the title, the story plays itself from *demo, the next time from *demo2, then *demo again: it reads
+    and chooses with no button pressed, keeps no read mark, flag or ending, and a button (or the end of its time)
+    brings the title back."""
     idle, frames = asm_const('DEMO_IDLE'), asm_const('DEMO_FRAMES')
     g = new('demo', sram=bytes(8192))
     rec = {}
@@ -244,6 +245,7 @@ def test_demo():
     start = g.frame
     g.until(lambda: g.w('demo_on'), idle + 60, 'demo')
     rec['idle_frames'] = g.frame - start
+    assert g.w('demo_next') == 1, 'the next demo is *demo2'
     assert rec['idle_frames'] >= idle - 10, rec
     g.until(lambda: g.state() == 'CHOICE', 4000, 'a choice in the demo')
     p = g.w('paragraphs')
@@ -252,7 +254,10 @@ def test_demo():
     shot(g, 'demo')
     g.tap('B', 2, 2)
     g.until(lambda: g.state() == 'TITLE' and not g.w('demo_on'), 1500, 'a button: back to the title')
-    g.until(lambda: g.w('demo_on'), idle + 400, 'the demo again')
+    g.until(lambda: g.w('demo_on'), idle + 400, 'the second demo')
+    assert g.w('demo_next') == 0, 'after *demo2, *demo again'
+    g.until(lambda: g.state() == 'WAIT', 1500, 'the second demo reads')
+    shot(g, 'demo2')
     g.until(lambda: g.state() == 'TITLE' and not g.w('demo_on'), frames + 1500, 'the demo ends by itself')
     sram = finish(g, rec)
     assert not any(sram[0x808:0x13F8]) and not any(sram[0x1400:0x1FF0]), 'the demo marked text as read'

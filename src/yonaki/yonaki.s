@@ -419,6 +419,7 @@ demo_quit: .res 2              ; 1: back to the title at the next wait
 fade_step: .res 2              ; frames a brightness step of a @bg fade
 demo_timer: .res 2             ; frames in the current wait
 demo_frames: .res 2
+demo_next: .res 2              ; the title's next demo (DemoTable)
 list_first: .res 2
 list_k:    .res 2
 list_i:    .res 2

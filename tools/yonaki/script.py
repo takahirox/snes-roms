@@ -539,11 +539,18 @@ def successors(prog, i):
     return nxt
 
 
-ENTRIES = ('start', 'omake', 'demo', 'opening')   # the VM starts at these (opening: at power-on; demo: idle title)
+# The VM starts at these: *start (a new game), *omake, *opening (at power-on) and the title's demos, played in
+# turn after a while on the title: *demo, *demo2 .. *demo9.
+ENTRIES = ('start', 'omake', 'opening')
+DEMOS = ('demo',) + tuple(f'demo{n}' for n in range(2, 10))
+
+
+def demos(prog):
+    return [n for n in DEMOS if n in prog.labels]
 
 
 def entries(prog):
-    return [n for n in ENTRIES if n in prog.labels]
+    return [n for n in ENTRIES if n in prog.labels] + demos(prog)
 
 
 def bg_flow(prog):
@@ -561,6 +568,72 @@ def bg_flow(prog):
         for s in successors(prog, i):
             work.append((s, out))
     return at
+
+
+def screen_flow(prog, starts, assets):
+    """The screens that can be up at each op from the entries starts (a set per op index, empty when unreachable):
+    (picture, song, ambience, dark, ripple, figures), what a bookmark keeps of the screen; figures: (slot, name,
+    colour) sorted.  A @bg ends @fx dark and clears the figures."""
+    ops = prog.ops
+    at = [set() for _ in ops]
+    work = [(prog.labels[n], ('black', None, None, False, False, ())) for n in starts]
+    while work:
+        i, s = work.pop()
+        if not isinstance(i, int) or i >= len(ops) or s in at[i]:
+            continue
+        at[i].add(s)
+        bg, song, amb, dark, ripple, figs = s
+        op = ops[i][0]
+        if op[0] == 'bg':
+            bg, dark, figs = op[1], False, ()
+        elif op[0] == 'sil':
+            f = {k: (n, c) for k, n, c in figs}
+            f.pop(op[1], None)
+            if op[2]:
+                f[op[1]] = (op[2], op[3])
+            figs = tuple(sorted((k, n, c) for k, (n, c) in f.items()))
+        elif op[0] == 'silclear':
+            figs = ()
+        elif op[0] == 'bgm':
+            song = None if op[1] in ('stop', 'fade') else op[1]
+        elif op[0] == 'amb' or (op[0] == 'se' and op[1] not in assets['se'] and op[1] in assets['amb']):
+            amb = None if op[1] == 'off' else op[1]
+        elif op[0] == 'fx' and op[1] in ('dark', 'light'):
+            dark = op[1] == 'dark'
+        elif op[0] == 'fx' and op[1] in ('ripple_on', 'ripple_off'):
+            ripple = op[1] == 'ripple_on'
+        s = (bg, song, amb, dark, ripple, figs)
+        for n in successors(prog, i):
+            work.append((n, s))
+    return at
+
+
+def screen_text(s):
+    bg, song, amb, dark, ripple, figs = s
+    return ', '.join([bg, f'song {song or "none"}', f'ambience {amb or "none"}'] + ['dark'] * dark
+                     + ['ripple'] * ripple + [' '.join(f) for f in figs] or ['no figure'])
+
+
+def check_demos(prog, diag, assets):
+    """A demo shows the story as it is: under every paragraph and choice of the story it plays, its screen is one
+    the story shows there."""
+    story = screen_flow(prog, ['start'], assets)
+    for d in demos(prog):
+        at = screen_flow(prog, [d], assets)
+        order, seen, i = [], set(), prog.labels[d]
+        stack = [i]
+        while stack:                            # the demo's own ops first, then the story it joins
+            i = stack.pop(0)
+            if not isinstance(i, int) or i >= len(prog.ops) or i in seen:
+                continue
+            seen.add(i)
+            order.append(i)
+            stack += successors(prog, i)
+        bad = next((i for i in order if prog.ops[i][0][0] in ('text', 'choice') and story[i] and at[i] - story[i]),
+                   None)
+        if bad is not None:
+            diag.err(prog.ops[bad][1], f'the demo *{d} shows ' + ' / '.join(map(screen_text, sorted(at[bad] - story[bad], key=str)))
+                     + ' here, the story ' + ' / '.join(map(screen_text, sorted(story[bad], key=str))))
 
 
 def check(prog, endings, diag, assets):
@@ -592,7 +665,7 @@ def check(prog, endings, diag, assets):
             if t not in prog.labels:
                 diag.err(where, f'undefined label *{t}')
     for name, where in prog.label_where.items():
-        if name not in refs and name not in ENTRIES:
+        if name not in refs and name not in entries(prog):
             diag.note(where, f'label *{name} is never jumped to (only falls through)')
     # reachability
     seen = set()
@@ -631,6 +704,7 @@ def check(prog, endings, diag, assets):
     for f in sorted(setf - tested):
         w = next(w for op, w in ops if op[0] == 'set' and op[1] == f)
         diag.note(w, f'flag "{f}" is set but never tested')
+    check_demos(prog, diag, assets)
     # @fx play: the picture on screen has an animation
     at = bg_flow(prog)
     for i, (op, where) in enumerate(ops):

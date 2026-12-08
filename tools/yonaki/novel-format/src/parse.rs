@@ -9,7 +9,11 @@ use std::{
     ops::Range,
 };
 
-const ENTRIES: [&str; 4] = ["start", "omake", "demo", "opening"];
+const ENTRIES: [&str; 3] = ["start", "omake", "opening"];
+/// The title's demos, played in turn: `*demo`, `*demo2` .. `*demo9`.
+const DEMOS: [&str; 9] = [
+    "demo", "demo2", "demo3", "demo4", "demo5", "demo6", "demo7", "demo8", "demo9",
+];
 // tools/yonaki/script.py OPENING_BG: the title written on black, the one picture with an animation.
 const ANIMATED_BG: [&str; 1] = ["title_ink"];
 
@@ -76,12 +80,16 @@ pub fn parse(project: &Project) -> Program {
     if !parser.has_endings {
         parser.resolve_partial_flag_scope();
     }
-    parser.program.entries = ENTRIES
-        .iter()
-        .filter(|entry| parser.labels.contains_key(**entry))
-        .map(|entry| (*entry).to_owned())
-        .collect();
-    parser.program.readonly_entries = vec!["opening".into(), "demo".into()];
+    let present = |names: &[&str]| -> Vec<String> {
+        names
+            .iter()
+            .filter(|name| parser.labels.contains_key(**name))
+            .map(|name| (*name).to_owned())
+            .collect()
+    };
+    let demos = present(&DEMOS);
+    parser.program.entries = [present(&ENTRIES), demos.clone()].concat();
+    parser.program.readonly_entries = [vec!["opening".into()], demos].concat();
     if !parser.labels.contains_key("start") {
         parser
             .program

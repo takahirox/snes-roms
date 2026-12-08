@@ -136,3 +136,9 @@
 @bg river_night fade
 迷宮入りだ。
 @end F03
+
+# the title's second demo: it joins the story at the entrance
+*demo2
+@bgm journey
+@amb rain
+@goto m_skip

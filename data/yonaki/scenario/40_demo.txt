@@ -1,0 +1,34 @@
+# 夜鳴き鐘 — the title's demos, played in turn after a while on the title.  Each sets up the screen the story has at
+# the paragraph it joins (tools/yonaki/script.py check_demos), then the story plays itself.
+
+# on the bus, the driver tells the legend of the bell
+*demo
+@bgm journey
+@bg bus fade
+@sil chihiro l
+@sil driver c
+@goto pro_driver_tell
+
+# the old bathhouse in the afternoon: the bell under its eaves, and a woman who knew it as a child
+*demo2
+@bgm inn
+@amb rain
+@goto ch1_oldbath
+
+# the storm puts the lights out
+*demo3
+@bgm night
+@amb rain
+@goto ch2_blackout
+
+# the bell rings at night, and the bathhouse is full
+*demo4
+@bgm horror
+@amb storm
+@goto ch3_go
+
+# the second bell, and a white figure in the passage
+*demo5
+@amb storm
+@bg gondo_room fade
+@goto ch4_bell

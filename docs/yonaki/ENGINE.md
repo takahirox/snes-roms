@@ -300,9 +300,9 @@ characters by hand, and each stroke comes up from its start to its end, the next
 runs ink down from the lowest edges of the strokes, `DRIPS`).  A button skips it:
 `@fx wait` and fades stop at once, and the VM leaves between ops (`DemoExit`).  `TitleScreen` keeps the title picture
 when the opening ended on it; otherwise it fades in (`TITLE_FADE` frames a step) and the menu is drawn after it.
-`DEMO_IDLE` frames (20 s) on the title without a button start the demo: `AutoPlay` from `*demo` (a scenario without
-it has no demo), `ReadPad` pressing A `DEMO_WAIT` frames into each paragraph wait and choice (the first option)
-while nothing else is held.  A button, or the first wait after `DEMO_FRAMES` (60 s), returns to the title; an
+`DEMO_IDLE` frames (20 s) on the title without a button start a demo: `AutoPlay` from the next entry of
+`DemoTable` (`demo_next`: `*demo`, `*demo2` .. in turn; a scenario without `*demo` has no demo), `ReadPad` pressing
+A `DEMO_WAIT` frames into each paragraph wait and choice (the first option) while nothing else is held.  A button, or the first wait after `DEMO_FRAMES` (60 s), returns to the title; an
 `@end` or `@ask` ends it at once.  The opening and the demo mark nothing read and skip `@setg` / `@clrg`.
 
 Bookmarks (`ShioriScreen`, states `ST_SLOTS` and `ST_RESUME`): はじめる shows the three bookmarks (`SHIORI_BG`),
@@ -391,9 +391,11 @@ Errors: syntax, unknown command, undefined label / duplicate label, `@end` not i
 over 2 lines (16 full-width characters each, after the cursor and the letter), more than 8 options or 8 lines of
 options, more than 4 conditions on an option, characters not in the font (JIS X 0208 + ASCII), a chapter title
 over 16 characters, an ending title over 12, the program running off its end, a background / silhouette without
-a picture (unless `--allow-missing-art`), more than 32 endings / global flags, 512 local flags.
-Warnings: labels unreachable from `*start` / `*omake` / `*demo` / `*opening`, endings not reachable (global-flag branches count as both
-ways), flags tested but never set, kinsoku that could not be kept, unknown bg / sil names (not in
+a picture (unless `--allow-missing-art`), more than 32 endings / global flags, 512 local flags, a demo whose screen
+(picture, song, ambience, dark, ripple, figures: `script.screen_flow`) under a paragraph or choice of the story is
+not one the story from `*start` shows there.
+Warnings: labels unreachable from `*start` / `*omake` / `*opening` / the demos, endings not reachable (global-flag
+branches count as both ways), flags tested but never set, kinsoku that could not be kept, unknown bg / sil names (not in
 `assets/yonaki/prompts.json`), unknown song / effect / ambience names (`--unknown-sound-error` makes them errors).
 Notes (report.txt): labels only reached by falling through, flags set but never tested.
 
