@@ -78,7 +78,8 @@ class Driver(Game):
                 self.names()
 
     def shiori(self, slot, fresh=True, limit=600):
-        """The bookmarks after はじめる: the light to slot, A; one in use asks つづきから / はじめから."""
+        """The bookmarks after はじめる: the light to slot, A; one in use asks つづきから / (各章のはじめから) /
+        はじめから."""
         self.until(lambda: self.state() == 'SLOTS', limit, 'bookmarks')
         for _ in range(4):
             if self.w('slot_k') == slot:
@@ -91,7 +92,7 @@ class Driver(Game):
         if used:
             self.until(lambda: self.state() == 'RESUME', limit, 'つづきから / はじめから')
             self.run(2)
-            self.menu_to(1 if fresh else 0)
+            self.menu_to(self.title_items().index(2 if fresh else 0))
             self.tap('A', 2, 4)
 
     def to_register(self, slot=0):
@@ -102,17 +103,10 @@ class Driver(Game):
         self.shiori(slot, True)
         self.until(lambda: self.state() == 'WELCOME', 600, 'guest register')
 
-    def save(self):
-        """START menu しおりをはさむ: into the bookmark of this play, back to the wait."""
-        st = self.state()
-        self.press('START', 'MENU')
-        self.menu_to(0)
-        self.press('A', st, limit=600)
-
     def to_title(self):
         """START menu タイトルへ, はい."""
         self.press('START', 'MENU')
-        self.menu_to(2)
+        self.menu_to(1)
         self.press('A', 'CONFIRM')
         self.menu_to(0)
         self.tap('A', 2, 4)

@@ -1,6 +1,8 @@
 # 夜鳴き鐘 — the おゆら arc (おゆら篇; unlocked by cleared_main).  Entered with 「鐘の音を、数える」 at the second bell of chapter 4.
 
+# (a chapter started again from its bookmark comes in from silence)
 *oyura_start
+@amb storm
 @bgm stop
 @silclear
 @bg gondo_room cut

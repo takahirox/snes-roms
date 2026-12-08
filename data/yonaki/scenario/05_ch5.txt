@@ -1,6 +1,8 @@
 # 夜鳴き鐘 — chapter 5 (第五章) 夜明け前 "before dawn" (03:10–07:00) and the true ending
 
+# (a chapter started again from its bookmark comes in from silence)
 *ch5_start
+@amb storm
 @bg black fade
 @chapter 第五章　夜明け前
 @bgm investigate

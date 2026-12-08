@@ -135,24 +135,27 @@ The file size rounds up to 512 KiB, 1 MiB, 2 MiB, 3 MiB or 4 MiB. For a 3 MiB im
 
 ## Save format and recovery
 
-SRAM is 8 KiB at `$70:0000`. Words and long values are little-endian. Version 2 uses the following layout.
+SRAM is 8 KiB at `$70:0000`. Words and long values are little-endian. Version 3 uses the following layout.
 
 | Offset | Content |
 |---|---|
 | `$0000 / $0400` | Global record primary and mirror |
 | `$0100 / $0500`, `$0200 / $0600`, `$0300 / $0700` | Primary and mirror for bookmarks 1–3 |
 | `$0800–$0807` | Read-mark header: `YR`, version (16 bits), build ID (32 bits) |
-| `$0808–$13F7`, `$1400–$1FEF` | Read-mark bitmaps, one bit per paragraph ID in each copy |
-| `$13F8–$13FF`, `$1FF0–$1FFF` | Reserved. Review ROMs use `$1FF0–$1FF5` for the debug start address. |
+| `$0808–$0BFF`, `$0C00–$0FF7` | Read-mark bitmaps, one bit per paragraph ID in each copy |
+| `$1000 / $1400`, `$1100 / $1500`, `$1200 / $1600` | Primary and mirror for the chapters of bookmarks 1–3 |
+| `$0FF8–$0FFF`, `$1300–$13FF`, `$1700–$1FFF` | Reserved. Review ROMs use `$1FF0–$1FF5` for the debug start address. |
 
-Each journal record has `YN` at +0, a logical record number at +2 (0 global, 1–3 bookmarks), version at +4,
+Each journal record has `YN` at +0, a logical record number at +2 (0 global, 1–3 bookmarks, 16–18 the chapters of
+bookmarks 1–3; a record's address is its number × 256), version at +4,
 32-bit build ID at +6, 16-bit generation at +48, and CRC-16/CCITT-FALSE (initial value `$FFFF`, polynomial
 `$1021`) at +148 covering bytes +2 through +147. The bytes after the CRC in each 256-byte allocation are reserved.
 
 | Record | Payload |
 |---|---|
 | Global | +10 text speed, +12 endings seen (32 bits), +16 global flags (32 bits), +20 names (20 bytes) |
-| Bookmark | +10 kind (1 paragraph, 2 choice), +12 resume ID, +14 paragraph to redraw for a choice, +16 picture, +18 song, +20 chapter, +22 dark, +24 ripple, +26 ambience, +32 four silhouette slots (four bytes each), +64 local flags (64 bytes), +128 names (20 bytes). Absent paragraph, song, chapter and ambience use `$FFFF`. |
+| Bookmark | +10 kind (1 paragraph, 2 choice, 3 read through: an ending, nothing to resume), +12 resume ID, +14 paragraph to redraw for a choice, +16 picture, +18 song, +20 chapter, +22 dark, +24 ripple, +26 ambience, +32 four silhouette slots (four bytes each), +64 local flags (64 bytes), +128 names (20 bytes). Absent paragraph, song, chapter and ambience use `$FFFF`. |
+| Chapters | +10 endings its plays reached (a count), +12 chapters they reached (a bit each), +14 names (20 bytes), +50 for each chapter the local flags as the play reached its `@chapter` (`LFLAG_BYTES` each) |
 
 Each update writes the other copy. It first clears the first magic byte, then writes the payload and CRC,
 and commits with a single store of `Y`. The game verifies the result. An earlier valid record stays selectable
@@ -174,11 +177,10 @@ mappings. A battery written by any other build (another scenario, font or save v
 starts with defaults, empty slots and no read marks. Saves are never carried across builds.
 
 The bookmark payload captures the VM at a paragraph or choice boundary, including local flags and scene state.
-Resumed choices use the current global unlocks. The payload can serve as the starting point for a future
-checkpoint system. Read marks can answer whether a paragraph
-was read, but lose visit order, repeated visits and branch decisions. A future backlog would need an ordered
-visit log. Chapter navigation would need separately defined entry checkpoints with the appropriate flags and
-scene state. The previous journal copy exists for recovery and has no user-facing navigation.
+Resumed choices use the current global unlocks. A chapter started again (各章のはじめから) keeps only the local
+flags and names of its `@chapter`; its label sets the scene up, which the build checks. Read marks can answer
+whether a paragraph was read, but lose visit order, repeated visits and branch decisions. A future backlog would
+need an ordered visit log. The previous journal copy exists for recovery and has no user-facing navigation.
 
 ## Frame scheduling
 
@@ -288,7 +290,9 @@ sound / flag ops, `@bg … keep` and jumps).  An empty line in the script adds a
 Speeds (START menu): 遅い (slow) 1 glyph / 2 frames, 普通 (normal) 1, 速い (fast) 2, 瞬間 (instant) all.  A finishes the paragraph at once.
 B held: read paragraphs (read marks in SRAM) are shown at once and passed after 2 frames; it stops at the first
 unread one.  Choices are drawn under the text (a gap first), each after its letter Ａ, Ｂ, … in the order shown, up / down / A; after a choice the page
-clears.  START at a paragraph wait or a choice: しおりをはさむ (insert a bookmark) / 文字の速さ (text speed) / タイトルへ (to the title) / もどる (back).
+clears.  START at a paragraph wait or a choice: 文字の速さ (text speed) / タイトルへ (to the title) / もどる (back).
+`AutoSave` writes the bookmark of the play (`cur_slot`) after each paragraph is drawn (not when it is redrawn) and
+when each choice's options are; not in the opening, a demo or おまけ (`cur_slot` `$FFFF`).
 A bookmark resumes at the paragraph (shown again on a fresh page) or at the choice (the paragraph before it
 is redrawn first).
 
@@ -305,11 +309,17 @@ when the opening ended on it; otherwise it fades in (`TITLE_FADE` frames a step)
 A `DEMO_WAIT` frames into each paragraph wait and choice (the first option) while nothing else is held.  A button, or the first wait after `DEMO_FRAMES` (60 s), returns to the title; an
 `@end` or `@ask` ends it at once.  The opening and the demo mark nothing read and skip `@setg` / `@clrg`.
 
-Bookmarks (`ShioriScreen`, states `ST_SLOTS` and `ST_RESUME`): はじめる shows the three bookmarks (`SHIORI_BG`),
-the light on the one under the cursor (`slot_k`; ←→ or ↑↓), its name and chapter under it.  A or START takes it,
-B goes back to the title.  A play belongs to a bookmark (`cur_slot`): an empty one starts a new game, one in use
-asks つづきから (`LoadGame`) / はじめから (a new game; the bookmark is written only by しおりをはさむ).  The START menu's
-しおりをはさむ writes `cur_slot` at once; おまけ has none (`$FFFF`, the item grey).
+Bookmarks (`ShioriScreen`, states `ST_SLOTS`, `ST_RESUME` and `ST_CHAPTERS`): はじめる shows the three bookmarks
+(`SHIORI_BG`), the light on the one under the cursor (`slot_k`; ←→ or ↑↓), its name and chapter under it, and
+right of the name how many times its plays have reached an ending (`ShioriCount`: 1回, from its chapter record).  A or
+START takes it, B goes back to the title.  A play belongs to a bookmark (`cur_slot`): an empty one starts a new
+game, one in use asks つづきから (`LoadGame`; not once its play has reached an ending, kind 3) / 各章のはじめから
+(once a play of it has reached an ending) / はじめから (a new game, which `AutoSave` writes over the bookmark from
+its first paragraph).  As in SFC Kamaitachi no Yoru, 各章のはじめから lists the chapters the bookmark's plays have
+reached (`ShioriChapters`), in their order; one chosen starts again (`StartChapter`) from the label that leads
+straight to its `@chapter` (`ChapterStarts`, `script.chapter_starts`) on a fresh screen, with the local flags and
+names the play reached it with (`KeepChapter` keeps them at each `@chapter` in the bookmark's chapter record;
+`EndPlay` counts the ending and marks the bookmark read through at `@end`).  The play goes on in the bookmark.
 Menus: A or START chooses, B cancels; in the START menu START closes it (`menu_cancel` 2).
 
 Guest register (`NameConfirm`, state `ST_WELCOME`): a new game first shows the names over the inn's open register
@@ -391,9 +401,10 @@ Errors: syntax, unknown command, undefined label / duplicate label, `@end` not i
 over 2 lines (16 full-width characters each, after the cursor and the letter), more than 8 options or 8 lines of
 options, more than 4 conditions on an option, characters not in the font (JIS X 0208 + ASCII), a chapter title
 over 16 characters, an ending title over 12, the program running off its end, a background / silhouette without
-a picture (unless `--allow-missing-art`), more than 32 endings / global flags, 512 local flags, a demo whose screen
-(picture, song, ambience, dark, ripple, figures: `script.screen_flow`) under a paragraph or choice of the story is
-not one the story from `*start` shows there.
+a picture (unless `--allow-missing-art`), more than 32 endings / global flags, 512 local flags, a demo or a chapter started
+again whose screen (picture, song, ambience, dark, ripple, figures: `script.screen_flow`) under a paragraph or
+choice of the story is not one the story from `*start` shows there, a chapter marked in more than one place or not
+reached straight from a label.
 Warnings: labels unreachable from `*start` / `*omake` / `*opening` / the demos, endings not reachable (global-flag
 branches count as both ways), flags tested but never set, kinsoku that could not be kept, unknown bg / sil names (not in
 `assets/yonaki/prompts.json`), unknown song / effect / ambience names (`--unknown-sound-error` makes them errors).

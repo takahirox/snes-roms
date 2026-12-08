@@ -75,7 +75,7 @@ def record(sram, k):
     copies = []
     for a in (0x100 * k, 0x400 + 0x100 * k):
         b = sram[a:a + 150]
-        if b[:2] == b'YN' and words(b, 2, 2) == (k, 2) and crc_hqx(b[2:148], 0xFFFF) == words(b, 148, 1)[0]:
+        if b[:2] == b'YN' and words(b, 2, 2) == (k, 3) and crc_hqx(b[2:148], 0xFFFF) == words(b, 148, 1)[0]:
             copies.append(a)
     if len(copies) == 2:
         delta = (words(sram, copies[1] + 48, 1)[0] - words(sram, copies[0] + 48, 1)[0]) & 0xFFFF
@@ -98,7 +98,7 @@ def global_block(sram):
 
 
 def read_header(sram, build_id):
-    return sram[0x800:0x808] == struct.pack('<2sHI', b'YR', 2, build_id)
+    return sram[0x800:0x808] == struct.pack('<2sHI', b'YR', 3, build_id)
 
 
 def slot_block(sram, k):
@@ -111,7 +111,7 @@ def slot_block(sram, k):
 
 def is_read(sram, tid):
     i, bit = divmod(tid, 8)
-    return bool(sram[0x808 + i] & sram[0x1400 + i] & (1 << bit))
+    return bool(sram[0x808 + i] & sram[0xC00 + i] & (1 << bit))
 
 
 def asm_const(name):
@@ -174,7 +174,7 @@ def test_corrupt():
     assert bookmarks(g) == [0, 0, 0]
     sram = finish(g, rec)
     assert global_block(sram)['valid'] and read_header(sram, g.layout['build_id'])
-    assert not any(sram[0x808:0x13F8]) and not any(sram[0x1400:0x1FF0])
+    assert not any(sram[0x808:0xC00]) and not any(sram[0xC00:0xFF8])
     return rec
 
 
@@ -223,7 +223,7 @@ def test_opening():
     assert not any(blanks), 'the title picture went dark before the menu'
     rec['title_frame'] = g.frame
     sram = finish(g, rec)
-    assert not any(sram[0x808:0x13F8]) and global_block(sram)['gflags'] == 0, 'the opening kept something'
+    assert not any(sram[0x808:0xC00]) and global_block(sram)['gflags'] == 0, 'the opening kept something'
     g = new('opening_skip', sram=bytes(8192))
     g.until(lambda: g.opening() and not g.w('blanked'), 600, 'the opening')
     start = g.frame
@@ -260,7 +260,8 @@ def test_demo():
     shot(g, 'demo2')
     g.until(lambda: g.state() == 'TITLE' and not g.w('demo_on'), frames + 1500, 'the demo ends by itself')
     sram = finish(g, rec)
-    assert not any(sram[0x808:0x13F8]) and not any(sram[0x1400:0x1FF0]), 'the demo marked text as read'
+    assert not any(sram[0x808:0xC00]) and not any(sram[0xC00:0xFF8]), 'the demo marked text as read'
+    assert not any(slot_block(sram, k)['valid'] for k in range(3)), 'the demo wrote a bookmark'
     gb = global_block(sram)
     assert gb['endings'] == 0 and gb['gflags'] == 0, gb
     return rec
@@ -346,9 +347,10 @@ def checkpoint(g):
 
 
 def test_save_load():
-    """しおりをはさむ writes the bookmark the play was started in: one play bookmarks a paragraph (藍 = slot 1 here:
-    朱), another a choice (萌黄, slot 2), タイトルへ; after a power cycle はじめる shows them in use and つづきから
-    resumes at the same paragraph / choice; はじめから on one in use goes to the register (B: back)."""
+    """The bookmark the play was started in follows the reading (each paragraph and choice is written to it): one
+    play is left at a paragraph (slot 1 here: 朱), another at a choice (萌黄, slot 2), タイトルへ; after a power cycle
+    はじめる shows them in use and つづきから resumes at the same paragraph / choice; はじめから on one in use
+    starts a new play that the bookmark follows from its first paragraph."""
     rec = {}
     g = new('save', sram=bytes(8192))
     g.new_game(slot=1)
@@ -361,13 +363,10 @@ def test_save_load():
     text_checkpoint = checkpoint(g)
     assert len(text_checkpoint[1]) == 3
     shot(g, 'wait')
+    assert g.w('save_ok') == 1 and g.w('saves_done') == tid + 1, g.w('saves_done')
     g.press('START', 'MENU')
     shot(g, 'menu')
-    g.menu_to(0)
-    g.tap('A', 2, 30)
-    assert g.w('save_ok') == 1 and g.w('saves_done') == 1
-    shot(g, 'saved', settle=False)
-    g.until(lambda: g.state() == 'WAIT', 300, 'back to the paragraph')
+    g.press('B', 'WAIT')
     g.to_title()
     sram = finish(g, rec.setdefault('first', {}))
     # another play in slot 2: bookmark the first choice
@@ -380,9 +379,9 @@ def test_save_load():
     choice_options = g.options()
     choice_text = g.w('last_text')
     shot(g, 'choice')
-    g.save()
+    assert g.w('save_ok') == 1
     g.press('START', 'MENU')
-    g.menu_to(2)
+    g.menu_to(1)
     g.press('A', 'CONFIRM')
     shot(g, 'confirm')
     g.menu_to(0)
@@ -419,14 +418,17 @@ def test_save_load():
     g.choose(index=0)
     assert g.advance() in ('CHOICE', 'ENDING')
     finish(g, rec.setdefault('load_choice', {}))
-    # はじめから on a bookmark in use: the register (B back to the bookmarks); nothing is overwritten
+    # はじめから on a bookmark in use: the register, then a new play that the bookmark follows
     g = new('restart', sram=sram)
     g.title()
     g.title_pick(0, slot=1, fresh=True)       # (title_pick confirms the register: a new game in slot 1)
-    g.until(lambda: g.state() in ('TYPE', 'WAIT'), 2000, 'new game')
+    g.until(lambda: g.state() == 'WAIT', 2000, 'new game')
     assert g.w('cur_slot') == 1 and g.w('loads_done') == 0
+    first = g.w('cur_text')
     after = finish(g, rec.setdefault('restart', {}))
-    assert all(after[a:a + 0x300] == sram[a:a + 0x300] for a in (0x100, 0x500)), 'a bookmark changed'
+    s1 = slot_block(after, 1)
+    assert s1['valid'] and s1['kind'] == 1 and s1['id'] == first != tid, s1
+    assert slot_block(after, 2) == slot_block(sram, 2), 'another bookmark changed'
 
     # Exercise a choice whose preceding paragraph spans multiple pages, with the music stopped.
     long_text = next(int(k) for k, t in g.layout['texts'].items() if len(t['pages']) > 1)
@@ -454,19 +456,18 @@ def test_recovery():
     g.new_game()
     g.until(lambda: g.state() == 'WAIT', 2000, 'first wait')
 
-    def save():
-        g.save()
+    def save():                         # (the bookmark follows the reading)
         assert g.w('save_ok') == 1
 
     def next_text():
         old = g.w('cur_text')
-        g.tap('A', 1, 2)
+        g.tap('A', 3, 2)                # (a press of a frame may fall in the bookmark's write as the wait begins)
         g.until(lambda: g.state() == 'WAIT' and g.w('cur_text') != old, 2000, 'next paragraph')
         return g.w('cur_text')
 
     def next_speed(speed):
         g.press('START', 'MENU')
-        g.menu_to(1)
+        g.menu_to(0)
         g.tap('A', 2, 2)
         g.until(lambda: g.state() == 'MENU' and g.w('speed') == speed, 300, 'next speed')
         g.press('B', 'WAIT')
@@ -488,9 +489,10 @@ def test_recovery():
     g.to_title()
     g.title_pick(0, slot=0, fresh=False)
     g.until(lambda: g.state() == 'WAIT' and g.w('cur_text') == previous_text, 2000, 'resumed')
-    latest_text = next_text()
+    mid_text = next_text()              # (previous_text read)
     next_speed(2)
     before = g.sram_image()
+    latest_text = next_text()           # one write of the bookmark
     save()
     next_speed(3)
     after = finish(g, rec.setdefault('source', {}))
@@ -519,18 +521,18 @@ def test_recovery():
         for a in (new_global, new_slot):
             torn[a] = 0                   # marker invalidated before any payload writes
             torn[a + 1:a + end] = after[a + 1:a + end]
-        check(name, torn, 2, previous_text)
+        check(name, torn, 2, mid_text)
     check('committed', after, 3, latest_text)
 
     damaged = bytearray(after)
     damaged[new_global + 10] ^= 1         # plausible speed and paragraph, invalid CRC
     damaged[new_slot + 12] ^= 1
-    check('bad_crc', damaged, 2, previous_text)
+    check('bad_crc', damaged, 2, mid_text)
 
     malformed = bytearray(after)
     patch_record_word(malformed, new_global, 10, 4)
     patch_record_word(malformed, new_slot, 26, 0xFFFE)
-    check('bad_range', malformed, 2, previous_text)
+    check('bad_range', malformed, 2, mid_text)
 
     for a in (old_global, old_slot):
         damaged[a] = 0
@@ -541,6 +543,84 @@ def test_recovery():
         patch_record_word(wrapped, old, 48, 0xFFFF)
         patch_record_word(wrapped, new_copy, 48, 0)
     check('wrapped', wrapped, 3, latest_text)
+    return rec
+
+
+def test_chapters():
+    """As in SFC Kamaitachi no Yoru: once a play of a bookmark has reached an ending, its card counts the endings
+    its plays reached (1回) and it offers 各章のはじめから and no つづきから; it lists the chapters its plays reached, and one chosen starts again from its
+    label with the local flags and names the play reached it with.  That play goes on in the bookmark (つづきから
+    again once it has a paragraph)."""
+    rec = {}
+    lay = json.loads((B / 'layout.json').read_text())
+    ch1 = lay['chapters'].index('第一章　玄関')
+    nbytes = (len(lay['lflags']) + 7) // 8
+    route = next(n for n in routes.plan(lay)[0] if n['start'] == 'start' and not n['gflags']
+                 and n['path'][0][2] == 'm_inn')
+    g = new('chapters', sram=bytes(8192))
+    g.title()
+    g.title_pick(0, slot=0)
+    assert g.advance() == 'CHOICE'
+    g.choose(target='m_inn')                  # talked_inn, kept with 第一章
+    for _ in range(20):                       # read on to 第一章
+        g.until(lambda: g.state() == 'WAIT', 3000, 'paragraph')
+        if g.w('chapter_cur') == ch1:
+            break
+        g.tap('A', 3, 2)
+    assert g.w('chapter_cur') == ch1
+    first = g.w('cur_text')
+    flags = g.b('lflags', nbytes)
+    assert any(flags)
+    g.play(route['path'][1:])
+    g.ending_to_title()
+    sram = finish(g, rec.setdefault('ended', {}))
+    assert slot_block(sram, 0)['kind'] == 3, slot_block(sram, 0)
+    a = record(sram, 16)
+    done, mask = words(sram, a + 10, 2)
+    assert done == 1 and mask == 1 | 1 << ch1, (done, mask)
+    # the bookmark: 各章のはじめから / はじめから; the chapters reached; 第一章 with its flags
+    g = new('chapters_start', sram=sram)
+    g.title()
+    g.menu_to(g.title_items().index(0))
+    g.tap('A', 2, 4)
+    g.until(lambda: g.state() == 'SLOTS', 600, 'bookmarks')
+    g.run(20)
+    shot(g, 'card')                           # 藍のしおり 1回 (the endings its plays reached)
+    g.tap('A', 2, 4)
+    g.until(lambda: g.state() == 'RESUME', 600, 'options')
+    g.run(4)
+    assert g.title_items() == [1, 2], g.title_items()
+    shot(g, 'options')
+    g.tap('A', 2, 4)
+    g.until(lambda: g.state() == 'CHAPTERS', 600, 'chapters')
+    g.run(4)
+    assert g.title_items() == [0, ch1], g.title_items()
+    shot(g, 'chapters')
+    g.tap('B', 2, 4)
+    g.until(lambda: g.state() == 'RESUME', 600, 'B: the options again')
+    g.run(4)
+    g.tap('A', 2, 4)
+    g.until(lambda: g.state() == 'CHAPTERS', 600, 'chapters')
+    g.menu_to(1)
+    g.tap('A', 2, 4)
+    g.until(lambda: g.state() == 'WAIT', 3000, '第一章 again')
+    assert g.w('cur_text') == first and g.w('cur_slot') == 0 and g.w('chapter_cur') == ch1
+    assert g.b('lflags', nbytes) == flags
+    shot(g, 'started')
+    g.to_title()
+    sram = finish(g, rec.setdefault('started', {}))
+    assert slot_block(sram, 0)['kind'] == 1 and slot_block(sram, 0)['id'] == first
+    g = new('chapters_resume', sram=sram)
+    g.title()
+    g.menu_to(g.title_items().index(0))
+    g.tap('A', 2, 4)
+    g.until(lambda: g.state() == 'SLOTS', 600, 'bookmarks')
+    g.tap('A', 2, 4)
+    g.until(lambda: g.state() == 'RESUME', 600, 'options')
+    g.run(4)
+    assert g.title_items() == [0, 1, 2], g.title_items()
+    shot(g, 'options_again')
+    finish(g, rec.setdefault('resume', {}))
     return rec
 
 
@@ -590,7 +670,7 @@ def test_names():
     g.until(lambda: g.state() == 'WAIT', 2000, 'wait')
     shot(g, 'story')
     g.press('START', 'MENU')
-    g.menu_to(2)
+    g.menu_to(1)
     g.press('A', 'CONFIRM')
     g.menu_to(0)
     g.tap('A', 2, 4)
@@ -741,7 +821,7 @@ def test_fastforward():
         g.until(lambda: g.state() in ('WAIT', 'CHOICE'), 2000, 'wait')
     last = g.w('cur_text')         # waiting on it: not read yet
     g.press('START', 'MENU')
-    g.menu_to(2)
+    g.menu_to(1)
     g.press('A', 'CONFIRM')
     g.menu_to(0)
     g.tap('A', 2, 4)
@@ -774,7 +854,7 @@ def test_speed():
     g.new_game()
     g.until(lambda: g.state() == 'WAIT', 2000, 'first wait')
     g.press('START', 'MENU')
-    g.menu_to(1)
+    g.menu_to(0)
     speeds = [g.w('speed')]
     for _ in range(3):
         g.tap('A', 2, 2)
@@ -971,7 +1051,9 @@ def test_scheduler():
         assert player.state() == 'WAIT' and player.w('cur_text') == 2 and player.w('cur_read') == 0
         shot(player, 'unread')
         sram = finish(player, rec.setdefault(name, {}))
-        assert sram == before_skip
+        play = [*range(0x100, 0x200), *range(0x500, 0x600)]          # the bookmark of the play follows the reading
+        assert [b for a, b in enumerate(sram) if a not in play] == [b for a, b in enumerate(before_skip) if a not in play]
+        assert slot_block(sram, 0)['id'] == 2
         return timeline
 
     hold = skip('scheduler_hold', True)
@@ -1234,7 +1316,7 @@ def test_coverage():
     return dict(ops=sorted(kinds))
 
 
-TESTS = [test_coverage, test_boot, test_opening, test_demo, test_corrupt, test_endings, test_endings_list, test_save_load, test_recovery,
+TESTS = [test_coverage, test_boot, test_opening, test_demo, test_corrupt, test_endings, test_endings_list, test_save_load, test_recovery, test_chapters,
          test_names, test_name_layout, test_choices, test_fastforward, test_speed, test_effects, test_scheduler,
          test_reading_controls, test_silhouette_updates]
 

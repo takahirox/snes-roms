@@ -1,5 +1,7 @@
 # the unlocked scenario (cleared_main) and the omake (title)
 *extra_start
+@bgm journey
+@amb rain
 @chapter 外伝　湯明かり
 @bg edo_bath fade
 @sil oyura c white

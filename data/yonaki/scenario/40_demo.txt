@@ -1,5 +1,5 @@
 # 夜鳴き鐘 — the title's demos, played in turn after a while on the title.  Each sets up the screen the story has at
-# the paragraph it joins (tools/yonaki/script.py check_demos), then the story plays itself.
+# the paragraph it joins (tools/yonaki/script.py check_entries), then the story plays itself.
 
 # on the bus, the driver tells the legend of the bell
 *demo

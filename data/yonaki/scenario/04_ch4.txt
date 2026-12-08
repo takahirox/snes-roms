@@ -1,6 +1,8 @@
 # 夜鳴き鐘 — chapter 4 (第四章) 二度目の鐘 "the second bell" (01:00–03:00)
 
+# (a chapter started again from its bookmark comes in from silence)
 *ch4_start
+@amb storm
 @bg black fade
 @chapter 第四章　二度目の鐘
 @bgm night

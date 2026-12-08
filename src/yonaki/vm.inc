@@ -253,7 +253,8 @@ OpText:
     lda redraw
     beq :+
     rts
-:   jsr SetMark
+:   jsr AutoSave
+    jsr SetMark
     jsr NextMark
     sta mark_glyph
     jsr WaitAdvance
@@ -627,6 +628,9 @@ OpChoice:
     sta save_kind
     lda choice_id
     sta save_id
+    lda last_text
+    sta save_text
+    jsr AutoSave
     stz opt_sel
     jsr ShowSel
     jsr FlushPad
@@ -1314,11 +1318,12 @@ OpEnd:
     lda demo_on
     beq :+
     jmp DemoExit
-:   jsr ReadB
+:   jsr EndPlay
+    jsr ReadB
     jsr EndingScreen
     jmp VmExit
 
 OpChapter:
     jsr ReadB
     sta chapter_cur             ; retain the chapter label for bookmarks
-    rts
+    jmp KeepChapter

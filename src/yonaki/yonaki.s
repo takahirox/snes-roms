@@ -181,7 +181,8 @@ ST_BUSY = 10
 ST_CONFIRM = 11
 ST_NAME = 12
 ST_WELCOME = 13                 ; the guest register before a new game (NameConfirm)
-ST_RESUME = 14                  ; a bookmark in use: つづきから / はじめから (ShioriScreen)
+ST_RESUME = 14                  ; a bookmark in use: つづきから / 各章のはじめから / はじめから (ShioriScreen)
+ST_CHAPTERS = 15                ; 各章のはじめから: the chapters the bookmark has reached (ShioriChapters)
 
 ; ---------------------------------------------------------------- variables
 .segment "ZEROPAGE"
@@ -331,6 +332,9 @@ cur_text:  .res 2              ; text id of the paragraph being shown / waited o
 last_text: .res 2              ; last paragraph on the page ($FFFF none)
 save_kind: .res 2              ; 1 waiting on a paragraph, 2 on a choice
 save_id:   .res 2
+save_text: .res 2              ; at a choice: the paragraph before it (redrawn when the bookmark resumes there)
+chap_buf:  .res 150            ; the chapter record of cur_slot (save.inc LoadChapters)
+start_chapter: .res 2          ; 各章のはじめから: the chapter chosen (ShioriChapters)
 lflags:    .res 64             ; local flags (512)
 gflags:    .res 4              ; global flags (SRAM copy)
 gendings:  .res 4              ; endings seen (SRAM copy)
@@ -423,11 +427,10 @@ demo_next: .res 2              ; the title's next demo (DemoTable)
 list_first: .res 2
 list_k:    .res 2
 list_i:    .res 2
-cur_slot:  .res 2              ; the bookmark of this play (しおりをはさむ writes it), $FFFF none (おまけ)
+cur_slot:  .res 2              ; the bookmark of this play (AutoSave writes it), $FFFF none (おまけ)
 slot_k:    .res 2              ; the bookmark under the light (ShioriScreen)
 spot_on:   .res 2              ; 1: ShioriScreen's light (window 1 at ShioriWin[slot_k], the rest dimmed)
 end_index: .res 2
-menu_last_text: .res 2
 debug_vp:  .res 4              ; (review builds) start address of はじめから
 glyph_count: .res 2            ; glyphs drawn in this frame (DrawGlyph paces itself)
 work_count: .res 2             ; silhouette tiles composited in this frame
@@ -438,6 +441,14 @@ saved_line: .res 2
 saved_hl:  .res 2
 saved_hlc: .res 2
 BOOKMARK_CHAPTER = 20          ; chapter offset in the SRAM bookmark payload
+; The chapters of a bookmark (record CHAPTER_RECORD + slot): the endings its plays reached (a count), the chapters
+; they reached (a bit each), and for each chapter the local flags and the names as the play reached it.
+CHAPTER_RECORD = 16
+CHAP_DONE = 10
+CHAP_MASK = 12
+CHAP_NAMES = 14
+CHAP_FLAGS = 50
+LFLAG_BYTES = (LFLAG_COUNT + 7) / 8
 record_id: .res 2
 record_generation: .res 2
 primary_valid: .res 2

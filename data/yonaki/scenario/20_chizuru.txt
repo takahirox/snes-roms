@@ -10,6 +10,8 @@
 @bg oldphoto fade
 目を閉じると、写真の中の少女が、こちらを見ていた。
 写真が、ゆっくりと色を取りもどしていく。
+# a chapter started again from its bookmark begins here
+*chizuru_chapter
 @bg black fade
 @fx wait 40
 @chapter 千鶴篇　十七の秋

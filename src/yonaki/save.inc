@@ -1,13 +1,14 @@
 ; ---------------------------------------------------------------- battery SRAM ($70:0000, 8 KiB)
-; Journal: global + three bookmarks ($0000-$03FF, mirrored at $0400-$07FF).
-; Read marks: a build header at $0800 and two bitmaps at $0808 and $1400.
+; Journal: global + three bookmarks ($0000-$03FF, mirrored at $0400-$07FF); the chapters of the three bookmarks
+; (records CHAPTER_RECORD.., $1000-$12FF, mirrored at $1400-$16FF).
+; Read marks: a build header at $0800 and two bitmaps at $0808 and $0C00.
 ; See docs/yonaki/ENGINE.md for the record layout and recovery rules.
 .a16
 .i16
 
 SRAM = $700000
 SAVE_MIRROR = $0400
-SAVE_VERSION = 2
+SAVE_VERSION = 3
 SAVE_MAGIC = $4E59                 ; "YN", low byte is the commit marker
 SAVE_GENERATION = 48
 SAVE_CRC = 148
@@ -20,10 +21,13 @@ GLOBAL_NAMES = 20
 READ_HEADER = $700800
 READ_MAGIC = $5259                 ; "YR", low byte is the commit marker
 READ_PRIMARY = READ_HEADER + 8
-READ_MIRROR = $701400
-READ_BYTES = $0BF0
+READ_MIRROR = $700C00
+READ_BYTES = $03F8
 .assert TEXT_COUNT <= READ_BYTES * 8, error, "Read bitmaps are too small"
-.assert READ_MIRROR + READ_BYTES <= $701FF0, error, "Read marks overlap the debug mailbox"
+.assert READ_MIRROR + READ_BYTES <= $701000, error, "Read marks overlap the chapter records"
+
+.assert CHAPTER_COUNT <= 16, error, "Too many chapters for the chapter mask"
+.assert CHAP_FLAGS + CHAPTER_COUNT * LFLAG_BYTES <= SAVE_CRC, error, "The chapter record is too small"
 
 ; p1 = record base in SRAM or WRAM -> A = CRC-16/CCITT-FALSE of bytes 2..147.
 SaveCRC:
@@ -126,6 +130,9 @@ CheckRecord:
     cmp [p1],y
     bne @bad
     lda record_id
+    cmp #CHAPTER_RECORD
+    bcs CheckChapters
+    cmp #0
     bne CheckBookmark
     ldy #GLOBAL_SPEED
     lda [p1],y
@@ -137,9 +144,23 @@ CheckRecord:
     lda #0
     rts
 
+CheckChapters:
+    ldy #CHAP_MASK
+    lda [p1],y
+    cmp #1 << CHAPTER_COUNT
+    bcs @bad
+    lda #1
+    rts
+@bad:
+    lda #0
+    rts
+
+; kind 1 a paragraph, 2 a choice, 3 read through (an ending: nothing to resume)
 CheckBookmark:
     ldy #10
     lda [p1],y
+    cmp #3
+    beq @scene
     cmp #1
     bne @choice
     ldy #12
@@ -563,6 +584,16 @@ ValidateSlot:
 @empty:
     rts
 
+; The bookmark of the play follows the reading, as in SFC Kamaitachi no Yoru: each paragraph (once it is drawn)
+; and each choice (once its options are) is written to it.  Not in the opening or a demo, nor in おまけ (no bookmark).
+AutoSave:
+    lda demo_on
+    bne @r
+    lda cur_slot
+    bmi @r
+    jmp SaveGame
+@r: rts
+
 ; A = zero-based slot. Capture the VM's current paragraph or choice checkpoint.
 SaveGame:
     inc a
@@ -575,7 +606,7 @@ SaveGame:
     ldx save_kind
     cpx #2
     bne :+
-    lda menu_last_text
+    lda save_text
 :   sta save_buf+14
     lda pic_cur
     sta save_buf+16
@@ -628,6 +659,173 @@ SaveGame:
     inc saves_done
     jsr CommitRecord
     sta save_ok
+    rts
+
+; ---------------------------------------------------------------- the chapters of a bookmark (各章のはじめから)
+; A = zero-based slot: its chapter record into chap_buf (all zero when it has none).
+LoadChapters:
+    clc
+    adc #CHAPTER_RECORD
+    jsr FindRecord
+    beq @none
+    jsr ReadRecord
+    ldx #SAVE_SIZE-2
+:   lda save_buf,x
+    sta chap_buf,x
+    dex
+    dex
+    bpl :-
+    rts
+@none:
+    ldx #SAVE_SIZE-2
+:   stz chap_buf,x
+    dex
+    dex
+    bpl :-
+    rts
+
+; chap_buf into the chapter record of cur_slot.
+SaveChapters:
+    lda cur_slot
+    clc
+    adc #CHAPTER_RECORD
+    jsr BeginRecord
+    ldx #10
+:   lda chap_buf,x
+    sta save_buf,x
+    inx
+    inx
+    cpx #SAVE_GENERATION
+    bne :-
+    ldx #SAVE_GENERATION+2
+:   lda chap_buf,x
+    sta save_buf,x
+    inx
+    inx
+    cpx #SAVE_CRC
+    bne :-
+    jmp CommitRecord
+
+; A = the chapter a play with a bookmark has reached (@chapter): kept with the play's local flags and names, so
+; that the bookmark can start it again.  Not in the opening or a demo, nor in おまけ.
+KeepChapter:
+    ldx demo_on
+    bne @r
+    ldx cur_slot
+    bmi @r
+    cmp #CHAPTER_COUNT
+    bcs @r
+    pha
+    tax
+    jsr ChapterBit
+    ora chap_buf+CHAP_MASK
+    sta chap_buf+CHAP_MASK
+    pla
+    tax                         ; Y = CHAP_FLAGS + chapter * LFLAG_BYTES
+    lda #CHAP_FLAGS
+:   cpx #0
+    beq :+
+    clc
+    adc #LFLAG_BYTES
+    dex
+    bra :-
+:   tay
+    ldx #0
+    sep #$20
+    .a8
+:   lda lflags,x
+    sta chap_buf,y
+    iny
+    inx
+    cpx #LFLAG_BYTES
+    bne :-
+    rep #$20
+    .a16
+    ldx #0
+:   lda names,x
+    sta chap_buf+CHAP_NAMES,x
+    inx
+    inx
+    cpx #20
+    bne :-
+    jmp SaveChapters
+@r: rts
+
+; X = chapter -> A = its bit in the chapter mask (X kept)
+ChapterBit:
+    phx
+    lda #1
+    cpx #0
+    beq @r
+:   asl a
+    dex
+    bne :-
+@r: plx
+    rts
+
+; @end in a play with a bookmark: the play is read through.  The bookmark then offers 各章のはじめから (and no
+; つづきから until a new play is under way); it keeps the scene it ended on for its card.
+EndPlay:
+    lda demo_on
+    bne @r
+    lda cur_slot
+    bmi @r
+    lda chap_buf+CHAP_DONE
+    inc a
+    beq :+
+    sta chap_buf+CHAP_DONE
+:   jsr SaveChapters
+    lda #3
+    sta save_kind
+    lda cur_slot
+    jmp SaveGame
+@r: rts
+
+; A = chapter (bit set in chap_buf): the play starts it again in cur_slot, with the flags and names it was reached
+; with; vp = where it starts (ChapterStarts).
+StartChapter:
+    pha
+    jsr StartGame
+    pla
+    pha
+    tax
+    lda #CHAP_FLAGS
+:   cpx #0
+    beq :+
+    clc
+    adc #LFLAG_BYTES
+    dex
+    bra :-
+:   tay
+    ldx #0
+    sep #$20
+    .a8
+:   lda chap_buf,y
+    sta lflags,x
+    iny
+    inx
+    cpx #LFLAG_BYTES
+    bne :-
+    rep #$20
+    .a16
+    ldx #0
+:   lda chap_buf+CHAP_NAMES,x
+    sta names,x
+    inx
+    inx
+    cpx #20
+    bne :-
+    jsr CheckNames
+    pla
+    sta t0
+    asl a
+    adc t0
+    tax
+    lda f:ChapterStarts,x
+    sta vp
+    lda f:ChapterStarts+2,x
+    and #$00FF
+    sta vp+2
     rts
 
 ; A = slot: restore the state, show the picture, set vp to the op to resume (a paragraph is shown again;

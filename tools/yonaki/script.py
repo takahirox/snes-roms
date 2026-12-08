@@ -614,15 +614,44 @@ def screen_text(s):
                      + ['ripple'] * ripple + [' '.join(f) for f in figs] or ['no figure'])
 
 
-def check_demos(prog, diag, assets):
-    """A demo shows the story as it is: under every paragraph and choice of the story it plays, its screen is one
-    the story shows there."""
+def chapter_starts(prog, diag=None):
+    """Where a bookmark starts each chapter again (各章のはじめから): {chapter index: label}, the label the @chapter
+    is reached from with no jump, choice or flag test between them (the chapter is kept with the flags at its
+    @chapter, and the ops from the label to it are played again)."""
+    by_index = {}
+    for i, (op, where) in enumerate(prog.ops):
+        if op[0] == 'chapter':
+            by_index.setdefault(op[1], []).append((i, where))
+    labels = sorted((j, n) for n, j in prog.labels.items())
+    out = {}
+    for c, places in sorted(by_index.items()):
+        i, where = places[0]
+        if len(places) > 1:
+            diag and diag.err(places[1][1], f'chapter {prog.chapters[c]} is marked in more than one place '
+                              '(it is started again from one)')
+            continue
+        j, name = max(((j, n) for j, n in labels if j <= i), default=(None, None))
+        if name is None or any(prog.ops[k][0][0] in ('goto', 'if', 'choice', 'ask', 'end', 'title')
+                               for k in range(j, i)):
+            diag and diag.err(where, f'chapter {prog.chapters[c]}: no label leads straight to this @chapter '
+                              '(the chapter is started again from that label)')
+            continue
+        out[c] = name
+    return out
+
+
+def check_entries(prog, diag, assets):
+    """A demo, and a chapter started again from its bookmark, show the story as it is: under every paragraph and
+    choice of the story they play, their screen is one the story shows there."""
     story = screen_flow(prog, ['start'], assets)
-    for d in demos(prog):
+    starts = [(d, f'the demo *{d}') for d in demos(prog)]
+    starts += [(n, f'chapter {prog.chapters[c]} started again from *{n}')
+               for c, n in chapter_starts(prog, diag).items() if n != 'start']
+    for d, what in starts:
         at = screen_flow(prog, [d], assets)
         order, seen, i = [], set(), prog.labels[d]
         stack = [i]
-        while stack:                            # the demo's own ops first, then the story it joins
+        while stack:                            # its own ops first, then the story it joins
             i = stack.pop(0)
             if not isinstance(i, int) or i >= len(prog.ops) or i in seen:
                 continue
@@ -632,7 +661,7 @@ def check_demos(prog, diag, assets):
         bad = next((i for i in order if prog.ops[i][0][0] in ('text', 'choice') and story[i] and at[i] - story[i]),
                    None)
         if bad is not None:
-            diag.err(prog.ops[bad][1], f'the demo *{d} shows ' + ' / '.join(map(screen_text, sorted(at[bad] - story[bad], key=str)))
+            diag.err(prog.ops[bad][1], f'{what} shows ' + ' / '.join(map(screen_text, sorted(at[bad] - story[bad], key=str)))
                      + ' here, the story ' + ' / '.join(map(screen_text, sorted(story[bad], key=str))))
 
 
@@ -704,7 +733,7 @@ def check(prog, endings, diag, assets):
     for f in sorted(setf - tested):
         w = next(w for op, w in ops if op[0] == 'set' and op[1] == f)
         diag.note(w, f'flag "{f}" is set but never tested')
-    check_demos(prog, diag, assets)
+    check_entries(prog, diag, assets)
     # @fx play: the picture on screen has an animation
     at = bg_flow(prog)
     for i, (op, where) in enumerate(ops):

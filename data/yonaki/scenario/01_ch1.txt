@@ -1,6 +1,8 @@
 # 夜鳴き鐘 — chapter 1 (第一章) 最後の客 "the last guest" (17:00–19:45)
 
+# (a chapter started again from its bookmark comes in from silence)
 *ch1_start
+@amb rain
 @bg black fade
 @chapter 第一章　最後の客
 @bgm inn

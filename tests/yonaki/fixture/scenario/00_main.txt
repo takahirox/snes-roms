@@ -46,6 +46,9 @@
 @ifnot talked_inn m_skip
 宿の話をしたので、この段落が出る。
 *m_skip
+@chapter 第一章　玄関
+@bgm journey
+@amb rain
 @bg genkan white
 @sil sayo x=4
 白い光のあとで玄関に着いた。

@@ -1,6 +1,8 @@
 # 夜鳴き鐘 — chapter 2 (第二章) 取材 "the interview" (20:00–23:00)
 
+# (a chapter started again from its bookmark comes in from silence)
 *ch2_start
+@amb rain
 @bg black fade
 @chapter 第二章　取材
 @bgm night

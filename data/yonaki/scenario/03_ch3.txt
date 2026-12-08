@@ -1,6 +1,8 @@
 # 夜鳴き鐘 — chapter 3 (第三章) 鐘 "the bell" (23:02–01:00)
 
+# (a chapter started again from its bookmark comes in from silence)
 *ch3_start
+@amb storm
 @bg lobby_dark cut
 @bgm stop
 @fx wait 40

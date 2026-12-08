@@ -188,10 +188,12 @@ TitleScreen:
     lda #ST_BUSY
     sta ui_state
     lda menu_kind,x
-    beq @new
-    cmp #2
-    beq @list
-    ; おまけ (no bookmark)
+    bne :+
+    jmp @new
+:   cmp #2
+    bne :+
+    jmp @list
+:   ; おまけ (no bookmark)
     lda #$FFFF
     sta cur_slot
     jsr StartGame
@@ -208,7 +210,10 @@ TitleScreen:
     jmp TitleScreen             ; B: the title picture again
 :   bit #SHIORI_NEW
     bne @fresh
-    sta cur_slot                ; つづきから
+    bit #SHIORI_CHAPTER
+    beq :+
+    jmp @chapter
+:   sta cur_slot                ; つづきから
     lda #2
     jsr FadeOut
     jsr ResetScreenState
@@ -217,6 +222,13 @@ TitleScreen:
     beq :+
     jsr RunVM
 :   jmp TitleScreen
+@chapter:                       ; 各章のはじめから
+    and #$00FF
+    sta cur_slot
+    lda start_chapter
+    jsr StartChapter
+    jsr RunVM
+    jmp TitleScreen
 @fresh:
     and #$00FF
     sta cur_slot
@@ -1253,7 +1265,6 @@ OpenMenu:
     lda hl_count
     sta saved_hlc
     lda last_text
-    sta menu_last_text          ; (SaveGame: the paragraph to redraw before a choice)
     pha
     lda mark_on
     pha
@@ -1282,27 +1293,6 @@ OpenMenu:
     cmp #$FFFF
     beq @close
     cmp #0
-    bne @speed
-    ; しおりをはさむ: into the bookmark of this play (none in おまけ)
-    lda cur_slot
-    bmi @loop
-    jsr SaveGame
-    beq @close
-    jsr ClearPage
-    lda #5
-    jsr LineY
-    lda cur_slot
-    asl a
-    tax
-    lda SlotNames,x             ; 藍のしおり をはさみました。
-    ldx #.loword(Str_saved)
-    ldy #0
-    jsr PrintPair
-    lda #60
-    jsr WaitFrames
-    bra @close
-@speed:
-    cmp #1
     bne @title
     lda speed
     inc a
@@ -1311,7 +1301,7 @@ OpenMenu:
     jsr SaveGlobal
     bra @draw
 @title:
-    cmp #2
+    cmp #1
     bne @close
     jsr Confirm
     beq @draw
@@ -1358,7 +1348,7 @@ MenuDraw:
     sta g_col
     lda #MENU_CX
     sta menu_cx
-    lda #4
+    lda #3
     sta menu_count
     ldx #0
 :   txa
@@ -1368,19 +1358,10 @@ MenuDraw:
     sta menu_item,x
     inx
     inx
-    cpx #8
+    cpx #6
     bne :-
-    lda cur_slot                ; grey without a bookmark (おまけ)
-    bpl :+
-    lda #3
-    sta g_col
-:   lda #.loword(Str_menu_save)
-    ldx #MENU_LINE
-    jsr MenuText
-    lda #1
-    sta g_col
     lda #.loword(Str_menu_speed)
-    ldx #MENU_LINE+1
+    ldx #MENU_LINE
     jsr MenuText
     lda #MENU_CX+14+108
     sta g_x
@@ -1390,10 +1371,10 @@ MenuDraw:
     lda SpeedTable,x
     jsr PrintRom
     lda #.loword(Str_menu_title)
-    ldx #MENU_LINE+2
+    ldx #MENU_LINE+1
     jsr MenuText
     lda #.loword(Str_menu_back)
-    ldx #MENU_LINE+3
+    ldx #MENU_LINE+2
     jsr MenuText
     rts
 
@@ -1441,6 +1422,8 @@ Confirm:
 ; in use asks つづきから / はじめから.  -> A = slot (continue), slot | SHIORI_NEW (a new game), $FFFF (back).
 ; The light stays on until the next screen fades out (ResetScreenState).
 SHIORI_NEW = $0100
+SHIORI_CHAPTER = $0200          ; 各章のはじめから (start_chapter)
+PAGE_LAST = 11                  ; the last line of the page
 SHIORI_LINE = 9                 ; the name; the chapter (or the options) under it
 ShioriScreen:
     lda #ST_BUSY
@@ -1519,6 +1502,8 @@ ShioriScreen:
 @take:
     jsr SndOk
     lda slot_k
+    jsr LoadChapters            ; (its chapters: 各章のはじめから, and kept by the play)
+    lda slot_k
     asl a
     tax
     lda slot_valid,x
@@ -1527,26 +1512,60 @@ ShioriScreen:
     lda slot_k
     ora #SHIORI_NEW
     rts
-@used:                          ; つづきから / はじめから under its name
+@used:                          ; つづきから / 各章のはじめから / はじめから under its name
     lda #ST_BUSY
     sta ui_state
-    jsr ShioriName
+    stz menu_count
+    lda slot_k
+    jsr ValidateSlot
+    lda save_buf+10             ; read through (3): nothing to go on with
+    cmp #3
+    beq :+
+    lda #0
+    jsr @option
+:   lda chap_buf+CHAP_DONE      ; a play of it has reached an ending
+    beq :+
+    lda #1
+    jsr @option
+:   lda #2
+    jsr @option
+    lda #PAGE_LAST              ; the name, the options under it down to the last line
+    sec
+    sbc menu_count
+    cmp #SHIORI_LINE
+    bcc :+
+    lda #SHIORI_LINE
+:   pha
+    jsr ShioriNameAt
+    lda 1,s
+    jsr ShioriCount
     lda #SHIORI_X
     sta menu_cx
-    lda #2
-    sta menu_count
-    lda #SHIORI_LINE+1
-    sta menu_item
-    inc a
-    sta menu_item+2
     lda #1
     sta g_col
-    lda #.loword(Str_slot_go)
-    ldx #SHIORI_LINE+1
+    ldx #0
+:   lda 1,s
+    inc a
+    sta 1,s
+    sta menu_item,x
+    phx
+    lda menu_kind,x
+    asl a
+    tay
+    lda ShioriOptions,y
+    pha
+    lda menu_item,x
+    tax
+    pla
     jsr MenuText
-    lda #.loword(Str_slot_new)
-    ldx #SHIORI_LINE+2
-    jsr MenuText
+    plx
+    inx
+    inx
+    txa
+    lsr a
+    cmp menu_count
+    bcc :-
+    pla
     stz menu_sel
     lda #1
     sta menu_hlc
@@ -1558,11 +1577,111 @@ ShioriScreen:
     bne :+
     jsr ShioriInfo              ; B: choose again
     jmp @pick
-:   cmp #1
-    beq @new
+:   asl a
+    tax
+    lda menu_kind,x
+    beq @go
+    cmp #2
+    bne :+
+    jmp @new
+:   jsr ShioriChapters
+    cmp #$FFFF
+    bne :+
+    jmp @used                   ; B: the options again
+:   sta start_chapter
+    lda slot_k
+    ora #SHIORI_CHAPTER
+    rts
+@go:
     lda slot_k
     rts
+@option:                        ; A = 0 つづきから, 1 各章のはじめから, 2 はじめから
+    pha
+    lda menu_count
+    asl a
+    tax
+    pla
+    sta menu_kind,x
+    inc menu_count
+    rts
+ShioriOptions: .word Str_slot_go, Str_slot_chapters, Str_slot_new
 SHIORI_X = 78                   ; the cursor of つづきから / はじめから
+
+; 各章のはじめから: the chapters the bookmark has reached (chap_buf), in their order -> A = the chapter, or $FFFF (B)
+ShioriChapters:
+    lda #ST_BUSY
+    sta ui_state
+    jsr ClearPage
+    lda #CHAPTERS_CX
+    sta menu_cx
+    lda #1
+    sta g_col
+    stz g_space
+    stz menu_count
+    ldx #0                      ; the chapter
+@c: jsr ChapterBit
+    and chap_buf+CHAP_MASK
+    beq @next
+    txa                         ; (one it can be started again from)
+    asl a
+    stx t2
+    adc t2
+    tay
+    lda ChapterStarts+2,y
+    and #$00FF
+    beq @next
+    phx
+    lda menu_count
+    asl a
+    tay
+    txa
+    sta menu_kind,y
+    lda menu_count
+    clc
+    adc #CHAPTERS_LINE
+    sta menu_item,y
+    txa
+    asl a
+    asl a
+    tay
+    lda ChapterTable+2,y
+    pha
+    lda ChapterTable,y
+    pha
+    lda menu_count
+    clc
+    adc #CHAPTERS_LINE
+    tax
+    pla
+    jsr MenuText                ; 第一章
+    lda menu_cx
+    clc
+    adc #14+CHAPTERS_DX
+    sta g_x
+    pla
+    jsr PrintRom                ; 最後の客
+    inc menu_count
+    plx
+@next:
+    inx
+    cpx #CHAPTER_COUNT
+    bcc @c
+    stz menu_sel
+    lda #1
+    sta menu_hlc
+    sta menu_cancel
+    lda #ST_CHAPTERS
+    sta ui_state
+    jsr MenuLoop
+    cmp #$FFFF
+    beq @r
+    asl a
+    tax
+    lda menu_kind,x
+@r: rts
+CHAPTERS_CX = 34                ; the cursor of the chapters
+CHAPTERS_LINE = 2
+CHAPTERS_DX = 60                ; the chapter's name after 第一章
 
 ; the name of bookmark slot_k and what it holds
 ShioriInfo:
@@ -1583,7 +1702,13 @@ ShioriInfo:
     lda #1
     sta g_col
     rts
-:   lda #2
+:   lda slot_k
+    jsr LoadChapters
+    lda #SHIORI_LINE
+    jsr ShioriCount
+    lda #SHIORI_LINE+1
+    jsr LineY
+    lda #2
     sta g_col
     lda slot_k
     jsr ValidateSlot            ; (its chapter)
@@ -1607,12 +1732,38 @@ ShioriInfo:
     sta g_col
     rts
 
+; A = the line of the bookmark's name: how many times its plays have reached an ending (chap_buf), right of it
+; ("1回"), as the bookmarks of SFC Kamaitachi no Yoru show
+ShioriCount:
+    ldx chap_buf+CHAP_DONE
+    beq @r
+    jsr LineY
+    lda #2
+    sta g_col
+    lda #SHIORI_COUNT_X
+    sta g_x
+    lda chap_buf+CHAP_DONE
+    cmp #100
+    bcc :+
+    lda #99
+:   jsr PutNum
+    lda #.loword(Str_slot_times)
+    jsr PrintRom
+    lda #1
+    sta g_col
+@r: rts
+SHIORI_COUNT_X = 168
+
 ShioriName:
+    lda #SHIORI_LINE
+; A = the line
+ShioriNameAt:
+    pha
     jsr ClearPage
     lda #2                      ; outlined over the photo
     sta g_col
     stz g_space
-    lda #SHIORI_LINE
+    pla
     jsr LineY
     lda slot_k
     asl a

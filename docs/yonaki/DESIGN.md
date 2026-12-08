@@ -230,7 +230,7 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
 - Hold L to hide the text and see the photo and figures at their own brightness.
 - Chapter markers label bookmarks and let the story continue.
 - A: advance / confirm. B (held): fast-forward through text already read (stops at unread text). START: menu
-  (しおりをはさむ "insert a bookmark", 文字の速さ "text speed", タイトルへ "to the title").
+  (文字の速さ "text speed", タイトルへ "to the title").
 - Opening (at power-on, any button skips it), about 11 s without words: one blow of staging, then the title.
   Rain heard on black; the title 夜鳴き鐘 is written in its stroke order; the rain stops, and after a second of
   silence the bell strikes: the screen goes white with someone standing under a bell in it for three frames, it
@@ -245,8 +245,11 @@ short (the "rest of the rope" that Sumiko pulls in chapter 4).
   shows the story's own screens (`data/yonaki/scenario/40_demo.txt`).
 - はじめる: three washi bookmarks on a desk (藍 indigo, 朱 vermilion, 萌黄 moss green); a light falls on the one
   chosen, with its name and the chapter it holds under it.  A play belongs to one bookmark: an empty one starts a
-  new game, one in use offers つづきから (continue) / はじめから (start again; the bookmark keeps its page until
-  しおりをはさむ writes over it).  しおりをはさむ writes the bookmark of the play (おまけ has none).
+  new game, one in use offers つづきから (continue) / はじめから (start again).  As in SFC Kamaitachi no Yoru, there is
+  no saving by hand: the bookmark of the play follows the reading (each paragraph and choice is written to it), so
+  つづきから goes on where the player stopped, and はじめから writes over it from its first paragraph (おまけ has
+  none).  Also as there, once a play of a bookmark has reached an ending, the bookmark shows how many times
+  its plays have (1回, right of its name) and offers 各章のはじめから instead of つづきから: the chapters its plays reached, each started again with the choices made before it.
 - A new game: the names written over 水明館's open guest register; the name entry is over the same register,
   dimmed.  The story then opens on the bus, with no narration before it.
 
